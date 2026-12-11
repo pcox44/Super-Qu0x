@@ -1,3 +1,4 @@
+
 @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&display=swap');
 
@@ -149,8 +150,8 @@ body {
 }
 
 .mode-tab {
-  padding: 0.4em 0.82em;
-  font-size: 0.88rem;
+  padding: 0.4em 0.85em;
+  font-size: 0.9rem;
   font-weight: 700;
   border-radius: 12px;
   border: none;
@@ -172,9 +173,9 @@ body {
   box-shadow: 0 2px 9px rgba(162, 0, 255, 0.65);
 }
 
-.mode-tab[data-mode="mini"].active {
-  background: linear-gradient(135deg, #0096c7, #005f73);
-  box-shadow: 0 2px 9px rgba(0, 150, 199, 0.65);
+.mode-tab[data-mode="reverse"].active {
+  background: linear-gradient(135deg, #f77f00, #d62828);
+  box-shadow: 0 2px 9px rgba(247, 127, 0, 0.65);
 }
 
 .mode-tab[data-mode="hard"].active {
@@ -187,14 +188,9 @@ body {
   box-shadow: 0 2px 9px rgba(43, 147, 72, 0.65);
 }
 
-.mode-tab[data-mode="reverse"].active {
-  background: linear-gradient(135deg, #f77f00, #d62828);
-  box-shadow: 0 2px 9px rgba(247, 127, 0, 0.65);
-}
-
 /* ==================== MODE PANELS ==================== */
 .mode-panel {
-  max-width: 580px;
+  max-width: 600px;
   margin: 0.55em auto;
   padding: 0.65em 1em;
   background: #ffffff;
@@ -258,7 +254,7 @@ body {
 
 .day-dropdown {
   padding: 0.35em 0.8em;
-  font-size: 0.98rem;
+  font-size: 0.95rem;
   font-weight: 700;
   border-radius: 8px;
   border: 2px solid #222;
@@ -289,7 +285,7 @@ body {
   padding: 0.28em 0.7em;
   border-radius: 8px;
   font-weight: 800;
-  font-size: 0.9em;
+  font-size: 0.88em;
 }
 
 .par-badge {
@@ -303,13 +299,33 @@ body {
   font-size: 0.88em;
 }
 
-/* Golf & Reverse Panels */
-.golf-header-row {
+/* ==================== GOLF 18-HOLE COURSE UI ==================== */
+.golf-course-row {
   display: flex;
   justify-content: center;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+.golf-course-desc {
+  font-size: 0.85em;
+  font-weight: 600;
+  color: #3a5a40;
+  margin: 0.42em 0;
+  padding: 0.3em 0.6em;
+  background: #f0f7f4;
+  border-radius: 8px;
+  border: 1px solid #b7e4c7;
+}
+
+.golf-header-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-top: 0.35em;
 }
 
 .golf-hole-badge {
@@ -322,8 +338,66 @@ body {
   margin-top: 0.45em;
   padding-top: 0.4em;
   border-top: 1px dashed #ccc;
-  font-size: 0.86em;
+  font-size: 0.84em;
   color: #444;
+}
+
+.golf-scorecard-drawer {
+  margin-top: 0.6em;
+  padding-top: 0.5em;
+  border-top: 2px solid #ddd;
+}
+
+.scorecard-table-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-x: auto;
+}
+
+.golf-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78em;
+  font-weight: 700;
+  text-align: center;
+}
+
+.golf-table th,
+.golf-table td {
+  border: 1px solid #bbb;
+  padding: 4px 3px;
+}
+
+.golf-table th {
+  background: #1b4332;
+  color: #fff;
+}
+
+.golf-table td.current-hole-cell {
+  background: #ffe066;
+  color: #000;
+  outline: 2px solid #ff9800;
+}
+
+.golf-table td.score-eagle {
+  background: #ffd166;
+  color: #5c3a00;
+}
+
+.golf-table td.score-birdie {
+  background: #b7e4c7;
+  color: #1b4332;
+}
+
+.golf-table td.score-par {
+  background: #f8f9fa;
+  color: #222;
+}
+
+.golf-table td.score-bogey {
+  background: #ffccd5;
+  color: #800f2f;
 }
 
 /* Timed Panel */
@@ -469,7 +543,7 @@ body {
   background: #fff8e1;
   border: 2px solid #ffd54f;
   padding: 0.25em 1.1em;
-  max-width: 580px;
+  max-width: 600px;
   margin: 0.45em auto;
   border-radius: 10px;
   font-weight: 500;
@@ -580,7 +654,7 @@ body {
   font-weight: 700;
 }
 
-/* Interactive Blank Slots for Daily Mini & Reverse Qu0x! */
+/* Interactive Blank Slots for Daily Reverse Qu0x! */
 .blank-slot {
   display: inline-flex;
   align-items: center;
@@ -954,6 +1028,11 @@ body.theme-dark .modal-card {
   background-color: #16161e;
   border-color: #3a3a4a;
   color: #e4e4ec;
+}
+body.theme-dark .golf-course-desc {
+  background: #1f2b24;
+  color: #b7e4c7;
+  border-color: #2d6a4f;
 }
 body.theme-dark .stat-tile,
 body.theme-dark .ach-item {
