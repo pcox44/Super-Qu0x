@@ -1,3 +1,5 @@
+
+
 const expressionBox = document.getElementById("expressionBox");
 const evaluationBox = document.getElementById("evaluationBox");
 const buttonGrid = document.getElementById("buttonGrid");
@@ -7,7 +9,7 @@ const dropdown = document.getElementById("gameDropdown");
 const qu0xAnimation = document.getElementById("qu0xAnimation");
 
 // ==================== GLOBAL STATE ====================
-// Modes: 'daily' | 'mini' | 'hard' | 'campaign' | 'timed' | 'golf' | 'reverse'
+// Modes: 'daily' | 'reverse' | 'hard' | 'campaign' | 'timed' | 'golf'
 let currentMode = "daily";
 let diceRolledOnce = false;
 let currentDate = new Date();
@@ -26,10 +28,10 @@ let bestScores = JSON.parse(localStorage.getItem("bestScores") || "{}");
 let juiceLevels = JSON.parse(localStorage.getItem("QjuiceLevels") || "{}");
 let lastValidJuiceFill = 0;
 
-// Daily Mini (Partial Board) Storage & State
-let lockedMiniDays = JSON.parse(localStorage.getItem("qu0xLockedMiniDays") || "{}");
-let miniTokens = [];       // e.g. [{ type:'fixed', val:'(' }, { type:'blank', kind:'die', userVal:null, dieIdx:null }, ...]
-let activeSlotIdx = -1;    // Currently selected blank slot index
+// Daily Reverse Qu0x! Storage & State
+let lockedReverseDays = JSON.parse(localStorage.getItem("qu0xLockedReverseDays") || "{}");
+let reverseTokens = [];
+let activeSlotIdx = -1;
 
 // Daily Hard (Mutator) Storage
 let lockedHardDays = JSON.parse(localStorage.getItem("qu0xLockedHardDays") || "{}");
@@ -53,15 +55,77 @@ let campaignStars = JSON.parse(localStorage.getItem("qu0xCampaignStars") || "{}"
 let currentCampaignIdx = 0;
 let browserWorldIdx = 0;
 
-// Golf Mode State & Storage
-let golfStats = JSON.parse(localStorage.getItem("qu0xGolfStats") || '{"holes":0,"totalDiff":0,"underPar":0}');
-let golfHoleNum = 1;
-let golfPar = 5;
+// ==================== GOLF MODE: 6 COURSES x 18 HOLES ====================
+const golfCourses = [
+  {
+    id: "meadows",
+    name: "🌿 Emerald Meadows",
+    desc: "Classic parkland opener • Balanced targets & all operators unlocked.",
+    seedBase: 10111,
+    diceCount: 5,
+    minTarget: 12,
+    maxTarget: 95,
+    blockedOps: []
+  },
+  {
+    id: "links",
+    name: "🌬️ Pebble Links",
+    desc: "Coastal winds block Parentheses ( ) • Clean order-of-operations shots required!",
+    seedBase: 20233,
+    diceCount: 5,
+    minTarget: 15,
+    maxTarget: 110,
+    blockedOps: ["(", ")"]
+  },
+  {
+    id: "canyon",
+    name: "🏜️ Red Rock Canyon",
+    desc: "High-altitude desert • Big targets (80–220) reward smart ^ and ! power shots.",
+    seedBase: 30347,
+    diceCount: 5,
+    minTarget: 80,
+    maxTarget: 220,
+    blockedOps: []
+  },
+  {
+    id: "glacier",
+    name: "❄️ Frostbite Ridge",
+    desc: "Icy bunkers freeze Multiplication (*) • Use +, −, ÷, and ^ to stay under Par.",
+    seedBase: 40459,
+    diceCount: 5,
+    minTarget: 12,
+    maxTarget: 100,
+    blockedOps: ["*"]
+  },
+  {
+    id: "islands",
+    name: "🏝️ Four-Die Atoll",
+    desc: "Narrow island fairways • Only 4 dice per hole for ultra-clean par scores.",
+    seedBase: 50581,
+    diceCount: 4,
+    minTarget: 8,
+    maxTarget: 75,
+    blockedOps: []
+  },
+  {
+    id: "championship",
+    name: "👑 Qu0x! National (Championship)",
+    desc: "Tour finals • 6 dice, massive targets (90–280), and deep strategic routes.",
+    seedBase: 60697,
+    diceCount: 6,
+    minTarget: 90,
+    maxTarget: 280,
+    blockedOps: []
+  }
+];
 
-// Reverse Qu0x! State & Storage
-let reverseStats = JSON.parse(localStorage.getItem("qu0xReverseStats") || '{"solved":0,"streak":0}');
-let reverseRoundNum = 1;
-let reverseTokens = []; // Fixed operators/parens + blank die slots
+let golfStats = JSON.parse(localStorage.getItem("qu0xGolfStats") || '{"rounds":0,"underPar":0,"courseBests":{}}');
+if (!golfStats.courseBests) golfStats.courseBests = {};
+let activeGolfCourseIdx = 0;
+let activeGolfHoleIdx = 0; // 0..17
+let golfRoundStrokes = Array(18).fill(null);
+let golfRoundPars = Array(18).fill(5);
+let golfHolePar = 5;
 
 const colorBoxes = {
   "1": "🟥",
@@ -183,7 +247,6 @@ function generateSolvablePuzzle(options = {}) {
   const canUseParens = !blockedOps.includes("(") && !blockedOps.includes(")");
 
   function findReachableTargets(dice) {
-    // Map target -> { expr, parLength, golfPar }
     const targetMap = new Map();
     const attempts = 560;
 
@@ -276,67 +339,15 @@ function generateSolvablePuzzle(options = {}) {
   };
 }
 
-// ==================== DAILY MINI (PARTIAL BOARD) GENERATOR ====================
-function buildDailyMiniTokens(day) {
-  const seed = (day + 1) * 524287 + 19;
-  const rand = mulberry32(seed);
+// ==================== DAILY REVERSE QU0X! GENERATOR ====================
+function buildDailyReversePuzzle(day) {
+  const seed = (day + 1) * 73939 + 53;
+  const diceCount = day % 3 === 0 ? 5 : 4;
   const puzzle = generateSolvablePuzzle({
-    seed: seed + 3,
-    diceCount: 5,
-    minTarget: 15,
-    maxTarget: 120,
-    allowFact: false
-  });
-
-  // Tokenize sampleExpr into individual characters (digits and operators/parens)
-  const rawChars = puzzle.sampleExpr.replace(/\s+/g, "").split("");
-  const digitIndices = [];
-  const opIndices = [];
-
-  rawChars.forEach((ch, idx) => {
-    if (/\d/.test(ch)) digitIndices.push(idx);
-    else if (["+", "-", "*", "/", "^"].includes(ch)) opIndices.push(idx);
-  });
-
-  // Blank out 2 dice and 2 binary operators for a snappy Daily Mini puzzle
-  const shuffledDigits = digitIndices.slice().sort(() => rand() - 0.5);
-  const shuffledOps = opIndices.slice().sort(() => rand() - 0.5);
-
-  const blankDigitSet = new Set(shuffledDigits.slice(0, 2));
-  const blankOpSet = new Set(shuffledOps.slice(0, 2));
-
-  const missingDicePool = [];
-  const tokens = rawChars.map((ch, idx) => {
-    if (blankDigitSet.has(idx)) {
-      missingDicePool.push(Number(ch));
-      return { type: "blank", kind: "die", userVal: null, dieIdx: null };
-    }
-    if (blankOpSet.has(idx)) {
-      return { type: "blank", kind: "op", userVal: null };
-    }
-    return { type: "fixed", val: ch };
-  });
-
-  // Add 1 decoy die so the player has 3 dice choices for the 2 blank die slots
-  missingDicePool.push(Math.floor(rand() * 6) + 1);
-  missingDicePool.sort(() => rand() - 0.5);
-
-  return {
-    target: puzzle.target,
-    dicePool: missingDicePool,
-    tokens
-  };
-}
-
-// ==================== REVERSE QU0X! GENERATOR ====================
-function buildReversePuzzle(roundSeed) {
-  const rand = mulberry32(roundSeed * 9187 + 41);
-  const diceCount = roundSeed % 4 === 0 ? 5 : 4;
-  const puzzle = generateSolvablePuzzle({
-    seed: roundSeed * 3571,
+    seed,
     diceCount,
     minTarget: 12,
-    maxTarget: 140,
+    maxTarget: 150,
     allowFact: false
   });
 
@@ -390,12 +401,40 @@ function getCampaignLevelConfig(levelIdx) {
   return { levelIdx, worldIdx, worldName, stageInWorld, isBoss, rule };
 }
 
+// ==================== GOLF COURSE HOLE GENERATOR ====================
+function getGolfHolePuzzle(courseIdx, holeIdx) {
+  const course = golfCourses[courseIdx];
+  const holeSeed = course.seedBase + (holeIdx + 1) * 1999;
+  const puzzle = generateSolvablePuzzle({
+    seed: holeSeed,
+    diceCount: course.diceCount,
+    minTarget: course.minTarget,
+    maxTarget: course.maxTarget,
+    blockedOps: course.blockedOps,
+    optimizeForGolf: true
+  });
+  return {
+    course,
+    dice: puzzle.dice,
+    target: puzzle.target,
+    par: Math.max(course.diceCount - 1, puzzle.golfPar)
+  };
+}
+
+function initGolfCourseRound(courseIdx) {
+  activeGolfCourseIdx = courseIdx;
+  activeGolfHoleIdx = 0;
+  golfRoundStrokes = Array(18).fill(null);
+  for (let h = 0; h < 18; h++) {
+    golfRoundPars[h] = getGolfHolePuzzle(courseIdx, h).par;
+  }
+}
+
 // ==================== PUZZLE LOADING BY MODE ====================
 function generatePuzzle(day) {
   activeConstraints = null;
   requiredDiceCount = 5;
   currentParLength = 9;
-  miniTokens = [];
   reverseTokens = [];
   activeSlotIdx = -1;
 
@@ -408,12 +447,12 @@ function generatePuzzle(day) {
       diceValues = Array.from({ length: 5 }, () => Math.floor(rand() * 6) + 1);
       target = Math.floor(rand() * 100) + 1;
     }
-  } else if (currentMode === "mini") {
-    const mini = buildDailyMiniTokens(day);
-    target = mini.target;
-    diceValues = mini.dicePool;
-    miniTokens = mini.tokens;
-    activeSlotIdx = miniTokens.findIndex(t => t.type === "blank");
+  } else if (currentMode === "reverse") {
+    const rev = buildDailyReversePuzzle(day);
+    target = rev.target;
+    diceValues = rev.dicePool;
+    reverseTokens = rev.tokens;
+    activeSlotIdx = reverseTokens.findIndex(t => t.type === "blank");
   } else if (currentMode === "hard") {
     const hardSeed = (day + 1) * 104729 + 31337;
     const rand = mulberry32(hardSeed);
@@ -463,31 +502,24 @@ function generatePuzzle(day) {
     target = puzzle.target;
     currentParLength = puzzle.parLength;
   } else if (currentMode === "golf") {
-    const puzzle = generateSolvablePuzzle({
-      minTarget: 18,
-      maxTarget: 145,
-      optimizeForGolf: true
-    });
-    diceValues = puzzle.dice;
-    target = puzzle.target;
-    golfPar = Math.max(4, puzzle.golfPar);
-    document.getElementById("golfHoleTitle").innerText = `⛳ Hole #${golfHoleNum}`;
-    document.getElementById("golfParBadge").innerText = `Par: ${golfPar} strokes`;
-    document.getElementById("golfStrokeBadge").innerText = `Current: 0 strokes`;
-  } else if (currentMode === "reverse") {
-    const rev = buildReversePuzzle(reverseRoundNum);
-    target = rev.target;
-    diceValues = rev.dicePool;
-    reverseTokens = rev.tokens;
-    activeSlotIdx = reverseTokens.findIndex(t => t.type === "blank");
-    document.getElementById("reverseRoundTitle").innerText = `🔄 Reverse #${reverseRoundNum}`;
+    const holeData = getGolfHolePuzzle(activeGolfCourseIdx, activeGolfHoleIdx);
+    requiredDiceCount = holeData.course.diceCount;
+    activeConstraints = {
+      blockedOps: holeData.course.blockedOps || [],
+      requiredOps: [],
+      maxOps: {}
+    };
+    diceValues = holeData.dice;
+    target = holeData.target;
+    golfHolePar = holeData.par;
+    golfRoundPars[activeGolfHoleIdx] = golfHolePar;
   }
 }
 
 // ==================== DICE RENDERING ====================
 function isCurrentPuzzleLocked() {
   if (currentMode === "daily") return lockedDays[currentDay]?.score === 0;
-  if (currentMode === "mini") return lockedMiniDays[currentDay]?.score === 0;
+  if (currentMode === "reverse") return lockedReverseDays[currentDay]?.score === 0;
   if (currentMode === "hard") return lockedHardDays[currentDay]?.score === 0;
   return false;
 }
@@ -495,13 +527,6 @@ function isCurrentPuzzleLocked() {
 function renderDice() {
   diceContainer.innerHTML = "";
   usedDice = [];
-
-  if (currentMode === "mini") {
-    usedDice = miniTokens
-      .filter(t => t.type === "blank" && t.kind === "die" && t.dieIdx !== null)
-      .map(t => t.dieIdx);
-  }
-
   const locked = isCurrentPuzzleLocked();
 
   if (locked) {
@@ -552,7 +577,6 @@ function renderDice() {
     diceValues.forEach((val, idx) => {
       const die = document.createElement("div");
       die.className = "die";
-      if (usedDice.includes(idx)) die.classList.add("faded");
       die.dataset.index = idx;
       die.innerText = val;
       styleDie(die, val);
@@ -576,20 +600,15 @@ function styleDie(die, val) {
   die.style.color = style.fg;
 }
 
-// ==================== SLOT-BASED EXPRESSION RENDERING (MINI & REVERSE) ====================
+// ==================== SLOT-BASED EXPRESSION RENDERING (REVERSE QU0X!) ====================
 function isSlotMode() {
-  return currentMode === "mini" || currentMode === "reverse";
-}
-
-function getActiveSlotTokens() {
-  return currentMode === "mini" ? miniTokens : reverseTokens;
+  return currentMode === "reverse";
 }
 
 function renderSlotExpressionBox() {
-  const tokens = getActiveSlotTokens();
   expressionBox.innerHTML = "";
 
-  tokens.forEach((tok, idx) => {
+  reverseTokens.forEach((tok, idx) => {
     if (tok.type === "fixed") {
       const span = document.createElement("span");
       span.className = "fixed-token";
@@ -603,7 +622,7 @@ function renderSlotExpressionBox() {
         slot.classList.add("filled-slot");
         slot.innerText = tok.userVal;
       } else {
-        slot.innerText = tok.kind === "die" ? "🎲" : "?";
+        slot.innerText = "🎲";
       }
       slot.onclick = () => {
         if (isCurrentPuzzleLocked()) return;
@@ -616,59 +635,38 @@ function renderSlotExpressionBox() {
 }
 
 function buildStringFromSlotTokens() {
-  const tokens = getActiveSlotTokens();
-  return tokens.map(t => (t.type === "fixed" ? t.val : (t.userVal !== null ? t.userVal : "?"))).join("");
+  return reverseTokens.map(t => (t.type === "fixed" ? t.val : (t.userVal !== null ? t.userVal : "?"))).join("");
 }
 
 function advanceToNextBlankSlot() {
-  const tokens = getActiveSlotTokens();
-  // First look for next empty blank after current
-  for (let i = activeSlotIdx + 1; i < tokens.length; i++) {
-    if (tokens[i].type === "blank" && tokens[i].userVal === null) {
+  for (let i = activeSlotIdx + 1; i < reverseTokens.length; i++) {
+    if (reverseTokens[i].type === "blank" && reverseTokens[i].userVal === null) {
       activeSlotIdx = i;
       return;
     }
   }
-  // Then wrap around to any empty blank
-  for (let i = 0; i < tokens.length; i++) {
-    if (tokens[i].type === "blank" && tokens[i].userVal === null) {
+  for (let i = 0; i < reverseTokens.length; i++) {
+    if (reverseTokens[i].type === "blank" && reverseTokens[i].userVal === null) {
       activeSlotIdx = i;
       return;
     }
   }
-  // Otherwise move to next blank in sequence
-  for (let i = activeSlotIdx + 1; i < tokens.length; i++) {
-    if (tokens[i].type === "blank") {
+  for (let i = activeSlotIdx + 1; i < reverseTokens.length; i++) {
+    if (reverseTokens[i].type === "blank") {
       activeSlotIdx = i;
       return;
     }
   }
 }
 
-function fillActiveSlot(kind, val, dieIdx = null) {
-  const tokens = getActiveSlotTokens();
-  if (activeSlotIdx < 0 || activeSlotIdx >= tokens.length) {
-    activeSlotIdx = tokens.findIndex(t => t.type === "blank");
+function fillActiveSlot(val) {
+  if (activeSlotIdx < 0 || activeSlotIdx >= reverseTokens.length || reverseTokens[activeSlotIdx].type !== "blank") {
+    activeSlotIdx = reverseTokens.findIndex(t => t.type === "blank");
   }
-  let targetSlot = tokens[activeSlotIdx];
+  if (activeSlotIdx === -1) return;
 
-  // If current slot doesn't match the clicked kind (e.g. clicked operator while on a die slot),
-  // automatically jump to the first matching blank slot!
-  if (!targetSlot || targetSlot.type !== "blank" || targetSlot.kind !== kind) {
-    const matchIdx = tokens.findIndex(t => t.type === "blank" && t.kind === kind && t.userVal === null);
-    const fallbackIdx = matchIdx !== -1 ? matchIdx : tokens.findIndex(t => t.type === "blank" && t.kind === kind);
-    if (fallbackIdx === -1) return;
-    activeSlotIdx = fallbackIdx;
-    targetSlot = tokens[activeSlotIdx];
-  }
-
-  targetSlot.userVal = String(val);
-  if (kind === "die") {
-    targetSlot.dieIdx = dieIdx;
-  }
-
+  reverseTokens[activeSlotIdx].userVal = String(val);
   advanceToNextBlankSlot();
-  if (currentMode === "mini") renderDice();
   renderSlotExpressionBox();
   evaluateExpression();
 }
@@ -680,16 +678,8 @@ function handleDieClick(idx, dieElement) {
     startTimedRun();
   }
 
-  if (currentMode === "mini") {
-    if (!usedDice.includes(idx)) {
-      fillActiveSlot("die", diceValues[idx], idx);
-    }
-    return;
-  }
-
   if (currentMode === "reverse") {
-    // In Reverse mode, dice 1..6 are an infinite palette!
-    fillActiveSlot("die", diceValues[idx], null);
+    fillActiveSlot(diceValues[idx]);
     return;
   }
 
@@ -706,12 +696,7 @@ function addToExpression(char) {
     startTimedRun();
   }
 
-  if (isSlotMode()) {
-    if (["+", "-", "*", "/", "^"].includes(char)) {
-      fillActiveSlot("op", char);
-    }
-    return;
-  }
+  if (isSlotMode()) return;
 
   if (activeConstraints) {
     if (activeConstraints.blockedOps && activeConstraints.blockedOps.includes(char)) return;
@@ -910,22 +895,17 @@ function handleBackspace() {
   if (isCurrentPuzzleLocked()) return;
 
   if (isSlotMode()) {
-    const tokens = getActiveSlotTokens();
-    if (activeSlotIdx >= 0 && tokens[activeSlotIdx]?.type === "blank" && tokens[activeSlotIdx].userVal !== null) {
-      tokens[activeSlotIdx].userVal = null;
-      tokens[activeSlotIdx].dieIdx = null;
+    if (activeSlotIdx >= 0 && reverseTokens[activeSlotIdx]?.type === "blank" && reverseTokens[activeSlotIdx].userVal !== null) {
+      reverseTokens[activeSlotIdx].userVal = null;
     } else {
-      // Find last filled blank slot
-      for (let i = tokens.length - 1; i >= 0; i--) {
-        if (tokens[i].type === "blank" && tokens[i].userVal !== null) {
-          tokens[i].userVal = null;
-          tokens[i].dieIdx = null;
+      for (let i = reverseTokens.length - 1; i >= 0; i--) {
+        if (reverseTokens[i].type === "blank" && reverseTokens[i].userVal !== null) {
+          reverseTokens[i].userVal = null;
           activeSlotIdx = i;
           break;
         }
       }
     }
-    if (currentMode === "mini") renderDice();
     renderSlotExpressionBox();
     evaluateExpression();
     return;
@@ -951,15 +931,10 @@ function handleClear() {
   if (isCurrentPuzzleLocked()) return;
 
   if (isSlotMode()) {
-    const tokens = getActiveSlotTokens();
-    tokens.forEach(t => {
-      if (t.type === "blank") {
-        t.userVal = null;
-        t.dieIdx = null;
-      }
+    reverseTokens.forEach(t => {
+      if (t.type === "blank") t.userVal = null;
     });
-    activeSlotIdx = tokens.findIndex(t => t.type === "blank");
-    renderDice();
+    activeSlotIdx = reverseTokens.findIndex(t => t.type === "blank");
     renderSlotExpressionBox();
     evaluateExpression();
     return;
@@ -1053,13 +1028,7 @@ function updateConstraintButtonStates() {
       return;
     }
 
-    // In Mini mode, only binary ops (+ - * / ^) and Back/Clear are needed
-    if (currentMode === "mini") {
-      btn.disabled = !["+", "-", "*", "/", "^", "Back", "Clear"].includes(op);
-      return;
-    }
-
-    // In Reverse mode, operators are already locked into the template; only Back/Clear active
+    // In Reverse mode, operators are locked in the formula; only Back/Clear are active
     if (currentMode === "reverse") {
       btn.disabled = !["Back", "Clear"].includes(op);
       return;
@@ -1067,7 +1036,6 @@ function updateConstraintButtonStates() {
 
     btn.disabled = false;
 
-    // Show Golf stroke costs on operator buttons
     if (currentMode === "golf" && op !== "Back" && op !== "Clear") {
       const cost = getOpStrokeCost(op);
       const tag = document.createElement("span");
@@ -1101,13 +1069,13 @@ function updateConstraintButtonStates() {
   });
 }
 
-// ==================== SUBMIT LOGIC (ALL 7 MODES) ====================
+// ==================== SUBMIT LOGIC (ALL 6 MODES) ====================
 function submit() {
   if (isCurrentPuzzleLocked()) return;
 
   const result = evaluationBox.innerText;
   if (result === "?") {
-    alert(isSlotMode() ? "Fill in every [ ? ] slot with a valid die or operator!" : "Invalid expression! Check parentheses and operators.");
+    alert(isSlotMode() ? "Fill in every 🎲 slot with a die value (1–6)!" : "Invalid expression! Check parentheses and operators.");
     return;
   }
   if (!Number.isInteger(Number(result))) {
@@ -1148,15 +1116,15 @@ function submit() {
     return;
   }
 
-  // ---- DAILY MINI (PARTIAL BOARD) SUBMIT ----
-  if (currentMode === "mini") {
+  // ---- DAILY REVERSE QU0X! SUBMIT ----
+  if (currentMode === "reverse") {
     if (score !== 0) {
       alert(`Not quite! That evaluates to ${result}, target is ${target}.`);
       return;
     }
     const solvedStr = buildStringFromSlotTokens();
-    lockedMiniDays[currentDay] = { score: 0, expression: solvedStr, tokens: miniTokens };
-    localStorage.setItem("qu0xLockedMiniDays", JSON.stringify(lockedMiniDays));
+    lockedReverseDays[currentDay] = { score: 0, expression: solvedStr, tokens: reverseTokens };
+    localStorage.setItem("qu0xLockedReverseDays", JSON.stringify(lockedReverseDays));
     animateQu0x(currentDay + 4444);
     document.getElementById("shareBtn").classList.remove("hidden");
     populateDropdown();
@@ -1231,14 +1199,16 @@ function submit() {
     return;
   }
 
-  // ---- GOLF MODE SUBMIT ----
+  // ---- GOLF MODE (18-HOLE ROUND) SUBMIT ----
   if (currentMode === "golf") {
     const strokes = calculateGolfStrokes(expressionBox.innerText);
-    const diff = strokes - golfPar;
-    golfStats.holes++;
-    golfStats.totalDiff += diff;
-    if (diff < 0) golfStats.underPar++;
-    localStorage.setItem("qu0xGolfStats", JSON.stringify(golfStats));
+    const diff = strokes - golfHolePar;
+    golfRoundStrokes[activeGolfHoleIdx] = strokes;
+
+    if (diff < 0) {
+      golfStats.underPar++;
+      localStorage.setItem("qu0xGolfStats", JSON.stringify(golfStats));
+    }
 
     let term = "Par!";
     if (diff <= -2) term = "🦅 EAGLE!";
@@ -1246,30 +1216,48 @@ function submit() {
     else if (diff === 1) term = "Bogey (+1)";
     else if (diff > 1) term = `+${diff} Over Par`;
 
-    animateQu0x(golfHoleNum * 53);
-    updateGolfScoreboard();
+    animateQu0x((activeGolfCourseIdx + 1) * 100 + activeGolfHoleIdx);
+    renderGolfUI();
 
-    setTimeout(() => {
-      alert(`⛳ Hole #${golfHoleNum}: ${term}
-You scored ${strokes} strokes (Par ${golfPar}).`);
-      golfHoleNum++;
-      renderGame(0);
-    }, 600);
-    return;
-  }
+    if (activeGolfHoleIdx < 17) {
+      setTimeout(() => {
+        alert(`⛳ Hole ${activeGolfHoleIdx + 1}: ${term}
+${strokes} strokes (Par ${golfHolePar}). Moving to Hole ${activeGolfHoleIdx + 2}!`);
+        activeGolfHoleIdx++;
+        renderGame(0);
+      }, 500);
+    } else {
+      // Completed all 18 holes!
+      const totalStrokes = golfRoundStrokes.reduce((a, b) => a + b, 0);
+      const totalPar = golfRoundPars.reduce((a, b) => a + b, 0);
+      const roundRel = totalStrokes - totalPar;
+      const course = golfCourses[activeGolfCourseIdx];
 
-  // ---- REVERSE QU0X! SUBMIT ----
-  if (currentMode === "reverse") {
-    reverseStats.solved++;
-    reverseStats.streak++;
-    localStorage.setItem("qu0xReverseStats", JSON.stringify(reverseStats));
-    animateQu0x(reverseRoundNum * 67);
-    updateReverseScoreboard();
+      golfStats.rounds++;
+      const prevBest = golfStats.courseBests[course.id];
+      let newBestFlag = false;
+      if (prevBest === undefined || totalStrokes < prevBest) {
+        golfStats.courseBests[course.id] = totalStrokes;
+        newBestFlag = true;
+      }
+      localStorage.setItem("qu0xGolfStats", JSON.stringify(golfStats));
+      renderGolfUI();
 
-    setTimeout(() => {
-      reverseRoundNum++;
-      renderGame(0);
-    }, 1100);
+      const relText = roundRel === 0 ? "Even Par (E)" : (roundRel > 0 ? `+${roundRel}` : `${roundRel}`);
+      setTimeout(() => {
+        alert(
+          `🏆 18-HOLE ROUND COMPLETE!
+` +
+          `Course: ${course.name}
+` +
+          `Final Score: ${totalStrokes} strokes (${relText} vs Par ${totalPar})` +
+          (newBestFlag ? `
+🌟 NEW COURSE RECORD!` : "")
+        );
+        initGolfCourseRound(activeGolfCourseIdx);
+        renderGame(0);
+      }, 600);
+    }
   }
 }
 
@@ -1532,58 +1520,142 @@ document.getElementById("jumpLatestBtn").onclick = () => {
   renderGame(0);
 };
 
-// ==================== GOLF & REVERSE UI CONTROLS ====================
-function updateGolfScoreboard() {
-  document.getElementById("golfHolesCleared").innerText = golfStats.holes;
-  const d = golfStats.totalDiff;
-  document.getElementById("golfTotalVsPar").innerText = d === 0 ? "E (0)" : (d > 0 ? `+${d}` : `${d}`);
+// ==================== GOLF 18-HOLE COURSE UI & SCORECARD ====================
+function populateGolfCourseSelector() {
+  const select = document.getElementById("golfCourseSelect");
+  select.innerHTML = "";
+  golfCourses.forEach((c, idx) => {
+    const opt = document.createElement("option");
+    opt.value = idx;
+    const best = golfStats.courseBests[c.id];
+    opt.text = best !== undefined ? `${c.name} (Best: ${best})` : c.name;
+    select.appendChild(opt);
+  });
+  select.value = activeGolfCourseIdx;
+}
+
+function buildNineHoleTableHTML(startHole, endHole, label) {
+  let headerRow = `<tr><th>Hole</th>`;
+  let parRow = `<tr><td><strong>Par</strong></td>`;
+  let scoreRow = `<tr><td><strong>Score</strong></td>`;
+
+  let parSum = 0;
+  let scoreSum = 0;
+  let anyScored = false;
+
+  for (let h = startHole; h <= endHole; h++) {
+    const par = golfRoundPars[h];
+    const st = golfRoundStrokes[h];
+    parSum += par;
+    if (st !== null) {
+      scoreSum += st;
+      anyScored = true;
+    }
+
+    const isCurrent = h === activeGolfHoleIdx;
+    let cls = isCurrent ? "current-hole-cell" : "";
+    if (st !== null) {
+      const diff = st - par;
+      if (diff <= -2) cls += " score-eagle";
+      else if (diff === -1) cls += " score-birdie";
+      else if (diff === 0) cls += " score-par";
+      else cls += " score-bogey";
+    }
+
+    headerRow += `<th>${h + 1}</th>`;
+    parRow += `<td>${par}</td>`;
+    scoreRow += `<td class="${cls.trim()}">${st !== null ? st : "-"}</td>`;
+  }
+
+  headerRow += `<th>${label}</th></tr>`;
+  parRow += `<td><strong>${parSum}</strong></td></tr>`;
+  scoreRow += `<td><strong>${anyScored ? scoreSum : "-"}</strong></td></tr>`;
+
+  return headerRow + parRow + scoreRow;
+}
+
+function renderGolfUI() {
+  const course = golfCourses[activeGolfCourseIdx];
+  document.getElementById("golfCourseDesc").innerText = course.desc;
+  document.getElementById("golfHoleTitle").innerText = `⛳ Hole ${activeGolfHoleIdx + 1} / 18`;
+  document.getElementById("golfParBadge").innerText = `Par: ${golfHolePar}`;
+  document.getElementById("golfStrokeBadge").innerText = `Current: 0 strokes`;
+
+  // Compute cumulative round score relative to par on completed holes
+  let playedStrokes = 0;
+  let playedPar = 0;
+  for (let h = 0; h < 18; h++) {
+    if (golfRoundStrokes[h] !== null) {
+      playedStrokes += golfRoundStrokes[h];
+      playedPar += golfRoundPars[h];
+    }
+  }
+  const rel = playedStrokes - playedPar;
+  const relStr = playedPar === 0 ? "E (0)" : (rel === 0 ? `E (${playedStrokes})` : (rel > 0 ? `+${rel} (${playedStrokes})` : `${rel} (${playedStrokes})`));
+  document.getElementById("golfRoundScoreBadge").innerText = `Round: ${relStr}`;
+
+  // Update 18-hole scorecard tables
+  document.getElementById("golfFrontNineTable").innerHTML = buildNineHoleTableHTML(0, 8, "OUT");
+  document.getElementById("golfBackNineTable").innerHTML = buildNineHoleTableHTML(9, 17, "IN");
+
+  // Update Golf Scoreboard
+  const courseBest = golfStats.courseBests[course.id];
+  const totalCoursePar = golfRoundPars.reduce((a, b) => a + b, 0);
+  if (courseBest !== undefined) {
+    const bestRel = courseBest - totalCoursePar;
+    const bestRelStr = bestRel === 0 ? "E" : (bestRel > 0 ? `+${bestRel}` : `${bestRel}`);
+    document.getElementById("golfCourseBest").innerText = `${courseBest} (${bestRelStr} vs Par ${totalCoursePar})`;
+  } else {
+    document.getElementById("golfCourseBest").innerText = `Not Finished (Par ${totalCoursePar})`;
+  }
+  document.getElementById("golfRoundsCompleted").innerText = golfStats.rounds;
   document.getElementById("golfUnderParCount").innerText = golfStats.underPar;
+  populateGolfCourseSelector();
 }
 
-document.getElementById("nextGolfHoleBtn").onclick = () => {
-  golfHoleNum++;
+document.getElementById("golfCourseSelect").addEventListener("change", (e) => {
+  const newCourseIdx = Number(e.target.value);
+  initGolfCourseRound(newCourseIdx);
   renderGame(0);
-};
+});
 
-function updateReverseScoreboard() {
-  document.getElementById("reverseTotalSolved").innerText = reverseStats.solved;
-  document.getElementById("reverseStreak").innerText = reverseStats.streak;
-}
+document.getElementById("toggleScorecardBtn").addEventListener("click", () => {
+  document.getElementById("golfScorecardDrawer").classList.toggle("hidden");
+});
 
-document.getElementById("nextReverseBtn").onclick = () => {
-  reverseStats.streak = 0;
-  localStorage.setItem("qu0xReverseStats", JSON.stringify(reverseStats));
-  updateReverseScoreboard();
-  reverseRoundNum++;
-  renderGame(0);
-};
+document.getElementById("restartRoundBtn").addEventListener("click", () => {
+  if (confirm("Restart this 18-hole round from Hole 1?")) {
+    initGolfCourseRound(activeGolfCourseIdx);
+    renderGame(0);
+  }
+});
 
 // ==================== STATS & ACHIEVEMENTS MODAL ====================
 function updateStatsModal() {
   const dailyCleared = Object.values(bestScores).filter(s => s === 0).length;
-  const miniCleared = Object.keys(lockedMiniDays).length;
+  const reverseCleared = Object.keys(lockedReverseDays).length;
   const hardCleared = Object.values(bestHardScores).filter(s => s === 0).length;
   const campCleared = Object.keys(campaignStars).length;
   const totalStars = getTotalCampaignStars();
   const survivalBest = timedRecords.survival || 0;
-  const totalQu0x = dailyCleared + miniCleared + hardCleared + campCleared + golfStats.holes + reverseStats.solved;
+  const totalQu0x = dailyCleared + reverseCleared + hardCleared + campCleared;
 
   document.getElementById("statTotalQu0x").innerText = totalQu0x;
   document.getElementById("statDailySolved").innerText = dailyCleared;
-  document.getElementById("statMiniSolved").innerText = miniCleared;
+  document.getElementById("statReverseSolved").innerText = reverseCleared;
   document.getElementById("statHardSolved").innerText = hardCleared;
   document.getElementById("statCampaignLvl").innerText = `${getHighestUnlockedCampaignIdx() + 1} / 1000`;
-  document.getElementById("statGolfHoles").innerText = golfStats.holes;
-  document.getElementById("statReverseSolved").innerText = reverseStats.solved;
+  document.getElementById("statGolfRounds").innerText = golfStats.rounds;
+  document.getElementById("statGolfBirdies").innerText = golfStats.underPar;
   document.getElementById("statCampaignStars").innerText = `${totalStars} ⭐`;
   document.getElementById("statSurvivalBest").innerText = survivalBest;
 
   const achievements = [
     { title: "🎯 First Qu0x!", desc: "Solve any puzzle with a perfect 0 score.", unlocked: totalQu0x >= 1 },
-    { title: "🧩 Mini Master", desc: "Complete your first Daily Mini partial board.", unlocked: miniCleared >= 1 },
+    { title: "🔄 Reverse Engineer", desc: "Complete your first Daily Reverse Qu0x! puzzle.", unlocked: reverseCleared >= 1 },
     { title: "🔥 Hardcore Challenger", desc: "Beat your first Daily Hard Mutator puzzle.", unlocked: hardCleared >= 1 },
     { title: "⛳ Under Par!", desc: "Score a Birdie or Eagle in Golf Mode.", unlocked: golfStats.underPar >= 1 },
-    { title: "🔄 Reverse Engineer", desc: "Solve 5 Reverse Qu0x! formulas.", unlocked: reverseStats.solved >= 5 },
+    { title: "🏌️ Tour Pro", desc: "Complete a full 18-hole round of Qu0x! Golf.", unlocked: golfStats.rounds >= 1 },
     { title: "⏱️ Speed Demon", desc: "Complete any Timed Sprint milestone.", unlocked: Boolean(timedRecords["5"] || timedRecords["10"] || timedRecords["25"] || timedRecords["50"]) },
     { title: "⚡ Survivalist", desc: "Score 5+ Qu0x!s in a 60s Survival blitz.", unlocked: survivalBest >= 5 },
     { title: "👑 Centurion", desc: "Clear 100 Campaign levels.", unlocked: campCleared >= 100 },
@@ -1673,8 +1745,8 @@ function renderGame(day) {
   generatePuzzle(day);
 
   const locked = isCurrentPuzzleLocked();
-  if (locked && currentMode === "mini" && lockedMiniDays[day]?.tokens) {
-    miniTokens = JSON.parse(JSON.stringify(lockedMiniDays[day].tokens));
+  if (locked && currentMode === "reverse" && lockedReverseDays[day]?.tokens) {
+    reverseTokens = JSON.parse(JSON.stringify(lockedReverseDays[day].tokens));
     activeSlotIdx = -1;
   }
 
@@ -1702,10 +1774,10 @@ function renderGame(day) {
   const dailyDone = Object.values(bestScores).filter(s => s === 0).length;
   document.getElementById("completionRatio").innerText = `${dailyDone}/${maxDay + 1}`;
 
-  // Update Daily Mini Scoreboard
-  const miniDoneCount = Object.keys(lockedMiniDays).length;
-  document.getElementById("miniStatusText").innerText = lockedMiniDays[day] ? "⭐ Solved" : "Unsolved";
-  document.getElementById("miniCompletionRatio").innerText = `${miniDoneCount}/${maxDay + 1}`;
+  // Update Daily Reverse Scoreboard
+  const reverseDoneCount = Object.keys(lockedReverseDays).length;
+  document.getElementById("reverseStatusText").innerText = lockedReverseDays[day] ? "⭐ Solved" : "Unsolved";
+  document.getElementById("reverseCompletionRatio").innerText = `${reverseDoneCount}/${maxDay + 1}`;
 
   // Update Daily Hard Scoreboard
   document.getElementById("hardBestScore").innerText =
@@ -1716,7 +1788,7 @@ function renderGame(day) {
   expressionBox.style.pointerEvents = locked ? "none" : "auto";
 
   if (locked) {
-    const seedOffset = currentMode === "hard" ? 9999 : (currentMode === "mini" ? 4444 : 0);
+    const seedOffset = currentMode === "hard" ? 9999 : (currentMode === "reverse" ? 4444 : 0);
     showQu0xBanner(day + seedOffset);
     document.getElementById("shareBtn").classList.remove("hidden");
   } else {
@@ -1726,8 +1798,7 @@ function renderGame(day) {
 
   if (currentMode === "campaign") renderCampaignUI();
   if (currentMode === "timed") updateTimedScoreboard();
-  if (currentMode === "golf") updateGolfScoreboard();
-  if (currentMode === "reverse") updateReverseScoreboard();
+  if (currentMode === "golf") renderGolfUI();
 
   updateConstraintButtonStates();
 }
@@ -1746,14 +1817,14 @@ function switchMode(newMode) {
     tab.classList.toggle("active", tab.dataset.mode === newMode);
   });
 
-  const isDayMode = newMode === "daily" || newMode === "mini" || newMode === "hard";
+  const isDayMode = newMode === "daily" || newMode === "reverse" || newMode === "hard";
   document.getElementById("dayNavPanel").classList.toggle("hidden", !isDayMode);
   document.getElementById("hardRuleRow").classList.toggle("hidden", newMode !== "hard");
-  document.getElementById("miniHintRow").classList.toggle("hidden", newMode !== "mini");
+  document.getElementById("reverseHintRow").classList.toggle("hidden", newMode !== "reverse");
 
   const titles = {
     daily: "📅 Daily Classic Puzzle",
-    mini: "🧩 Daily Mini (Fill the Blanks)",
+    reverse: "🔄 Daily Reverse Qu0x!",
     hard: "🔥 Daily Hard Mutator"
   };
   if (titles[newMode]) {
@@ -1763,15 +1834,13 @@ function switchMode(newMode) {
   document.getElementById("timedPanel").classList.toggle("hidden", newMode !== "timed");
   document.getElementById("campaignPanel").classList.toggle("hidden", newMode !== "campaign");
   document.getElementById("golfPanel").classList.toggle("hidden", newMode !== "golf");
-  document.getElementById("reversePanel").classList.toggle("hidden", newMode !== "reverse");
 
   document.getElementById("dailyScoreboard").classList.toggle("hidden", newMode !== "daily");
-  document.getElementById("miniScoreboard").classList.toggle("hidden", newMode !== "mini");
+  document.getElementById("reverseScoreboard").classList.toggle("hidden", newMode !== "reverse");
   document.getElementById("hardScoreboard").classList.toggle("hidden", newMode !== "hard");
   document.getElementById("timedScoreboard").classList.toggle("hidden", newMode !== "timed");
   document.getElementById("campaignScoreboard").classList.toggle("hidden", newMode !== "campaign");
   document.getElementById("golfScoreboard").classList.toggle("hidden", newMode !== "golf");
-  document.getElementById("reverseScoreboard").classList.toggle("hidden", newMode !== "reverse");
 
   if (isDayMode) populateDropdown();
 
@@ -1822,9 +1891,9 @@ function populateDropdown() {
     if (currentMode === "hard") {
       isSolved = lockedHardDays[i] && lockedHardDays[i].score === 0;
       icon = "🔥 ";
-    } else if (currentMode === "mini") {
-      isSolved = lockedMiniDays[i] && lockedMiniDays[i].score === 0;
-      icon = "🧩 ";
+    } else if (currentMode === "reverse") {
+      isSolved = lockedReverseDays[i] && lockedReverseDays[i].score === 0;
+      icon = "🔄 ";
     } else {
       isSolved = lockedDays[i] && lockedDays[i].score === 0;
     }
@@ -1846,7 +1915,7 @@ document.getElementById("shareBtn").addEventListener("click", () => {
   const gameNumber = currentDay + 1;
   const rawExpr = isSlotMode() ? buildStringFromSlotTokens() : expressionBox.innerText;
   const shareableExpr = expressionToShareable(rawExpr);
-  const tag = currentMode === "hard" ? " 🔥 HARD" : (currentMode === "mini" ? " 🧩 MINI" : "");
+  const tag = currentMode === "hard" ? " 🔥 HARD" : (currentMode === "reverse" ? " 🔄 REVERSE" : "");
   const shareText = `Qu0x! #${gameNumber}${tag}: ${shareableExpr}`;
   navigator.clipboard.writeText(shareText).then(() => {
     alert("Copied your Qu0x! result to clipboard!");
@@ -1874,7 +1943,9 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 // ==================== BOOTSTRAP ====================
+initGolfCourseRound(0);
 buildButtons();
 populateWorldSelector();
+populateGolfCourseSelector();
 populateDropdown();
 renderGame(currentDay);
