@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#1e1e2e" />
+  <title>Qu0x!</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Clean Two-Tier Header -->
+  <header class="app-header">
+    <div class="header-top-row">
+      <div class="brand-badge">
+        <span class="brand-logo">Qu0x!</span>
+        <span class="brand-tagline">DICE MATH</span>
+      </div>
+
+      <div class="header-utilities">
+        <button id="openStatsBtn" class="header-icon-btn" title="Stats & Achievements">📊 Stats</button>
+        <button id="openHelpBtn" class="header-icon-btn" title="How to Play">📘 Rules</button>
+        <select id="themeSelector" class="theme-select" title="Select Theme">
+          <option value="default">🎨 Default</option>
+          <option value="dark">🌑 Dark</option>
+          <option value="gameboy">👾 GameBoy</option>
+          <option value="terminal">💻 Terminal</option>
+          <option value="comic">💥 Comic</option>
+          <option value="fantasy">🐉 Fantasy</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Split Daily Games & Arcade Games Navigation -->
+    <nav class="mode-deck-split" id="modeBar" aria-label="Game Modes">
+      <div class="mode-section-card daily-section">
+        <span class="mode-section-header">📅 DAILY GAMES</span>
+        <div class="mode-section-buttons">
+          <button class="mode-tab active" data-mode="daily">🎲 Qu0x!</button>
+          <button class="mode-tab" data-mode="reverse">🔄 !x0uQ</button>
+          <button class="mode-tab" data-mode="elite">🔥 Elite</button>
+        </div>
+      </div>
+
+      <div class="mode-section-card arcade-section">
+        <span class="mode-section-header">🕹️ ARCADE GAMES</span>
+        <div class="mode-section-buttons">
+          <button class="mode-tab" data-mode="campaign">🗺️ Campaign</button>
+          <button class="mode-tab" data-mode="timed">⏱️ Timed</button>
+          <button class="mode-tab" data-mode="golf">⛳ Golf (20)</button>
+          <button class="mode-tab" data-mode="sandbox">🧪 Sandbox</button>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Collapsible Rules & Shortcuts -->
+    <details class="instructions" id="instructionsBox">
+      <summary>📘 Mode Rules & Keyboard Shortcuts</summary>
+      <ul>
+        <li><strong>🎲 Daily Qu0x!:</strong> Use all 5 dice once with <strong>+, −, ×, ÷, ^, !, ( )</strong> to match today's Target (1–100).</li>
+        <li><strong>🔄 Daily !x0uQ:</strong> Given today's Target (1–100) and locked operator formula, choose which dice values (1–6) fill the blank slots!</li>
+        <li><strong>🔥 Daily Elite:</strong> High-challenge daily puzzle with a strict Mutator constraint and expanded targets.</li>
+        <li><strong>🗺️ Campaign:</strong> 1,000 procedural mutator levels across 20 Worlds with a <strong>1 / 2 / 3 Star</strong> efficiency rating!</li>
+        <li><strong>⏱️ Timed:</strong> Sprint through 5, 10, 15, 25, or 50 Qu0x!s as fast as possible.</li>
+        <li><strong>⛳ Golf (20 Courses • 18 Holes):</strong> True minimum-stroke Par calculated for every hole! Costs: <code>+ −</code> = 1, <code>* /</code> = 2, <code>^ ! ( )</code> = 3.</li>
+        <li><strong>🧪 Sandbox:</strong> Build custom boards with your choice of dice count (3–6), target range, and operator locks.</li>
+        <li><strong>⌨️ Shortcuts:</strong> Type digits & operators directly, <code>Backspace</code> to undo, <code>Esc</code> to clear, <code>Enter</code> to submit.</li>
+      </ul>
+    </details>
+
+    <!-- DAILY SUITE SUB-BAR (Qu0x! / !x0uQ / Elite) -->
+    <div id="dayNavPanel" class="mode-panel">
+      <div class="day-nav-row">
+        <button id="prevDay" class="action-pill-btn secondary" title="Previous Day">◀</button>
+        <div class="day-info-stack">
+          <span id="modeBannerTitle" class="mode-banner-title">🎲 Daily Qu0x! Puzzle</span>
+          <select id="gameDropdown" class="day-dropdown"></select>
+        </div>
+        <button id="nextDay" class="action-pill-btn secondary" title="Next Day">▶</button>
+      </div>
+      <div id="eliteRuleRow" class="mutator-row hidden">
+        <span class="mutator-label">🔥 Elite Mutator:</span>
+        <span id="eliteRuleBadge" class="mutator-badge">Loading...</span>
+      </div>
+      <div id="reverseHintRow" class="mutator-row hidden">
+        <span class="mutator-label">🔄 !x0uQ:</span>
+        <span class="par-badge">Click a <code>🎲</code> slot below, then pick a die value (1–6)!</span>
+      </div>
+    </div>
+
+    <!-- TIMED MODE PANEL -->
+    <div id="timedPanel" class="mode-panel hidden">
+      <div class="timed-controls">
+        <label for="timedGoalSelect"><strong>Sprint Goal:</strong></label>
+        <select id="timedGoalSelect">
+          <option value="5">5 Qu0x!s</option>
+          <option value="10">10 Qu0x!s</option>
+          <option value="15">15 Qu0x!s</option>
+          <option value="25">25 Qu0x!s</option>
+          <option value="50">50 Qu0x!s</option>
+        </select>
+        <button id="startTimedBtn" class="action-pill-btn">▶ Start</button>
+        <button id="skipTimedBtn" class="action-pill-btn secondary hidden">⏭ Skip (+5s)</button>
+      </div>
+      <div class="timed-hud">
+        <span><strong>Solved:</strong> <span id="timedProgress">0 / 5</span></span>
+        <span><strong>Clock:</strong> <span id="timedClock">00:00.0</span></span>
+        <span><strong>Best:</strong> <span id="timedBestRecord">--:--.-</span></span>
+      </div>
+    </div>
+
+    <!-- CAMPAIGN MODE PANEL (1,000 LEVELS - 1/2/3 STARS) -->
+    <div id="campaignPanel" class="mode-panel hidden">
+      <div class="campaign-top-row">
+        <button id="prevLevelBtn" class="action-pill-btn secondary" title="Previous Level">◀</button>
+        <div class="campaign-title-group">
+          <div id="campaignWorldBadge" class="world-badge">World 1 • Foundations</div>
+          <div id="campaignStageTitle" class="stage-title">Level 1 / 1000</div>
+        </div>
+        <button id="nextLevelBtn" class="action-pill-btn secondary" title="Next Level">▶</button>
+        <button id="toggleLevelBrowserBtn" class="action-pill-btn">🗺️ Levels</button>
+      </div>
+
+      <div class="campaign-rule-row">
+        <span id="campaignMutatorBadge" class="mutator-badge">Standard Rules</span>
+        <span id="campaignStarGoalBadge" class="par-badge">⭐⭐⭐ Target: ≤ 9 chars</span>
+      </div>
+
+      <div id="campaignBrowser" class="campaign-browser hidden">
+        <div class="browser-controls">
+          <select id="campaignWorldSelect"></select>
+          <button id="jumpLatestBtn" class="action-pill-btn secondary">🚀 Current</button>
+        </div>
+        <div id="campaignLevelGrid" class="campaign-level-grid"></div>
+      </div>
+    </div>
+
+    <!-- GOLF MODE PANEL (20 COURSES • 18 HOLES EACH • EXACT MIN-STROKE PAR) -->
+    <div id="golfPanel" class="mode-panel hidden">
+      <div class="golf-course-row">
+        <label for="golfCourseSelect"><strong>Course:</strong></label>
+        <select id="golfCourseSelect" class="day-dropdown"></select>
+        <button id="toggleScorecardBtn" class="action-pill-btn secondary">📋 Scorecard</button>
+        <button id="restartRoundBtn" class="action-pill-btn secondary" title="Restart 18-Hole Round">🔄 Reset</button>
+      </div>
+
+      <div id="golfCourseDesc" class="golf-course-desc">
+        Balanced parkland layout • Standard rules & steady targets.
+      </div>
+
+      <div class="golf-header-row">
+        <span class="golf-hole-badge" id="golfHoleTitle">⛳ Hole 1 / 18</span>
+        <span class="par-badge" id="golfParBadge">Par: 5</span>
+        <span class="mutator-badge" id="golfStrokeBadge">Current: 0 strokes</span>
+        <span class="par-badge" id="golfRoundScoreBadge">Round: E (0)</span>
+      </div>
+
+      <div class="golf-legend">
+        Costs: <strong>+ −</strong> = 1 • <strong>* /</strong> = 2 • <strong>^ ! ( )</strong> = 3 • <em>Exact optimal Par</em>
+      </div>
+
+      <!-- Collapsible 18-Hole Scorecard -->
+      <div id="golfScorecardDrawer" class="golf-scorecard-drawer hidden">
+        <div class="scorecard-table-wrap">
+          <table class="golf-table" id="golfFrontNineTable"></table>
+          <table class="golf-table" id="golfBackNineTable"></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- SANDBOX MODE PANEL -->
+    <div id="sandboxPanel" class="mode-panel hidden">
+      <div class="sandbox-grid">
+        <div class="sandbox-field">
+          <label for="sbDiceCount"><strong>Dice:</strong></label>
+          <select id="sbDiceCount">
+            <option value="3">3 Dice</option>
+            <option value="4">4 Dice</option>
+            <option value="5" selected>5 Dice</option>
+            <option value="6">6 Dice</option>
+          </select>
+        </div>
+        <div class="sandbox-field">
+          <label for="sbMinTarget"><strong>Min:</strong></label>
+          <input type="number" id="sbMinTarget" value="1" min="1" max="500" />
+        </div>
+        <div class="sandbox-field">
+          <label for="sbMaxTarget"><strong>Max:</strong></label>
+          <input type="number" id="sbMaxTarget" value="100" min="5" max="999" />
+        </div>
+        <button id="sbGenerateBtn" class="action-pill-btn">🎲 Roll New Board</button>
+      </div>
+
+      <div class="sandbox-ops-row">
+        <span class="sb-ops-label"><strong>Allowed Ops:</strong></span>
+        <label class="sb-op-chk"><input type="checkbox" value="+" checked /> +</label>
+        <label class="sb-op-chk"><input type="checkbox" value="-" checked /> −</label>
+        <label class="sb-op-chk"><input type="checkbox" value="*" checked /> *</label>
+        <label class="sb-op-chk"><input type="checkbox" value="/" checked /> /</label>
+        <label class="sb-op-chk"><input type="checkbox" value="^" checked /> ^</label>
+        <label class="sb-op-chk"><input type="checkbox" value="!" checked /> !</label>
+        <label class="sb-op-chk"><input type="checkbox" value="(" checked /> ( )</label>
+      </div>
+    </div>
+
+    <!-- TARGET DISPLAY -->
+    <div class="target-box" id="targetBox">🎯 Target: ???</div>
+
+    <div style="text-align:center;">
+      <div id="qu0xAnimation" class="hidden">Qu0x!</div>
+    </div>
+
+    <div id="juiceMeterContainer" hidden>
+      <div id="juiceMeter"></div>
+    </div>
+    
+    <button id="shareBtn" class="hidden">📋 Share Your Qu0x!</button>
+
+    <!-- DICE / DIE-PICKER AREA -->
+    <div class="dice-container" id="diceContainer"></div>
+
+    <!-- EXPRESSION / INTERACTIVE TEMPLATE AREA -->
+    <div class="expression-section">
+      <div id="expressionBox"></div>
+      <div id="equalsSign">=</div>
+      <div id="evaluationBox">?</div>
+    </div>
+
+    <!-- OPERATOR / ACTION BUTTON GRID -->
+    <div id="buttonGrid"></div>
+
+    <!-- SCOREBOARDS -->
+    <div class="scoreboard-container">
+      <div class="scoreboard" id="dailyScoreboard">
+        <p><strong>Qu0x! Best Diff:</strong> <span id="dailyBestScore">N/A</span></p>
+        <p><strong>Daily Qu0x!s:</strong> <span id="completionRatio">0/0</span></p>
+      </div>
+
+      <div class="scoreboard hidden" id="reverseScoreboard">
+        <p><strong>!x0uQ Status:</strong> <span id="reverseStatusText">Unsolved</span></p>
+        <p><strong>Daily !x0uQs:</strong> <span id="reverseCompletionRatio">0/0</span></p>
+      </div>
+
+      <div class="scoreboard hidden" id="eliteScoreboard">
+        <p><strong>Elite Best Diff:</strong> <span id="eliteBestScore">N/A</span></p>
+        <p><strong>Daily Elites:</strong> <span id="eliteCompletionRatio">0/0</span></p>
+      </div>
+
+      <div class="scoreboard hidden" id="timedScoreboard">
+        <p><strong>5 Sprint:</strong> <span id="rec5">N/A</span></p>
+        <p><strong>10 Sprint:</strong> <span id="rec10">N/A</span></p>
+        <p><strong>15 Sprint:</strong> <span id="rec15">N/A</span></p>
+        <p><strong>25 Sprint:</strong> <span id="rec25">N/A</span></p>
+        <p><strong>50 Sprint:</strong> <span id="rec50">N/A</span></p>
+      </div>
+
+      <div class="scoreboard hidden" id="campaignScoreboard">
+        <p><strong>Levels Cleared:</strong> <span id="campaignCompletion">0 / 1000</span></p>
+        <p><strong>Total Campaign Stars:</strong> <span id="campaignTotalStars">0 / 3000 ⭐</span></p>
+        <p><strong>This Level Rating:</strong> <span id="campaignCurrentStars">Unsolved</span></p>
+      </div>
+
+      <div class="scoreboard hidden" id="golfScoreboard">
+        <p><strong>Course Best (Saved):</strong> <span id="golfCourseBest">Not Finished</span></p>
+        <p><strong>Courses Completed:</strong> <span id="golfCoursesCleared">0 / 20</span></p>
+        <p><strong>Total 18-Hole Rounds:</strong> <span id="golfRoundsCompleted">0</span></p>
+        <p><strong>Career Birdies / Eagles:</strong> <span id="golfUnderParCount">0</span></p>
+      </div>
+
+      <div class="scoreboard hidden" id="sandboxScoreboard">
+        <p><strong>Sandbox Qu0x!s Solved:</strong> <span id="sbSolvedCount">0</span></p>
+        <p><strong>Active Board Dice:</strong> <span id="sbDiceInfo">5 Dice</span></p>
+      </div>
+    </div>
+  </main>
+
+  <!-- STATS & ACHIEVEMENTS MODAL (150+ ACHIEVEMENTS) -->
+  <div id="statsModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>📊 Qu0x! Player Profile & Trophies</h2>
+        <button id="closeStatsBtn" class="modal-close-btn">✖</button>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-tile">
+          <div class="stat-val" id="statTotalQu0x">0</div>
+          <div class="stat-lbl">Total Qu0x!s</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-val" id="statDailySolved">0</div>
+          <div class="stat-lbl">Daily Qu0x!</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-val" id="statReverseSolved">0</div>
+          <div class="stat-lbl">Daily !x0uQ</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-val" id="statEliteSolved">0</div>
+          <div class="stat-lbl">Daily Elite</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-val" id="statCampaignLvl">1 / 1000</div>
+          <div class="stat-lbl">Campaign Stage</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-val" id="statCampaignStars">0 ⭐</div>
+          <div class="stat-lbl">Campaign Stars</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-val" id="statGolfCourses">0 / 20</div>
+          <div class="stat-lbl">Golf Courses</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-val" id="statGolfRounds">0</div>
+          <div class="stat-lbl">18-Hole Rounds</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-val" id="statGolfBirdies">0</div>
+          <div class="stat-lbl">Birdies / Eagles</div>
+        </div>
+      </div>
+
+      <div class="ach-header-row">
+        <h3>🏆 Achievements (<span id="achUnlockedCounter">0 / 0</span>)</h3>
+        <select id="achFilterSelect" class="day-dropdown">
+          <option value="all">All Categories</option>
+          <option value="general">🌟 General & Mastery</option>
+          <option value="daily">📅 Daily (Qu0x! / !x0uQ / Elite)</option>
+          <option value="campaign">🗺️ Campaign & Stars</option>
+          <option value="golf">⛳ Golf (20 Courses)</option>
+          <option value="timed">⏱️ Timed Sprints</option>
+          <option value="sandbox">🧪 Sandbox</option>
+        </select>
+      </div>
+      <div id="achievementsList" class="achievements-list"></div>
+
+      <div class="modal-footer">
+        <button id="resetProgressBtn" class="danger-btn">🗑️ Reset All Progress</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Built by Patrick Cox • 
+    <a href="https://github.com/pcox44" target="_blank">GitHub</a>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
