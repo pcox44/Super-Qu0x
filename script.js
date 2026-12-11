@@ -112,13 +112,13 @@ function expressionToShareable(expr) {
 }
 
 function getDayIndex(date) {
-  const start = new Date("2025-05-15T00:00:00");
+  const start = new Date("2026-12-01T00:00:00");
   const diff = Math.floor((date - start) / (1000 * 60 * 60 * 24));
   return Math.max(0, diff);
 }
 
 function getDateFromDayIndex(index) {
-  const start = new Date("2025-05-15T00:00:00");
+  const start = new Date("2026-12-01T00:00:00");
   const date = new Date(start.getTime() + index * 86400000);
   return date.toISOString().slice(0, 10);
 }
@@ -210,10 +210,16 @@ function computeExactGolfReachableMap(dice, blockedOps = [], minTarget = 1, maxT
   const dp = Array.from({ length: 1 << n }, () => new Map());
 
   function recordState(map, val, prec, cost) {
-    if (!Number.isFinite(val) || Math.abs(val) > 100000) return;
+    if (!Number.isFinite(val) || Math.abs(val) > 5000) return;
     const rounded = Math.round(val);
-    if (Math.abs(val - rounded) < 1e-9) val = rounded;
-    else val = Number(val.toFixed(6));
+    if (Math.abs(val - rounded) < 1e-9) {
+      val = rounded;
+    } else {
+      // Only retain simple fractional intermediates needed for exact division/multiplication
+      const scaled = val * 120;
+      if (Math.abs(scaled - Math.round(scaled)) > 1e-7) return;
+      val = Number(val.toFixed(5));
+    }
 
     let arr = map.get(val);
     if (!arr) {
@@ -236,46 +242,57 @@ function computeExactGolfReachableMap(dice, blockedOps = [], minTarget = 1, maxT
   }
 
   for (let mask = 1; mask <= fullMask; mask++) {
-    const subMasks = [];
-    for (let s = (mask - 1) & mask; s > 0; s = (s - 1) & mask) {
-      subMasks.push(s);
-    }
-    if (subMasks.length === 0) continue;
-
     const curMap = dp[mask];
-    for (const s1 of subMasks) {
+    const isFinalMask = mask === fullMask;
+
+    for (let s1 = (mask - 1) & mask; s1 > 0; s1 = (s1 - 1) & mask) {
       const s2 = mask ^ s1;
       const map1 = dp[s1];
       const map2 = dp[s2];
       if (map1.size === 0 || map2.size === 0) continue;
 
       for (const [v1, arr1] of map1.entries()) {
-        const min1All = Math.min(...arr1);
+        const min1All = Math.min(arr1[0], arr1[1], arr1[2], arr1[3], arr1[4]);
+        if (min1All === Infinity) continue;
         const min1Mul = Math.min(arr1[0], arr1[1], arr1[2], arr1[3]);
         const min1Pow = Math.min(arr1[0], arr1[1]);
-        if (min1All === Infinity) continue;
 
         for (const [v2, arr2] of map2.entries()) {
-          const min2All = Math.min(...arr2);
-          const min2Mul = Math.min(arr2[0], arr2[1], arr2[2]);
-          const min2Pow = Math.min(arr2[0], arr2[1], arr2[2]);
+          const min2All = Math.min(arr2[0], arr2[1], arr2[2], arr2[3], arr2[4]);
           if (min2All === Infinity) continue;
+          const min2Mul = Math.min(arr2[0], arr2[1], arr2[2]);
+          const min2Pow = min2Mul;
 
           if (allowAdd) {
-            recordState(curMap, v1 + v2, 4, min1All + min2All + 1);
+            const res = v1 + v2;
+            if (!isFinalMask || (Number.isInteger(res) && res >= minTarget && res <= maxTarget)) {
+              recordState(curMap, res, 4, min1All + min2All + 1);
+            }
           }
           if (allowSub && min2Mul < Infinity) {
-            recordState(curMap, v1 - v2, 4, min1All + min2Mul + 1);
+            const res = v1 - v2;
+            if (!isFinalMask || (Number.isInteger(res) && res >= minTarget && res <= maxTarget)) {
+              recordState(curMap, res, 4, min1All + min2Mul + 1);
+            }
           }
           if (allowMul && min1Mul < Infinity && min2Mul < Infinity) {
-            recordState(curMap, v1 * v2, 3, min1Mul + min2Mul + 2);
+            const res = v1 * v2;
+            if (!isFinalMask || (Number.isInteger(res) && res >= minTarget && res <= maxTarget)) {
+              recordState(curMap, res, 3, min1Mul + min2Mul + 2);
+            }
           }
           if (allowDiv && Math.abs(v2) > 1e-9 && min1Mul < Infinity && min2Mul < Infinity) {
-            recordState(curMap, v1 / v2, 3, min1Mul + min2Mul + 2);
+            const res = v1 / v2;
+            if (!isFinalMask || (Number.isInteger(res) && res >= minTarget && res <= maxTarget)) {
+              recordState(curMap, res, 3, min1Mul + min2Mul + 2);
+            }
           }
           if (allowPow && min1Pow < Infinity && min2Pow < Infinity) {
-            if (Number.isInteger(v2) && v2 >= 0 && v2 <= 8 && Math.abs(v1) <= 12) {
-              recordState(curMap, Math.pow(v1, v2), 2, min1Pow + min2Pow + 3);
+            if (Number.isInteger(v2) && v2 >= 0 && v2 <= 6 && Math.abs(v1) <= 10) {
+              const res = Math.pow(v1, v2);
+              if (!isFinalMask || (Number.isInteger(res) && res >= minTarget && res <= maxTarget)) {
+                recordState(curMap, res, 2, min1Pow + min2Pow + 3);
+              }
             }
           }
         }
@@ -466,7 +483,7 @@ function getGolfHolePuzzle(courseIdx, holeIdx) {
   const holeSeed = course.seedBase + (holeIdx + 1) * 1999;
   const rand = mulberry32(holeSeed);
 
-  for (let attempt = 0; attempt < 15; attempt++) {
+  for (let attempt = 0; attempt < 5; attempt++) {
     const rolledDice = Array.from({ length: course.diceCount }, () => Math.floor(rand() * 6) + 1);
     const exactMap = computeExactGolfReachableMap(
       rolledDice,
@@ -503,9 +520,7 @@ function initGolfCourseRound(courseIdx) {
   activeGolfCourseIdx = courseIdx;
   activeGolfHoleIdx = 0;
   golfRoundStrokes = Array(18).fill(null);
-  for (let h = 0; h < 18; h++) {
-    golfRoundPars[h] = getGolfHolePuzzle(courseIdx, h).par;
-  }
+  golfRoundPars = Array(18).fill(null);
 }
 
 // ==================== SANDBOX BOARD GENERATOR ====================
@@ -565,25 +580,94 @@ function generatePuzzle(day) {
   } else if (currentMode === "elite") {
     const eliteSeed = (day + 1) * 104729 + 31337;
     const rand = mulberry32(eliteSeed);
-    const chosenMutator = mutatorPool[Math.floor(rand() * mutatorPool.length)];
-    requiredDiceCount = chosenMutator.diceCount || 5;
+
+    const eliteRestrictionPool = [
+      { label: "🚫 No *", blockedOps: ["*"], minTarget: 35, maxTarget: 180 },
+      { label: "🚫 No +", blockedOps: ["+"], minTarget: 35, maxTarget: 190 },
+      { label: "🚫 No −", blockedOps: ["-"], minTarget: 40, maxTarget: 210 },
+      { label: "🚫 No /", blockedOps: ["/"], minTarget: 40, maxTarget: 200 },
+      { label: "🚫 No ( )", blockedOps: ["(", ")"], minTarget: 35, maxTarget: 185 },
+      { label: "🚫 No ^ or !", blockedOps: ["^", "!"], minTarget: 30, maxTarget: 160 },
+      { label: "⚠️ Max 1 +", maxOps: { "+": 1 }, minTarget: 45, maxTarget: 210 },
+      { label: "⚠️ Max 1 *", maxOps: { "*": 1 }, minTarget: 45, maxTarget: 195 },
+      { label: "⚠️ Max 1 −", maxOps: { "-": 1 }, minTarget: 45, maxTarget: 205 },
+      { label: "⚠️ Max 1 ( )", maxOps: { "(": 1, ")": 1 }, minTarget: 45, maxTarget: 210 },
+      { label: "⭐ Must Use ^", requiredOps: ["^"], minTarget: 60, maxTarget: 260 },
+      { label: "⭐ Must Use !", requiredOps: ["!"], minTarget: 50, maxTarget: 240 },
+      { label: "⭐ Must Use /", requiredOps: ["/"], minTarget: 25, maxTarget: 160 },
+      { label: "🔥 High Target", minTarget: 160, maxTarget: 360 }
+    ];
+
+    function areMutatorsCompatible(m1, m2) {
+      const b1 = m1.blockedOps || [];
+      const b2 = m2.blockedOps || [];
+      const r1 = m1.requiredOps || [];
+      const r2 = m2.requiredOps || [];
+      const x1 = Object.keys(m1.maxOps || {});
+      const x2 = Object.keys(m2.maxOps || {});
+      if (r1.some(op => b2.includes(op)) || r2.some(op => b1.includes(op))) return false;
+      if (x1.some(op => b2.includes(op)) || x2.some(op => b1.includes(op))) return false;
+      const allBlocked = new Set([...b1, ...b2]);
+      if (allBlocked.has("+") && allBlocked.has("-") && allBlocked.has("*")) return false;
+      return true;
+    }
+
+    const idx1 = Math.floor(rand() * eliteRestrictionPool.length);
+    let idx2 = Math.floor(rand() * eliteRestrictionPool.length);
+    let attempts = 0;
+    while ((idx2 === idx1 || !areMutatorsCompatible(eliteRestrictionPool[idx1], eliteRestrictionPool[idx2])) && attempts < 25) {
+      idx2 = Math.floor(rand() * eliteRestrictionPool.length);
+      attempts++;
+    }
+
+    const m1 = eliteRestrictionPool[idx1];
+    const m2 = eliteRestrictionPool[idx2];
+    const chosenMutators = idx1 !== idx2 && areMutatorsCompatible(m1, m2) ? [m1, m2] : [m1];
+
+    // 35% chance for a 3rd restriction (e.g., 4-dice or 6-dice pressure or a 3rd compatible rule)
+    if (rand() < 0.35) {
+      const idx3 = Math.floor(rand() * eliteRestrictionPool.length);
+      const m3 = eliteRestrictionPool[idx3];
+      if (!chosenMutators.includes(m3) && chosenMutators.every(cm => areMutatorsCompatible(cm, m3))) {
+        chosenMutators.push(m3);
+      }
+    }
+
+    const mergedBlocked = Array.from(new Set(chosenMutators.flatMap(m => m.blockedOps || [])));
+    const mergedRequired = Array.from(new Set(chosenMutators.flatMap(m => m.requiredOps || [])));
+    const mergedMax = {};
+    chosenMutators.forEach(m => {
+      if (m.maxOps) {
+        for (const [op, lim] of Object.entries(m.maxOps)) {
+          mergedMax[op] = mergedMax[op] !== undefined ? Math.min(mergedMax[op], lim) : lim;
+        }
+      }
+    });
+
+    const minT = Math.max(...chosenMutators.map(m => m.minTarget || 35));
+    const maxT = Math.max(minT + 40, ...chosenMutators.map(m => m.maxTarget || 180));
+    requiredDiceCount = day % 4 === 0 ? 4 : 5;
+
     activeConstraints = {
-      blockedOps: chosenMutator.blockedOps || [],
-      requiredOps: chosenMutator.requiredOps || [],
-      maxOps: chosenMutator.maxOps || {}
+      blockedOps: mergedBlocked,
+      requiredOps: mergedRequired,
+      maxOps: mergedMax
     };
+
     const puzzle = generateSolvablePuzzle({
       seed: eliteSeed + 7,
       diceCount: requiredDiceCount,
-      minTarget: chosenMutator.minTarget || 20,
-      maxTarget: chosenMutator.maxTarget || 130,
+      minTarget: minT,
+      maxTarget: maxT,
       blockedOps: activeConstraints.blockedOps,
       requiredOps: activeConstraints.requiredOps,
       maxOps: activeConstraints.maxOps
     });
     diceValues = puzzle.dice;
     target = puzzle.target;
-    document.getElementById("eliteRuleBadge").innerText = chosenMutator.label;
+    const diceTag = requiredDiceCount === 4 ? " • 🎲 4-Dice" : "";
+    document.getElementById("eliteRuleBadge").innerText =
+      chosenMutators.map(m => m.label).join("  +  ") + diceTag;
   } else if (currentMode === "timed") {
     const puzzle = generateSolvablePuzzle({ minTarget: 1, maxTarget: 100 });
     diceValues = puzzle.dice;
@@ -1589,19 +1673,32 @@ function populateGolfCourseSelector() {
   select.value = activeGolfCourseIdx;
 }
 
+function ensureAllCourseParsLoaded(courseIdx) {
+  for (let h = 0; h < 18; h++) {
+    if (golfRoundPars[h] === null) {
+      golfRoundPars[h] = getGolfHolePuzzle(courseIdx, h).par;
+    }
+  }
+}
+
 function buildNineHoleTableHTML(startHole, endHole, label) {
   let headerRow = `<tr><th>Hole</th>`;
   let parRow = `<tr><td><strong>Par</strong></td>`;
   let scoreRow = `<tr><td><strong>Score</strong></td>`;
 
   let parSum = 0;
+  let allParsKnown = true;
   let scoreSum = 0;
   let anyScored = false;
 
   for (let h = startHole; h <= endHole; h++) {
     const par = golfRoundPars[h];
     const st = golfRoundStrokes[h];
-    parSum += par;
+    if (par !== null) {
+      parSum += par;
+    } else {
+      allParsKnown = false;
+    }
     if (st !== null) {
       scoreSum += st;
       anyScored = true;
@@ -1609,7 +1706,7 @@ function buildNineHoleTableHTML(startHole, endHole, label) {
 
     const isCurrent = h === activeGolfHoleIdx;
     let cls = isCurrent ? "current-hole-cell" : "";
-    if (st !== null) {
+    if (st !== null && par !== null) {
       const diff = st - par;
       if (diff <= -2) cls += " score-eagle";
       else if (diff === -1) cls += " score-birdie";
@@ -1618,12 +1715,12 @@ function buildNineHoleTableHTML(startHole, endHole, label) {
     }
 
     headerRow += `<th>${h + 1}</th>`;
-    parRow += `<td>${par}</td>`;
+    parRow += `<td>${par !== null ? par : "-"}</td>`;
     scoreRow += `<td class="${cls.trim()}">${st !== null ? st : "-"}</td>`;
   }
 
   headerRow += `<th>${label}</th></tr>`;
-  parRow += `<td><strong>${parSum}</strong></td></tr>`;
+  parRow += `<td><strong>${allParsKnown ? parSum : "-"}</strong></td></tr>`;
   scoreRow += `<td><strong>${anyScored ? scoreSum : "-"}</strong></td></tr>`;
 
   return headerRow + parRow + scoreRow;
@@ -1641,24 +1738,32 @@ function renderGolfUI() {
   for (let h = 0; h < 18; h++) {
     if (golfRoundStrokes[h] !== null) {
       playedStrokes += golfRoundStrokes[h];
-      playedPar += golfRoundPars[h];
+      playedPar += golfRoundPars[h] || 0;
     }
   }
   const rel = playedStrokes - playedPar;
   const relStr = playedPar === 0 ? "E (0)" : (rel === 0 ? `E (${playedStrokes})` : (rel > 0 ? `+${rel} (${playedStrokes})` : `${rel} (${playedStrokes})`));
   document.getElementById("golfRoundScoreBadge").innerText = `Round: ${relStr}`;
 
+  if (!document.getElementById("golfScorecardDrawer").classList.contains("hidden")) {
+    ensureAllCourseParsLoaded(activeGolfCourseIdx);
+  }
   document.getElementById("golfFrontNineTable").innerHTML = buildNineHoleTableHTML(0, 8, "OUT");
   document.getElementById("golfBackNineTable").innerHTML = buildNineHoleTableHTML(9, 17, "IN");
 
   const courseBest = golfStats.courseBests[course.id];
-  const totalCoursePar = golfRoundPars.reduce((a, b) => a + b, 0);
+  const allParsReady = golfRoundPars.every(p => p !== null);
   if (courseBest !== undefined) {
-    const bestRel = courseBest - totalCoursePar;
-    const bestRelStr = bestRel === 0 ? "E" : (bestRel > 0 ? `+${bestRel}` : `${bestRel}`);
-    document.getElementById("golfCourseBest").innerText = `${courseBest} (${bestRelStr} vs Par ${totalCoursePar})`;
+    if (allParsReady) {
+      const totalCoursePar = golfRoundPars.reduce((a, b) => a + b, 0);
+      const bestRel = courseBest - totalCoursePar;
+      const bestRelStr = bestRel === 0 ? "E" : (bestRel > 0 ? `+${bestRel}` : `${bestRel}`);
+      document.getElementById("golfCourseBest").innerText = `${courseBest} (${bestRelStr} vs Par ${totalCoursePar})`;
+    } else {
+      document.getElementById("golfCourseBest").innerText = `${courseBest} strokes`;
+    }
   } else {
-    document.getElementById("golfCourseBest").innerText = `Unplayed (Par ${totalCoursePar})`;
+    document.getElementById("golfCourseBest").innerText = "Unplayed";
   }
   const clearedCoursesCount = Object.keys(golfStats.courseBests).length;
   document.getElementById("golfCoursesCleared").innerText = `${clearedCoursesCount} / 20`;
@@ -1674,7 +1779,11 @@ document.getElementById("golfCourseSelect").addEventListener("change", (e) => {
 });
 
 document.getElementById("toggleScorecardBtn").addEventListener("click", () => {
-  document.getElementById("golfScorecardDrawer").classList.toggle("hidden");
+  const drawer = document.getElementById("golfScorecardDrawer");
+  drawer.classList.toggle("hidden");
+  if (!drawer.classList.contains("hidden")) {
+    renderGolfUI();
+  }
 });
 
 document.getElementById("restartRoundBtn").addEventListener("click", () => {
@@ -1822,11 +1931,11 @@ function buildAllAchievements() {
   });
 
   const sprintThresholds = [
-    { key: "5", fastMs: 45000, proMs: 25000 },
-    { key: "10", fastMs: 95000, proMs: 55000 },
-    { key: "15", fastMs: 150000, proMs: 90000 },
-    { key: "25", fastMs: 260000, proMs: 160000 },
-    { key: "50", fastMs: 540000, proMs: 340000 }
+    { key: "5", fastMs: 120000, proMs: 75000 },
+    { key: "10", fastMs: 270000, proMs: 165000 },
+    { key: "15", fastMs: 420000, proMs: 270000 },
+    { key: "25", fastMs: 750000, proMs: 480000 },
+    { key: "50", fastMs: 1620000, proMs: 1080000 }
   ];
   sprintThresholds.forEach(sp => {
     const rec = timedRecords[sp.key];
