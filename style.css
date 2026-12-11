@@ -19,8 +19,8 @@ body {
 .app-header {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 0.65em 1.2em 0.75em;
+  gap: 9px;
+  padding: 0.65em 1.2em 0.8em;
   background: linear-gradient(135deg, #161622 0%, #262038 100%);
   color: #fff;
   border-bottom: 3px solid #a200ff;
@@ -34,7 +34,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  max-width: 820px;
+  max-width: 860px;
   width: 100%;
   margin: 0 auto;
   gap: 10px;
@@ -95,66 +95,69 @@ body {
   color: #fff;
 }
 
-/* Mode Deck: Grouped Pills */
-.mode-deck {
+/* ==================== SPLIT DAILY vs ARCADE NAVIGATION ==================== */
+.mode-deck-split {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 8px;
-  max-width: 820px;
+  gap: 12px;
+  max-width: 860px;
   width: 100%;
   margin: 0 auto;
-  background: rgba(0, 0, 0, 0.35);
-  padding: 5px 10px;
-  border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
-.mode-group {
+.mode-section-card {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 4px;
-  flex-wrap: wrap;
-  justify-content: center;
+  gap: 5px;
+  padding: 6px 12px 8px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.36);
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
 }
 
-.mode-group-label {
-  font-size: 0.65rem;
-  font-weight: 800;
-  letter-spacing: 1px;
-  color: #9e9eb8;
-  margin-right: 3px;
-  padding: 2px 5px;
-  background: rgba(255, 255, 255, 0.06);
-  border-radius: 5px;
+.mode-section-card.daily-section {
+  border-color: rgba(255, 209, 102, 0.35);
+}
+
+.mode-section-card.arcade-section {
+  border-color: rgba(6, 214, 160, 0.35);
+}
+
+.mode-section-header {
+  font-size: 0.64rem;
+  font-weight: 900;
+  letter-spacing: 1.3px;
+  color: #c5c5dc;
+  text-transform: uppercase;
   user-select: none;
 }
 
-.mode-group-divider {
-  width: 1px;
-  height: 22px;
-  background: rgba(255, 255, 255, 0.18);
-  margin: 0 2px;
+.daily-section .mode-section-header {
+  color: #ffd166;
 }
 
-@media (max-width: 720px) {
-  .mode-group-divider {
-    display: none;
-  }
-  .mode-tab {
-    padding: 0.36em 0.62em;
-    font-size: 0.82rem;
-  }
+.arcade-section .mode-section-header {
+  color: #06d6a0;
+}
+
+.mode-section-buttons {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  justify-content: center;
 }
 
 .mode-tab {
-  padding: 0.4em 0.85em;
+  padding: 0.42em 0.85em;
   font-size: 0.9rem;
   font-weight: 700;
-  border-radius: 12px;
+  border-radius: 11px;
   border: none;
-  background: transparent;
+  background: rgba(255, 255, 255, 0.06);
   color: #d4d4e6;
   cursor: pointer;
   transition: all 0.16s ease;
@@ -163,7 +166,7 @@ body {
 
 .mode-tab:hover {
   color: #fff;
-  background: rgba(255, 255, 255, 0.11);
+  background: rgba(255, 255, 255, 0.14);
 }
 
 .mode-tab.active {
@@ -177,7 +180,7 @@ body {
   box-shadow: 0 2px 9px rgba(247, 127, 0, 0.65);
 }
 
-.mode-tab[data-mode="hard"].active {
+.mode-tab[data-mode="elite"].active {
   background: linear-gradient(135deg, #ff4500, #c9184a);
   box-shadow: 0 2px 9px rgba(255, 69, 0, 0.65);
 }
@@ -187,9 +190,14 @@ body {
   box-shadow: 0 2px 9px rgba(43, 147, 72, 0.65);
 }
 
+.mode-tab[data-mode="sandbox"].active {
+  background: linear-gradient(135deg, #0096c7, #023e8a);
+  box-shadow: 0 2px 9px rgba(0, 150, 199, 0.65);
+}
+
 /* ==================== MODE PANELS ==================== */
 .mode-panel {
-  max-width: 600px;
+  max-width: 610px;
   margin: 0.55em auto;
   padding: 0.65em 1em;
   background: #ffffff;
@@ -258,6 +266,7 @@ body {
   border-radius: 8px;
   border: 2px solid #222;
   background: #f8f9fa;
+  max-width: 290px;
 }
 
 .mutator-row {
@@ -296,6 +305,60 @@ body {
   border-radius: 8px;
   font-weight: 800;
   font-size: 0.88em;
+}
+
+/* ==================== SANDBOX PANEL ==================== */
+.sandbox-grid {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sandbox-field {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.sandbox-field select,
+.sandbox-field input {
+  padding: 0.35em 0.55em;
+  font-size: 0.92rem;
+  font-weight: 700;
+  border-radius: 8px;
+  border: 2px solid #222;
+  width: 78px;
+  text-align: center;
+}
+
+.sandbox-field select {
+  width: 96px;
+}
+
+.sandbox-ops-row {
+  margin-top: 0.55em;
+  padding-top: 0.5em;
+  border-top: 1px dashed #ccc;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.92em;
+}
+
+.sb-op-chk {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: #f0f2f8;
+  border: 1.5px solid #bbb;
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-weight: 800;
+  cursor: pointer;
 }
 
 /* ==================== GOLF 18-HOLE COURSE UI ==================== */
@@ -542,7 +605,7 @@ body {
   background: #fff8e1;
   border: 2px solid #ffd54f;
   padding: 0.25em 1.1em;
-  max-width: 600px;
+  max-width: 610px;
   margin: 0.45em auto;
   border-radius: 10px;
   font-weight: 500;
@@ -653,7 +716,7 @@ body {
   font-weight: 700;
 }
 
-/* Interactive Blank Slots for Daily Reverse Qu0x! */
+/* Interactive Blank Slots for Daily !x0uQ */
 .blank-slot {
   display: inline-flex;
   align-items: center;
@@ -861,7 +924,7 @@ body {
   background-color: #e05500;
 }
 
-/* ==================== STATS & ACHIEVEMENTS MODAL ==================== */
+/* ==================== STATS & 150+ ACHIEVEMENTS MODAL ==================== */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -878,7 +941,7 @@ body {
   color: #222;
   border: 3px solid #111;
   border-radius: 16px;
-  max-width: 540px;
+  max-width: 580px;
   width: 100%;
   max-height: 88vh;
   overflow-y: auto;
@@ -898,7 +961,7 @@ body {
 
 .modal-header h2 {
   margin: 0;
-  font-size: 1.35em;
+  font-size: 1.3em;
 }
 
 .modal-close-btn {
@@ -926,22 +989,38 @@ body {
 }
 
 .stat-val {
-  font-size: 1.25em;
+  font-size: 1.2em;
   font-weight: 900;
   color: #a200ff;
 }
 
 .stat-lbl {
-  font-size: 0.73em;
+  font-size: 0.72em;
   font-weight: 700;
   color: #555;
   margin-top: 2px;
+}
+
+.ach-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0.6em 0;
+}
+
+.ach-header-row h3 {
+  margin: 0;
 }
 
 .achievements-list {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding-right: 4px;
 }
 
 .ach-item {
@@ -952,7 +1031,7 @@ body {
   border-radius: 8px;
   border: 2px solid #ddd;
   background: #fafafa;
-  opacity: 0.5;
+  opacity: 0.52;
 }
 
 .ach-item.unlocked {
@@ -1033,6 +1112,11 @@ body.theme-dark .golf-course-desc {
   color: #b7e4c7;
   border-color: #2d6a4f;
 }
+body.theme-dark .sb-op-chk {
+  background: #242434;
+  border-color: #444;
+  color: #fff;
+}
 body.theme-dark .stat-tile,
 body.theme-dark .ach-item {
   background-color: #1f1f2b;
@@ -1045,7 +1129,9 @@ body.theme-dark .ach-item.unlocked {
 }
 body.theme-dark .day-dropdown,
 body.theme-dark .browser-controls select,
-body.theme-dark .timed-controls select {
+body.theme-dark .timed-controls select,
+body.theme-dark .sandbox-field select,
+body.theme-dark .sandbox-field input {
   background: #22222e;
   color: #fff;
   border-color: #555;
