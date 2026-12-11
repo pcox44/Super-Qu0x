@@ -15,8 +15,11 @@
   <header class="app-header">
     <div class="header-top-row">
       <div class="brand-badge">
-        <span class="brand-logo">Qu0x!</span>
-        <span class="brand-tagline">DICE MATH</span>
+        <img src="qu0x-logo2.png" alt="Qu0x! Mascot Logo" class="brand-logo-img" />
+        <div class="brand-text-group">
+          <span class="brand-logo">Qu0x!</span>
+          <span class="brand-tagline">DICE MATH</span>
+        </div>
       </div>
 
       <div class="header-utilities">
@@ -211,8 +214,12 @@
     <!-- TARGET DISPLAY -->
     <div class="target-box" id="targetBox">🎯 Target: ???</div>
 
-    <div style="text-align:center;">
+    <div style="text-align:center; position:relative;">
       <div id="qu0xAnimation" class="hidden">Qu0x!</div>
+    </div>
+    <div id="celebrationOverlay" class="celebration-overlay hidden" aria-hidden="true">
+      <div class="flame-floor"></div>
+      <div id="celebrationParticles" class="celebration-particles"></div>
     </div>
 
     <div id="juiceMeterContainer" hidden>

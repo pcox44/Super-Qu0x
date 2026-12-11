@@ -2080,35 +2080,131 @@ document.getElementById("resetProgressBtn").onclick = () => {
   }
 };
 
-// ==================== CELEBRATIONS ====================
+// ==================== CELEBRATIONS (FLAMES, CONFETTI & FIREWORKS) ====================
+let celebrationTimeoutId = null;
+
+function launchFlamesAndConfetti() {
+  const overlay = document.getElementById("celebrationOverlay");
+  const container = document.getElementById("celebrationParticles");
+  if (!overlay || !container) return;
+
+  if (celebrationTimeoutId) {
+    clearTimeout(celebrationTimeoutId);
+    celebrationTimeoutId = null;
+  }
+
+  container.innerHTML = "";
+  overlay.classList.remove("hidden");
+  document.body.classList.remove("screen-flash-blaze");
+  void document.body.offsetWidth;
+  document.body.classList.add("screen-flash-blaze");
+
+  const flameIcons = ["🔥", "🔥", "🔥", "💥", "✨", "⚡", "🧨", "🌟"];
+  for (let i = 0; i < 34; i++) {
+    const el = document.createElement("span");
+    el.className = "rising-flame";
+    el.innerText = flameIcons[i % flameIcons.length];
+    el.style.left = `${Math.random() * 98}%`;
+    el.style.fontSize = `${1.6 + Math.random() * 2.1}rem`;
+    el.style.setProperty("--dur", `${1.6 + Math.random() * 1.5}s`);
+    el.style.setProperty("--drift", `${(Math.random() - 0.5) * 90}px`);
+    el.style.animationDelay = `${Math.random() * 0.65}s`;
+    container.appendChild(el);
+  }
+
+  if (typeof confetti === "function") {
+    const fireColors = ["#ff4500", "#ff8c00", "#ffd700", "#ff007f", "#00e5ff", "#a200ff", "#2ecc71"];
+
+    // Center explosion
+    confetti({
+      particleCount: 130,
+      spread: 95,
+      startVelocity: 48,
+      colors: fireColors,
+      origin: { x: 0.5, y: 0.58 }
+    });
+
+    // Left & Right side cannons
+    setTimeout(() => {
+      confetti({
+        particleCount: 75,
+        angle: 60,
+        spread: 65,
+        startVelocity: 52,
+        colors: fireColors,
+        origin: { x: 0.05, y: 0.72 }
+      });
+      confetti({
+        particleCount: 75,
+        angle: 120,
+        spread: 65,
+        startVelocity: 52,
+        colors: fireColors,
+        origin: { x: 0.95, y: 0.72 }
+      });
+    }, 220);
+
+    // High sky starbursts
+    setTimeout(() => {
+      confetti({
+        particleCount: 85,
+        spread: 360,
+        ticks: 90,
+        gravity: 0.75,
+        scalar: 1.15,
+        colors: fireColors,
+        origin: { x: 0.28, y: 0.28 }
+      });
+      confetti({
+        particleCount: 85,
+        spread: 360,
+        ticks: 90,
+        gravity: 0.75,
+        scalar: 1.15,
+        colors: fireColors,
+        origin: { x: 0.72, y: 0.28 }
+      });
+    }, 520);
+  }
+
+  celebrationTimeoutId = setTimeout(() => {
+    overlay.classList.add("hidden");
+    container.innerHTML = "";
+  }, 3100);
+}
+
 function animateQu0x(seedVal) {
   const rand = mulberry32(seedVal + 1);
   const emoji1 = celebrationEmojis[Math.floor(rand() * celebrationEmojis.length)];
   const emoji2 = celebrationEmojis[Math.floor(rand() * celebrationEmojis.length)];
 
   qu0xAnimation.innerHTML = `
-    <span class="emoji">${emoji1}</span>
+    <span class="emoji">🔥${emoji1}</span>
+    <img src="qu0x-logo2.png" alt="Qu0x!" class="celeb-mascot" />
     <span style="font-weight:900; letter-spacing:2px;">Qu0x!</span>
-    <span class="emoji">${emoji2}</span>
+    <span class="emoji">${emoji2}🔥</span>
   `;
   qu0xAnimation.classList.remove("hidden");
 
-  if (typeof confetti === "function") {
-    confetti({ particleCount: 110, spread: 80, origin: { y: 0.6 } });
-  }
+  launchFlamesAndConfetti();
 
   setTimeout(() => {
     if (!isCurrentPuzzleLocked()) {
       qu0xAnimation.classList.add("hidden");
     }
-  }, 2500);
+  }, 3100);
 }
 
 function showQu0xBanner(seedVal) {
   const rand = mulberry32(seedVal + 1);
   const emoji1 = celebrationEmojis[Math.floor(rand() * celebrationEmojis.length)];
   const emoji2 = celebrationEmojis[Math.floor(rand() * celebrationEmojis.length)];
-  qu0xAnimation.innerHTML = `${emoji1} <span style="font-weight:900;">Qu0x!</span> ${emoji2}`;
+  qu0xAnimation.innerHTML = `
+    <span>🔥${emoji1}</span>
+    <img src="qu0x-logo2.png" alt="Qu0x!" class="celeb-mascot" />
+    <span style="font-weight:900;">Qu0x!</span>
+    <span>${emoji2}🔥</span>
+  `;
   qu0xAnimation.classList.remove("hidden");
 }
 
