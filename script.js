@@ -196,16 +196,6 @@ function calculateGolfStrokes(expr) {
   return strokes;
 }
 
-/**
- * Exact subset-DP solver that computes the true mathematical minimum golf stroke count
- * across all valid expression trees & operator precedences for a given set of dice.
- * Operator precedence levels:
- *   0 = atomic (single die or parenthesized subexpression)
- *   1 = factorial applied (val!)
- *   2 = exponentiation (^)
- *   3 = multiplicative (* or /)
- *   4 = additive (+ or -)
- */
 function computeExactGolfReachableMap(dice, blockedOps = [], minTarget = 1, maxTarget = 300) {
   const n = dice.length;
   const fullMask = (1 << n) - 1;
@@ -217,12 +207,10 @@ function computeExactGolfReachableMap(dice, blockedOps = [], minTarget = 1, maxT
   const allowFact = !blockedOps.includes("!");
   const allowParens = !blockedOps.includes("(") && !blockedOps.includes(")");
 
-  // dp[mask] = Map<number, number[]> where array[prec] = min strokes at precedence `prec`
   const dp = Array.from({ length: 1 << n }, () => new Map());
 
   function recordState(map, val, prec, cost) {
     if (!Number.isFinite(val) || Math.abs(val) > 100000) return;
-    // Normalize near-integers from floating division (e.g., (1/3)*3 = 1)
     const rounded = Math.round(val);
     if (Math.abs(val - rounded) < 1e-9) val = rounded;
     else val = Number(val.toFixed(6));
@@ -234,11 +222,9 @@ function computeExactGolfReachableMap(dice, blockedOps = [], minTarget = 1, maxT
     }
     if (cost < arr[prec]) arr[prec] = cost;
 
-    // Wrapping any non-atomic subexpression in parentheses costs +6 strokes and yields prec 0
     if (allowParens && prec > 0 && cost + 6 < arr[0]) {
       arr[0] = cost + 6;
     }
-    // Applying single factorial (!) to an atomic or factorial value costs +3 strokes (prec 1)
     if (allowFact && (prec === 0 || prec === 1) && Number.isInteger(val) && val >= 3 && val <= 6) {
       const fVal = val === 3 ? 6 : (val === 4 ? 24 : (val === 5 ? 120 : 720));
       recordState(map, fVal, 1, cost + 3);
@@ -275,23 +261,18 @@ function computeExactGolfReachableMap(dice, blockedOps = [], minTarget = 1, maxT
           const min2Pow = Math.min(arr2[0], arr2[1], arr2[2]);
           if (min2All === Infinity) continue;
 
-          // Addition (+): cost 1, prec 4
           if (allowAdd) {
             recordState(curMap, v1 + v2, 4, min1All + min2All + 1);
           }
-          // Subtraction (-): cost 1, prec 4 (right child cannot be bare + or - without parens)
           if (allowSub && min2Mul < Infinity) {
             recordState(curMap, v1 - v2, 4, min1All + min2Mul + 1);
           }
-          // Multiplication (*): cost 2, prec 3
           if (allowMul && min1Mul < Infinity && min2Mul < Infinity) {
             recordState(curMap, v1 * v2, 3, min1Mul + min2Mul + 2);
           }
-          // Division (/): cost 2, prec 3
           if (allowDiv && Math.abs(v2) > 1e-9 && min1Mul < Infinity && min2Mul < Infinity) {
             recordState(curMap, v1 / v2, 3, min1Mul + min2Mul + 2);
           }
-          // Exponentiation (^): cost 3, prec 2 (right-associative: a^(b^c) needs no parens on right)
           if (allowPow && min1Pow < Infinity && min2Pow < Infinity) {
             if (Number.isInteger(v2) && v2 >= 0 && v2 <= 8 && Math.abs(v1) <= 12) {
               recordState(curMap, Math.pow(v1, v2), 2, min1Pow + min2Pow + 3);
@@ -538,7 +519,6 @@ function generateSandboxBoard() {
   let blockedOps = allOps.filter(op => !checkedOps.includes(op));
   if (blockedOps.includes("(")) blockedOps.push(")");
 
-  // Guarantee at least '+' is available if user unchecked every binary operator
   if (!checkedOps.some(op => ["+", "-", "*", "/", "^"].includes(op))) {
     blockedOps = blockedOps.filter(op => op !== "+");
     const plusBox = document.querySelector('.sb-op-chk input[value="+"]');
@@ -574,10 +554,10 @@ function generatePuzzle(day) {
     } else {
       const rand = mulberry32(day + 1);
       diceValues = Array.from({ length: 5 }, () => Math.floor(rand() * 6) + 1);
-      target = Math.floor(rand() * 100) + 1; // Strictly 1-100
+      target = Math.floor(rand() * 100) + 1;
     }
   } else if (currentMode === "reverse") {
-    const rev = buildDailyReversePuzzle(day); // Strictly 1-100
+    const rev = buildDailyReversePuzzle(day);
     target = rev.target;
     diceValues = rev.dicePool;
     reverseTokens = rev.tokens;
@@ -1158,7 +1138,6 @@ function updateConstraintButtonStates() {
       return;
     }
 
-    // In !x0uQ mode, operators are locked in the formula; only Back/Clear are active
     if (currentMode === "reverse") {
       btn.disabled = !["Back", "Clear"].includes(op);
       return;
@@ -1229,7 +1208,6 @@ function submit() {
 
   const score = Math.abs(Number(result) - target);
 
-  // ---- DAILY QU0X! SUBMIT ----
   if (currentMode === "daily") {
     if (!(currentDay in bestScores) || score < bestScores[currentDay]) {
       bestScores[currentDay] = score;
@@ -1246,7 +1224,6 @@ function submit() {
     return;
   }
 
-  // ---- DAILY !x0uQ SUBMIT ----
   if (currentMode === "reverse") {
     if (score !== 0) {
       alert(`Not quite! That evaluates to ${result}, target is ${target}.`);
@@ -1262,7 +1239,6 @@ function submit() {
     return;
   }
 
-  // ---- DAILY ELITE SUBMIT ----
   if (currentMode === "elite") {
     if (!(currentDay in bestEliteScores) || score < bestEliteScores[currentDay]) {
       bestEliteScores[currentDay] = score;
@@ -1284,7 +1260,6 @@ function submit() {
     return;
   }
 
-  // ---- TIMED MODE SUBMIT ----
   if (currentMode === "timed") {
     timedSolvedCount++;
     const goalNum = Number(timedFormat);
@@ -1294,7 +1269,6 @@ function submit() {
     return;
   }
 
-  // ---- CAMPAIGN MODE SUBMIT (1 / 2 / 3 STARS) ----
   if (currentMode === "campaign") {
     const cleanExprLen = expressionBox.innerText.replace(/\s+/g, "").length;
     const hasParens = expressionBox.innerText.includes("(");
@@ -1323,7 +1297,6 @@ function submit() {
     return;
   }
 
-  // ---- GOLF MODE (20 COURSES • 18-HOLE ROUND) SUBMIT ----
   if (currentMode === "golf") {
     const strokes = calculateGolfStrokes(expressionBox.innerText);
     const diff = strokes - golfHolePar;
@@ -1380,7 +1353,6 @@ function submit() {
     return;
   }
 
-  // ---- SANDBOX MODE SUBMIT ----
   if (currentMode === "sandbox") {
     sandboxSolvedCount++;
     localStorage.setItem("qu0xSandboxSolved", String(sandboxSolvedCount));
@@ -1728,7 +1700,6 @@ function buildAllAchievements() {
   const golfCoursesCleared = Object.keys(golfStats.courseBests).length;
   const totalQu0x = dailyCleared + reverseCleared + eliteCleared + campCleared + sandboxSolvedCount;
 
-  // Count days where all 3 Daily modes (Qu0x!, !x0uQ, Elite) were solved
   let trifectaDays = 0;
   for (let d = 0; d <= maxDay; d++) {
     if (bestScores[d] === 0 && lockedReverseDays[d]?.score === 0 && bestEliteScores[d] === 0) {
@@ -1738,7 +1709,6 @@ function buildAllAchievements() {
 
   const list = [];
 
-  // 1. General & Mastery Milestones (20 achievements)
   [1, 5, 10, 25, 50, 75, 100, 150, 200, 300, 400, 500, 650, 800, 1000, 1250, 1500, 2000, 2500, 3000].forEach(n => {
     list.push({
       cat: "general",
@@ -1748,7 +1718,6 @@ function buildAllAchievements() {
     });
   });
 
-  // 2. Daily Qu0x! Milestones (15 achievements)
   [1, 3, 5, 10, 15, 25, 35, 50, 75, 100, 150, 200, 250, 300, 365].forEach(n => {
     list.push({
       cat: "daily",
@@ -1758,7 +1727,6 @@ function buildAllAchievements() {
     });
   });
 
-  // 3. Daily !x0uQ Milestones (15 achievements)
   [1, 3, 5, 10, 15, 25, 35, 50, 75, 100, 150, 200, 250, 300, 365].forEach(n => {
     list.push({
       cat: "daily",
@@ -1768,7 +1736,6 @@ function buildAllAchievements() {
     });
   });
 
-  // 4. Daily Elite Milestones (15 achievements)
   [1, 3, 5, 10, 15, 25, 35, 50, 75, 100, 150, 200, 250, 300, 365].forEach(n => {
     list.push({
       cat: "daily",
@@ -1778,7 +1745,6 @@ function buildAllAchievements() {
     });
   });
 
-  // 5. Daily Trifecta Milestones (10 achievements)
   [1, 3, 5, 10, 15, 25, 40, 60, 80, 100].forEach(n => {
     list.push({
       cat: "daily",
@@ -1788,7 +1754,6 @@ function buildAllAchievements() {
     });
   });
 
-  // 6. Campaign World Completions (20 achievements)
   for (let w = 0; w < 20; w++) {
     const startIdx = w * LEVELS_PER_WORLD;
     let clearedInWorld = 0;
@@ -1803,7 +1768,6 @@ function buildAllAchievements() {
     });
   }
 
-  // 7. Campaign Star Milestones (15 achievements)
   [10, 25, 50, 100, 200, 350, 500, 750, 1000, 1300, 1600, 2000, 2400, 2750, 3000].forEach(s => {
     list.push({
       cat: "campaign",
@@ -1813,7 +1777,6 @@ function buildAllAchievements() {
     });
   });
 
-  // 8. Campaign 3-Star Perfectionist Milestones (10 achievements)
   [1, 10, 25, 50, 100, 200, 350, 500, 750, 1000].forEach(p => {
     list.push({
       cat: "campaign",
@@ -1823,7 +1786,6 @@ function buildAllAchievements() {
     });
   });
 
-  // 9. Golf Course Completions (20 achievements — one per course!)
   golfCourses.forEach(c => {
     const best = golfStats.courseBests[c.id];
     list.push({
@@ -1834,7 +1796,6 @@ function buildAllAchievements() {
     });
   });
 
-  // 10. Golf Rounds & Birdies/Eagles (14 achievements)
   [1, 5, 10, 15, 20].forEach(cCount => {
     list.push({
       cat: "golf",
@@ -1860,7 +1821,6 @@ function buildAllAchievements() {
     });
   });
 
-  // 11. Timed Sprints (15 achievements: complete + speed tiers for 5, 10, 15, 25, 50)
   const sprintThresholds = [
     { key: "5", fastMs: 45000, proMs: 25000 },
     { key: "10", fastMs: 95000, proMs: 55000 },
@@ -1890,7 +1850,6 @@ function buildAllAchievements() {
     });
   });
 
-  // 12. Sandbox Achievements (6 achievements)
   [1, 5, 15, 30, 60, 100].forEach(sb => {
     list.push({
       cat: "sandbox",
@@ -2039,24 +1998,20 @@ function renderGame(day) {
 
   targetBox.innerText = `🎯 Target: ${target}`;
 
-  // Update Daily Qu0x! Scoreboard
   document.getElementById("dailyBestScore").innerText =
     bestScores[day] !== undefined ? `${bestScores[day]}` : "N/A";
   const dailyDone = Object.values(bestScores).filter(s => s === 0).length;
   document.getElementById("completionRatio").innerText = `${dailyDone}/${maxDay + 1}`;
 
-  // Update Daily !x0uQ Scoreboard
   const reverseDoneCount = Object.keys(lockedReverseDays).length;
   document.getElementById("reverseStatusText").innerText = lockedReverseDays[day] ? "⭐ Solved" : "Unsolved";
   document.getElementById("reverseCompletionRatio").innerText = `${reverseDoneCount}/${maxDay + 1}`;
 
-  // Update Daily Elite Scoreboard
   document.getElementById("eliteBestScore").innerText =
     bestEliteScores[day] !== undefined ? `${bestEliteScores[day]}` : "N/A";
   const eliteDone = Object.values(bestEliteScores).filter(s => s === 0).length;
   document.getElementById("eliteCompletionRatio").innerText = `${eliteDone}/${maxDay + 1}`;
 
-  // Update Sandbox Scoreboard
   document.getElementById("sbSolvedCount").innerText = sandboxSolvedCount;
 
   expressionBox.style.pointerEvents = locked ? "none" : "auto";
