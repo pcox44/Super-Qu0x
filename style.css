@@ -42,27 +42,9 @@ body {
 
 .brand-badge {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  user-select: none;
-}
-
-.brand-logo-img {
-  height: 52px;
-  width: auto;
-  object-fit: contain;
-  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.55));
-  transition: transform 0.2s ease;
-}
-
-.brand-logo-img:hover {
-  transform: scale(1.07) rotate(-2deg);
-}
-
-.brand-text-group {
-  display: flex;
   align-items: baseline;
   gap: 8px;
+  user-select: none;
 }
 
 .brand-logo {
@@ -1136,10 +1118,11 @@ body {
   z-index: 20;
 }
 
-#qu0xAnimation .celeb-mascot {
-  height: 62px;
+#qu0xAnimation .celeb-logo-hero {
+  height: 118px;
   width: auto;
-  filter: drop-shadow(0 0 10px rgba(255, 165, 0, 0.9));
+  object-fit: contain;
+  filter: drop-shadow(0 0 12px rgba(255, 174, 0, 0.95)) drop-shadow(0 0 24px rgba(255, 69, 0, 0.75));
   animation: mascotBounce 0.55s ease-in-out infinite alternate;
 }
 

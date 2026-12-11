@@ -2173,17 +2173,29 @@ function launchFlamesAndConfetti() {
   }, 3100);
 }
 
-function animateQu0x(seedVal) {
+function buildQu0xBannerHTML(seedVal) {
   const rand = mulberry32(seedVal + 1);
   const emoji1 = celebrationEmojis[Math.floor(rand() * celebrationEmojis.length)];
   const emoji2 = celebrationEmojis[Math.floor(rand() * celebrationEmojis.length)];
+  const isDailyMode = currentMode === "daily" || currentMode === "reverse" || currentMode === "elite";
 
-  qu0xAnimation.innerHTML = `
+  if (isDailyMode) {
+    return `
+      <span class="emoji">🔥${emoji1}</span>
+      <img src="qu0x-logo2.png" alt="Qu0x!" class="celeb-logo-hero" />
+      <span class="emoji">${emoji2}🔥</span>
+    `;
+  }
+
+  return `
     <span class="emoji">🔥${emoji1}</span>
-    <img src="qu0x-logo2.png" alt="Qu0x!" class="celeb-mascot" />
     <span style="font-weight:900; letter-spacing:2px;">Qu0x!</span>
     <span class="emoji">${emoji2}🔥</span>
   `;
+}
+
+function animateQu0x(seedVal) {
+  qu0xAnimation.innerHTML = buildQu0xBannerHTML(seedVal);
   qu0xAnimation.classList.remove("hidden");
 
   launchFlamesAndConfetti();
@@ -2196,15 +2208,7 @@ function animateQu0x(seedVal) {
 }
 
 function showQu0xBanner(seedVal) {
-  const rand = mulberry32(seedVal + 1);
-  const emoji1 = celebrationEmojis[Math.floor(rand() * celebrationEmojis.length)];
-  const emoji2 = celebrationEmojis[Math.floor(rand() * celebrationEmojis.length)];
-  qu0xAnimation.innerHTML = `
-    <span>🔥${emoji1}</span>
-    <img src="qu0x-logo2.png" alt="Qu0x!" class="celeb-mascot" />
-    <span style="font-weight:900;">Qu0x!</span>
-    <span>${emoji2}🔥</span>
-  `;
+  qu0xAnimation.innerHTML = buildQu0xBannerHTML(seedVal);
   qu0xAnimation.classList.remove("hidden");
 }
 
