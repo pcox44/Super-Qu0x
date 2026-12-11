@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- Clean Top Header -->
+  <!-- Clean Two-Tier Header -->
   <header class="app-header">
     <div class="header-top-row">
       <div class="brand-badge">
@@ -33,12 +33,12 @@
       </div>
     </div>
 
-    <!-- Organized Mode Navigation (2 Clean Groups: Daily Suite & Arcade/Progression) -->
+    <!-- Organized Mode Navigation (Daily Suite & Arcade Suite) -->
     <nav class="mode-deck" id="modeBar" aria-label="Game Modes">
       <div class="mode-group">
         <span class="mode-group-label">DAILY</span>
         <button class="mode-tab active" data-mode="daily">📅 Classic</button>
-        <button class="mode-tab" data-mode="mini">🧩 Mini</button>
+        <button class="mode-tab" data-mode="reverse">🔄 Reverse</button>
         <button class="mode-tab" data-mode="hard">🔥 Hard</button>
       </div>
       <div class="mode-group-divider"></div>
@@ -46,8 +46,7 @@
         <span class="mode-group-label">ARCADE</span>
         <button class="mode-tab" data-mode="campaign">🗺️ Campaign</button>
         <button class="mode-tab" data-mode="timed">⏱️ Timed</button>
-        <button class="mode-tab" data-mode="golf">⛳ Golf</button>
-        <button class="mode-tab" data-mode="reverse">🔄 Reverse</button>
+        <button class="mode-tab" data-mode="golf">⛳ Golf (18)</button>
       </div>
     </nav>
   </header>
@@ -58,17 +57,16 @@
       <summary>📘 Mode Rules & Keyboard Shortcuts</summary>
       <ul>
         <li><strong>📅 Daily Classic:</strong> Use all 5 dice once with <strong>+, −, ×, ÷, ^, !, ( )</strong> to match the Target.</li>
-        <li><strong>🧩 Daily Mini:</strong> Fill in the missing <code>[ ? ]</code> operators & dice in a pre-built daily equation!</li>
+        <li><strong>🔄 Daily Reverse Qu0x!:</strong> Given today's Target and locked operator formula, choose which dice values (1–6) fill the blank slots!</li>
         <li><strong>🔥 Daily Hard:</strong> Separate daily puzzle with a strict Mutator constraint.</li>
         <li><strong>🗺️ Campaign:</strong> 1,000 procedural mutator levels across 20 Worlds with a 3-Star Par system.</li>
         <li><strong>⏱️ Timed:</strong> Sprint to 5, 10, 25, or 50 Qu0x!s, or survive a 60s Blitz (+5s per solve).</li>
-        <li><strong>⛳ Golf:</strong> Every operator costs strokes (<code>+ −</code> = 1, <code>* /</code> = 2, <code>^ ! ( )</code> = 3). Hit Target at or under Par!</li>
-        <li><strong>🔄 Reverse Qu0x!:</strong> Given a Target and a locked operator formula, choose which dice values (1–6) fill the slots.</li>
+        <li><strong>⛳ Golf (18-Hole Courses):</strong> Play 18 holes across 6 unique courses! Operator stroke costs: <code>+ −</code> = 1, <code>* /</code> = 2, <code>^ ! ( )</code> = 3.</li>
         <li><strong>⌨️ Shortcuts:</strong> Type digits & operators directly, <code>Backspace</code> to undo, <code>Esc</code> to clear, <code>Enter</code> to submit.</li>
       </ul>
     </details>
 
-    <!-- DAILY SUITE SUB-BAR (Classic / Mini / Hard) -->
+    <!-- DAILY SUITE SUB-BAR (Classic / Reverse / Hard) -->
     <div id="dayNavPanel" class="mode-panel">
       <div class="day-nav-row">
         <button id="prevDay" class="action-pill-btn secondary" title="Previous Day">◀</button>
@@ -82,9 +80,9 @@
         <span class="mutator-label">🔥 Daily Mutator:</span>
         <span id="hardRuleBadge" class="mutator-badge">Loading...</span>
       </div>
-      <div id="miniHintRow" class="mutator-row hidden">
-        <span class="mutator-label">🧩 Daily Mini:</span>
-        <span class="par-badge">Click a <code>[ ? ]</code> slot below, then pick a die or operator!</span>
+      <div id="reverseHintRow" class="mutator-row hidden">
+        <span class="mutator-label">🔄 Daily Reverse:</span>
+        <span class="par-badge">Click a <code>🎲</code> slot below, then pick a die value (1–6)!</span>
       </div>
     </div>
 
@@ -135,25 +133,36 @@
       </div>
     </div>
 
-    <!-- GOLF MODE PANEL -->
+    <!-- GOLF MODE PANEL (6 COURSES • 18 HOLES EACH) -->
     <div id="golfPanel" class="mode-panel hidden">
-      <div class="golf-header-row">
-        <span class="golf-hole-badge" id="golfHoleTitle">⛳ Hole #1</span>
-        <span class="par-badge" id="golfParBadge">Par: 5 strokes</span>
-        <span class="mutator-badge" id="golfStrokeBadge">Current: 0 strokes</span>
-        <button id="nextGolfHoleBtn" class="action-pill-btn secondary">⏭ New Hole</button>
+      <div class="golf-course-row">
+        <label for="golfCourseSelect"><strong>Course:</strong></label>
+        <select id="golfCourseSelect" class="day-dropdown"></select>
+        <button id="toggleScorecardBtn" class="action-pill-btn secondary">📋 Scorecard</button>
+        <button id="restartRoundBtn" class="action-pill-btn secondary" title="Restart 18-Hole Round">🔄 Reset</button>
       </div>
-      <div class="golf-legend">
-        Stroke Costs: <strong>+ −</strong> = 1 pt • <strong>* /</strong> = 2 pts • <strong>^ ! ( )</strong> = 3 pts
-      </div>
-    </div>
 
-    <!-- REVERSE QU0X! PANEL -->
-    <div id="reversePanel" class="mode-panel hidden">
+      <div id="golfCourseDesc" class="golf-course-desc">
+        Balanced parkland layout • Standard rules & steady targets.
+      </div>
+
       <div class="golf-header-row">
-        <span class="golf-hole-badge" id="reverseRoundTitle">🔄 Reverse #1</span>
-        <span class="par-badge">Pick a die face (1–6) for each blank!</span>
-        <button id="nextReverseBtn" class="action-pill-btn secondary">⏭ New Formula</button>
+        <span class="golf-hole-badge" id="golfHoleTitle">⛳ Hole 1 / 18</span>
+        <span class="par-badge" id="golfParBadge">Par: 5</span>
+        <span class="mutator-badge" id="golfStrokeBadge">Current: 0 strokes</span>
+        <span class="par-badge" id="golfRoundScoreBadge">Round: E (0)</span>
+      </div>
+
+      <div class="golf-legend">
+        Costs: <strong>+ −</strong> = 1 • <strong>* /</strong> = 2 • <strong>^ ! ( )</strong> = 3
+      </div>
+
+      <!-- Collapsible 18-Hole Scorecard -->
+      <div id="golfScorecardDrawer" class="golf-scorecard-drawer hidden">
+        <div class="scorecard-table-wrap">
+          <table class="golf-table" id="golfFrontNineTable"></table>
+          <table class="golf-table" id="golfBackNineTable"></table>
+        </div>
       </div>
     </div>
 
@@ -190,9 +199,9 @@
         <p><strong>Daily Qu0x!s:</strong> <span id="completionRatio">0/0</span></p>
       </div>
 
-      <div class="scoreboard hidden" id="miniScoreboard">
-        <p><strong>Daily Mini Status:</strong> <span id="miniStatusText">Unsolved</span></p>
-        <p><strong>Minis Cleared:</strong> <span id="miniCompletionRatio">0/0</span></p>
+      <div class="scoreboard hidden" id="reverseScoreboard">
+        <p><strong>Daily Reverse Status:</strong> <span id="reverseStatusText">Unsolved</span></p>
+        <p><strong>Reverse Qu0x!s:</strong> <span id="reverseCompletionRatio">0/0</span></p>
       </div>
 
       <div class="scoreboard hidden" id="hardScoreboard">
@@ -215,14 +224,9 @@
       </div>
 
       <div class="scoreboard hidden" id="golfScoreboard">
-        <p><strong>Holes Cleared:</strong> <span id="golfHolesCleared">0</span></p>
-        <p><strong>Total Score vs Par:</strong> <span id="golfTotalVsPar">E (0)</span></p>
-        <p><strong>Birdies / Eagles:</strong> <span id="golfUnderParCount">0</span></p>
-      </div>
-
-      <div class="scoreboard hidden" id="reverseScoreboard">
-        <p><strong>Reverse Puzzles Solved:</strong> <span id="reverseTotalSolved">0</span></p>
-        <p><strong>Current Streak:</strong> <span id="reverseStreak">0</span></p>
+        <p><strong>Course Best (18 Holes):</strong> <span id="golfCourseBest">Not Finished</span></p>
+        <p><strong>Total 18-Hole Rounds:</strong> <span id="golfRoundsCompleted">0</span></p>
+        <p><strong>Career Birdies / Eagles:</strong> <span id="golfUnderParCount">0</span></p>
       </div>
     </div>
   </main>
@@ -241,27 +245,27 @@
         </div>
         <div class="stat-tile">
           <div class="stat-val" id="statDailySolved">0</div>
-          <div class="stat-lbl">Classic Daily</div>
+          <div class="stat-lbl">Daily Classic</div>
         </div>
         <div class="stat-tile">
-          <div class="stat-val" id="statMiniSolved">0</div>
-          <div class="stat-lbl">Daily Mini</div>
+          <div class="stat-val" id="statReverseSolved">0</div>
+          <div class="stat-lbl">Daily Reverse</div>
         </div>
         <div class="stat-tile">
           <div class="stat-val" id="statHardSolved">0</div>
-          <div class="stat-lbl">Hard Daily</div>
+          <div class="stat-lbl">Daily Hard</div>
         </div>
         <div class="stat-tile">
           <div class="stat-val" id="statCampaignLvl">1 / 1000</div>
           <div class="stat-lbl">Campaign Stage</div>
         </div>
         <div class="stat-tile">
-          <div class="stat-val" id="statGolfHoles">0</div>
-          <div class="stat-lbl">Golf Holes</div>
+          <div class="stat-val" id="statGolfRounds">0</div>
+          <div class="stat-lbl">18-Hole Rounds</div>
         </div>
         <div class="stat-tile">
-          <div class="stat-val" id="statReverseSolved">0</div>
-          <div class="stat-lbl">Reverse Solved</div>
+          <div class="stat-val" id="statGolfBirdies">0</div>
+          <div class="stat-lbl">Birdies / Eagles</div>
         </div>
         <div class="stat-tile">
           <div class="stat-val" id="statCampaignStars">0 ⭐</div>
