@@ -524,7 +524,53 @@ function initGolfCourseRound(courseIdx) {
 }
 
 // ==================== SANDBOX BOARD GENERATOR ====================
+let pendingSharedSandbox = null;
+
+function encodeSandboxShareURL() {
+  const params = new URLSearchParams();
+  params.set("sb", "1");
+  params.set("d", diceValues.join(","));
+  params.set("t", String(target));
+  const blocked = (activeConstraints && activeConstraints.blockedOps) ? activeConstraints.blockedOps.join("") : "";
+  if (blocked) params.set("b", blocked);
+  return `${window.location.origin}${window.location.pathname}?${params.toString()}`;
+}
+
+function parseSharedSandboxFromURL() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("sb") !== "1") return null;
+    const rawDice = (params.get("d") || "").split(",").map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= 6);
+    const rawTarget = Number(params.get("t"));
+    if (rawDice.length < 2 || rawDice.length > 8 || !Number.isInteger(rawTarget) || rawTarget < 1) return null;
+    const blockedStr = params.get("b") || "";
+    const blockedOps = blockedStr.split("").filter(ch => ["+", "-", "*", "/", "^", "!", "(", ")"].includes(ch));
+    return { dice: rawDice, target: rawTarget, blockedOps };
+  } catch (e) {
+    return null;
+  }
+}
+
 function generateSandboxBoard() {
+  if (pendingSharedSandbox) {
+    const shared = pendingSharedSandbox;
+    pendingSharedSandbox = null;
+    requiredDiceCount = shared.dice.length;
+    activeConstraints = { blockedOps: shared.blockedOps, requiredOps: [], maxOps: {} };
+    diceValues = shared.dice.slice();
+    target = shared.target;
+
+    const sbDiceSel = document.getElementById("sbDiceCount");
+    if (sbDiceSel && ["3", "4", "5", "6"].includes(String(requiredDiceCount))) {
+      sbDiceSel.value = String(requiredDiceCount);
+    }
+    document.querySelectorAll(".sb-op-chk input").forEach(chk => {
+      chk.checked = !shared.blockedOps.includes(chk.value);
+    });
+    document.getElementById("sbDiceInfo").innerText = `Shared Challenge (${requiredDiceCount} Dice • Target ${target})`;
+    return;
+  }
+
   const diceCount = Number(document.getElementById("sbDiceCount").value) || 5;
   let minT = Math.max(1, Number(document.getElementById("sbMinTarget").value) || 1);
   let maxT = Math.max(minT + 1, Number(document.getElementById("sbMaxTarget").value) || 100);
@@ -799,14 +845,23 @@ function isSlotMode() {
   return currentMode === "reverse";
 }
 
+function formatPrettyOperator(op) {
+  if (op === "*") return "×";
+  if (op === "/") return "÷";
+  if (op === "-") return "−";
+  return op;
+}
+
 function renderSlotExpressionBox() {
   expressionBox.innerHTML = "";
+  expressionBox.classList.add("reverse-formula-flow");
 
   reverseTokens.forEach((tok, idx) => {
     if (tok.type === "fixed") {
       const span = document.createElement("span");
-      span.className = "fixed-token";
-      span.innerText = tok.val;
+      const isParen = tok.val === "(" || tok.val === ")";
+      span.className = isParen ? "fixed-token paren-token" : "fixed-token op-token";
+      span.innerText = formatPrettyOperator(tok.val);
       expressionBox.appendChild(span);
     } else {
       const slot = document.createElement("span");
@@ -815,8 +870,10 @@ function renderSlotExpressionBox() {
       if (tok.userVal !== null) {
         slot.classList.add("filled-slot");
         slot.innerText = tok.userVal;
+        styleDie(slot, Number(tok.userVal));
       } else {
-        slot.innerText = "🎲";
+        slot.innerText = "?";
+        slot.title = "Click to select this slot, then click a die (1–6)";
       }
       slot.onclick = () => {
         if (isCurrentPuzzleLocked()) return;
@@ -919,47 +976,20 @@ function addToExpression(char) {
 }
 
 // ==================== MATH FACTORIALS & SAFE EVALUATOR ====================
-function quadrupleFactorial(n) {
-  if (n < 0 || !Number.isInteger(n)) throw "Invalid quadruple factorial";
+function multiFactorial(n, step) {
+  if (n < 0 || !Number.isInteger(n) || step < 1) throw "Invalid factorial";
   if (n === 0 || n === 1) return 1;
   let product = 1;
-  for (let i = n; i > 1; i -= 4) product *= i;
+  for (let i = n; i > 1; i -= step) {
+    product *= i;
+    if (!Number.isFinite(product)) throw "Factorial overflow";
+  }
   return product;
-}
-
-function quintupleFactorial(n) {
-  if (n < 0 || !Number.isInteger(n)) throw "Invalid quintuple factorial";
-  if (n === 0 || n === 1) return 1;
-  let product = 1;
-  for (let i = n; i > 1; i -= 5) product *= i;
-  return product;
-}
-
-function doubleFactorial(n) {
-  if (n < 0 || !Number.isInteger(n)) throw "Invalid double factorial";
-  if (n === 0 || n === 1) return 1;
-  let product = 1;
-  for (let i = n; i > 1; i -= 2) product *= i;
-  return product;
-}
-
-function tripleFactorial(n) {
-  if (n < 0 || !Number.isInteger(n)) throw "Invalid triple factorial";
-  if (n === 0 || n === 1) return 1;
-  let product = 1;
-  for (let i = n; i > 1; i -= 3) product *= i;
-  return product;
-}
-
-function factorial(n) {
-  if (n < 0 || !Number.isInteger(n)) throw "Invalid factorial";
-  if (n > 15) throw "Factorial overflow";
-  return n <= 1 ? 1 : n * factorial(n - 1);
 }
 
 function evaluateExpressionSafe(expr) {
   expr = expr.replace(/\s+/g, '');
-  const tokenPattern = /(\d+|\^|\+|\-|\*|\/|\(|\)|!{1,5})/g;
+  const tokenPattern = /(\d+|\^|\+|\-|\*|\/|\(|\)|!+)/g;
   const tokens = expr.match(tokenPattern);
   if (!tokens) throw "Invalid expression";
   if (tokens.some(t => /^\d{2,}$/.test(t))) throw "Cannot concatenate dice digits";
@@ -1007,18 +1037,11 @@ function evaluateExpressionSafe(expr) {
 
   function parsePower() {
     let value = parsePrimary();
-    while (peek() && /^!{1,5}$/.test(peek())) {
+    while (peek() && /^!+$/.test(peek())) {
       const factToken = tokens[pos++];
       const n = value;
       if (!Number.isInteger(n) || n < 0) throw "Invalid factorial argument";
-      switch (factToken.length) {
-        case 1: value = factorial(n); break;
-        case 2: value = doubleFactorial(n); break;
-        case 3: value = tripleFactorial(n); break;
-        case 4: value = quadrupleFactorial(n); break;
-        case 5: value = quintupleFactorial(n); break;
-        default: throw "Unsupported factorial type";
-      }
+      value = multiFactorial(n, factToken.length);
     }
     return value;
   }
@@ -1441,10 +1464,8 @@ function submit() {
     sandboxSolvedCount++;
     localStorage.setItem("qu0xSandboxSolved", String(sandboxSolvedCount));
     document.getElementById("sbSolvedCount").innerText = sandboxSolvedCount;
+    document.getElementById("shareBtn").classList.remove("hidden");
     animateQu0x(sandboxSolvedCount * 37);
-    setTimeout(() => {
-      renderGame(0);
-    }, 1100);
   }
 }
 
@@ -1795,7 +1816,20 @@ document.getElementById("restartRoundBtn").addEventListener("click", () => {
 
 // ==================== SANDBOX LISTENERS ====================
 document.getElementById("sbGenerateBtn").addEventListener("click", () => {
+  if (window.history && window.history.replaceState) {
+    window.history.replaceState({}, "", window.location.pathname);
+  }
   renderGame(0);
+});
+
+document.getElementById("sbShareBoardBtn").addEventListener("click", () => {
+  const shareUrl = encodeSandboxShareURL();
+  const shareMsg = `Can you solve my custom Qu0x! Sandbox board?\n🎲 Dice: [${diceValues.join(", ")}] → 🎯 Target: ${target}\nPlay here: ${shareUrl}`;
+  navigator.clipboard.writeText(shareMsg).then(() => {
+    alert("Copied shareable Sandbox challenge link & board details to clipboard!");
+  }).catch(() => {
+    prompt("Copy this link to share your Sandbox board:", shareUrl);
+  });
 });
 
 // ==================== 150+ ACHIEVEMENTS SYSTEM ====================
@@ -2094,7 +2128,10 @@ function renderGame(day) {
   if (isSlotMode()) {
     renderSlotExpressionBox();
     evaluateExpression();
-  } else if (locked) {
+  } else {
+    expressionBox.classList.remove("reverse-formula-flow");
+  }
+  if (!isSlotMode() && locked) {
     const savedExpr = currentMode === "daily"
       ? lockedDays[day]?.expression
       : lockedEliteDays[day]?.expression;
@@ -2252,9 +2289,17 @@ dropdown.addEventListener("change", (e) => {
 });
 
 document.getElementById("shareBtn").addEventListener("click", () => {
-  const gameNumber = currentDay + 1;
   const rawExpr = isSlotMode() ? buildStringFromSlotTokens() : expressionBox.innerText;
   const shareableExpr = expressionToShareable(rawExpr);
+  if (currentMode === "sandbox") {
+    const shareUrl = encodeSandboxShareURL();
+    const shareText = `Qu0x! 🧪 Sandbox Solved!\n🎲 Dice: [${diceValues.join(", ")}] → 🎯 Target: ${target}\nMy Solution: ${shareableExpr}\nTry this board: ${shareUrl}`;
+    navigator.clipboard.writeText(shareText).then(() => {
+      alert("Copied your Sandbox solution & challenge link to clipboard!");
+    });
+    return;
+  }
+  const gameNumber = currentDay + 1;
   const tag = currentMode === "elite" ? " 🔥 ELITE" : (currentMode === "reverse" ? " 🔄 !x0uQ" : "");
   const shareText = `Qu0x! #${gameNumber}${tag}: ${shareableExpr}`;
   navigator.clipboard.writeText(shareText).then(() => {
@@ -2288,4 +2333,10 @@ buildButtons();
 populateWorldSelector();
 populateGolfCourseSelector();
 populateDropdown();
-renderGame(currentDay);
+
+pendingSharedSandbox = parseSharedSandboxFromURL();
+if (pendingSharedSandbox) {
+  switchMode("sandbox");
+} else {
+  renderGame(currentDay);
+}
