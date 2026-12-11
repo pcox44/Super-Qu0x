@@ -7,7 +7,7 @@ const dropdown = document.getElementById("gameDropdown");
 const qu0xAnimation = document.getElementById("qu0xAnimation");
 
 // ==================== GLOBAL STATE ====================
-// Modes: 'daily' | 'reverse' | 'hard' | 'campaign' | 'timed' | 'golf'
+// Modes: 'daily' | 'reverse' | 'elite' | 'campaign' | 'timed' | 'golf' | 'sandbox'
 let currentMode = "daily";
 let diceRolledOnce = false;
 let currentDate = new Date();
@@ -17,113 +17,86 @@ let usedDice = [];
 let diceValues = [];
 let requiredDiceCount = 5;
 let target = null;
-let currentParLength = 9;
+let currentStarThreshold = 9;
 let activeConstraints = null;
 
-// Daily Classic Storage
+// Daily Qu0x! Storage
 let lockedDays = JSON.parse(localStorage.getItem("lockedDays") || "{}");
 let bestScores = JSON.parse(localStorage.getItem("bestScores") || "{}");
 let juiceLevels = JSON.parse(localStorage.getItem("QjuiceLevels") || "{}");
 let lastValidJuiceFill = 0;
 
-// Daily Reverse Qu0x! Storage & State
+// Daily !x0uQ Storage & State
 let lockedReverseDays = JSON.parse(localStorage.getItem("qu0xLockedReverseDays") || "{}");
 let reverseTokens = [];
 let activeSlotIdx = -1;
 
-// Daily Hard (Mutator) Storage
-let lockedHardDays = JSON.parse(localStorage.getItem("qu0xLockedHardDays") || "{}");
-let bestHardScores = JSON.parse(localStorage.getItem("qu0xBestHardScores") || "{}");
+// Daily Elite Storage (migrates legacy hard keys seamlessly if present)
+let lockedEliteDays = JSON.parse(
+  localStorage.getItem("qu0xLockedEliteDays") || localStorage.getItem("qu0xLockedHardDays") || "{}"
+);
+let bestEliteScores = JSON.parse(
+  localStorage.getItem("qu0xBestEliteScores") || localStorage.getItem("qu0xBestHardScores") || "{}"
+);
 
-// Timed Mode State & Storage
-let timedRecords = JSON.parse(localStorage.getItem("qu0xTimedRecords") || '{"5":null,"10":null,"25":null,"50":null,"survival":0}');
-if (timedRecords.survival === undefined) timedRecords.survival = 0;
+// Timed Mode State & Storage (5, 10, 15, 25, 50)
+let timedRecords = JSON.parse(
+  localStorage.getItem("qu0xTimedRecords") || '{"5":null,"10":null,"15":null,"25":null,"50":null}'
+);
+["5", "10", "15", "25", "50"].forEach(k => {
+  if (timedRecords[k] === undefined) timedRecords[k] = null;
+});
 let timedActive = false;
 let timedFormat = "5";
 let timedSolvedCount = 0;
 let timedStartTime = 0;
 let timedPenaltyMs = 0;
-let timedBonusMs = 0;
 let timedInterval = null;
 
-// Campaign Mode (1,000 Levels) State & Storage
+// Campaign Mode (1,000 Levels - 1/2/3 Stars)
 const TOTAL_CAMPAIGN_LEVELS = 1000;
 const LEVELS_PER_WORLD = 50;
 let campaignStars = JSON.parse(localStorage.getItem("qu0xCampaignStars") || "{}");
 let currentCampaignIdx = 0;
 let browserWorldIdx = 0;
 
-// ==================== GOLF MODE: 6 COURSES x 18 HOLES ====================
+// Sandbox Mode State & Storage
+let sandboxSolvedCount = Number(localStorage.getItem("qu0xSandboxSolved") || 0);
+
+// ==================== 20 GOLF COURSES x 18 HOLES ====================
 const golfCourses = [
-  {
-    id: "meadows",
-    name: "🌿 Emerald Meadows",
-    desc: "Classic parkland opener • Balanced targets & all operators unlocked.",
-    seedBase: 10111,
-    diceCount: 5,
-    minTarget: 12,
-    maxTarget: 95,
-    blockedOps: []
-  },
-  {
-    id: "links",
-    name: "🌬️ Pebble Links",
-    desc: "Coastal winds block Parentheses ( ) • Clean order-of-operations shots required!",
-    seedBase: 20233,
-    diceCount: 5,
-    minTarget: 15,
-    maxTarget: 110,
-    blockedOps: ["(", ")"]
-  },
-  {
-    id: "canyon",
-    name: "🏜️ Red Rock Canyon",
-    desc: "High-altitude desert • Big targets (80–220) reward smart ^ and ! power shots.",
-    seedBase: 30347,
-    diceCount: 5,
-    minTarget: 80,
-    maxTarget: 220,
-    blockedOps: []
-  },
-  {
-    id: "glacier",
-    name: "❄️ Frostbite Ridge",
-    desc: "Icy bunkers freeze Multiplication (*) • Use +, −, ÷, and ^ to stay under Par.",
-    seedBase: 40459,
-    diceCount: 5,
-    minTarget: 12,
-    maxTarget: 100,
-    blockedOps: ["*"]
-  },
-  {
-    id: "islands",
-    name: "🏝️ Four-Die Atoll",
-    desc: "Narrow island fairways • Only 4 dice per hole for ultra-clean par scores.",
-    seedBase: 50581,
-    diceCount: 4,
-    minTarget: 8,
-    maxTarget: 75,
-    blockedOps: []
-  },
-  {
-    id: "championship",
-    name: "👑 Qu0x! National (Championship)",
-    desc: "Tour finals • 6 dice, massive targets (90–280), and deep strategic routes.",
-    seedBase: 60697,
-    diceCount: 6,
-    minTarget: 90,
-    maxTarget: 280,
-    blockedOps: []
-  }
+  { id: "meadows", name: "🌿 1. Emerald Meadows", desc: "Classic parkland opener • Balanced targets (12–90) & all operators open.", seedBase: 10111, diceCount: 5, minTarget: 12, maxTarget: 90, blockedOps: [] },
+  { id: "links", name: "🌬️ 2. Pebble Links", desc: "Coastal winds block Parentheses ( ) • Clean order-of-operations shots required!", seedBase: 20233, diceCount: 5, minTarget: 15, maxTarget: 105, blockedOps: ["(", ")"] },
+  { id: "canyon", name: "🏜️ 3. Red Rock Canyon", desc: "High-altitude desert • Big targets (80–210) reward smart ^ and ! power shots.", seedBase: 30347, diceCount: 5, minTarget: 80, maxTarget: 210, blockedOps: [] },
+  { id: "glacier", name: "❄️ 4. Frostbite Ridge", desc: "Icy bunkers freeze Multiplication (*) • Use +, −, ÷, and ^ to beat Par.", seedBase: 40459, diceCount: 5, minTarget: 12, maxTarget: 95, blockedOps: ["*"] },
+  { id: "atoll", name: "🏝️ 5. Four-Die Atoll", desc: "Narrow island fairways • Only 4 dice per hole for crisp, low-stroke scores.", seedBase: 50581, diceCount: 4, minTarget: 8, maxTarget: 72, blockedOps: [] },
+  { id: "bayou", name: "🐊 6. Cypress Bayou", desc: "Swamp hazard blocks Addition (+) • Rely on subtraction, products & powers.", seedBase: 60697, diceCount: 5, minTarget: 12, maxTarget: 100, blockedOps: ["+"] },
+  { id: "highlands", name: "⛰️ 7. Highland Heather", desc: "Scottish moorland blocks Subtraction (−) • Build upward with +, *, / and ^.", seedBase: 70713, diceCount: 5, minTarget: 18, maxTarget: 120, blockedOps: ["-"] },
+  { id: "volcano", name: "🌋 8. Caldera Crest", desc: "Magma vents block Division (/) & Factorials (!) • Pure powers & products.", seedBase: 80831, diceCount: 5, minTarget: 20, maxTarget: 140, blockedOps: ["/", "!"] },
+  { id: "zen", name: "🎋 9. Bamboo Gardens", desc: "Pure Arithmetic sanctuary • No ^, !, or ( ) allowed—just +, −, *, /.", seedBase: 90947, diceCount: 5, minTarget: 10, maxTarget: 85, blockedOps: ["^", "!", "(", ")"] },
+  { id: "skyline", name: "🏙️ 10. Metro Skyline", desc: "Urban rooftop course • Mid-high targets (50–160) with full bag unlocked.", seedBase: 11059, diceCount: 5, minTarget: 50, maxTarget: 160, blockedOps: [] },
+  { id: "savanna", name: "🦁 11. Serengeti Plains", desc: "Wide open 6-die safari • Extra die opens creative low-stroke shortcuts.", seedBase: 12163, diceCount: 6, minTarget: 35, maxTarget: 180, blockedOps: [] },
+  { id: "fjord", name: "🚢 12. Nordic Fjord", desc: "Deep-water cliffs • 4 dice with no Multiplication (*) allowed.", seedBase: 13291, diceCount: 4, minTarget: 6, maxTarget: 65, blockedOps: ["*"] },
+  { id: "dunes", name: "🐪 13. Sahara Dunes", desc: "Scorching targets (110–260) • Master exponent & factorial combinations.", seedBase: 14387, diceCount: 5, minTarget: 110, maxTarget: 260, blockedOps: [] },
+  { id: "redwood", name: "🌲 14. Sequoia Grove", desc: "Towering timber blocks + and − • Multiplicative & exponential golf only!", seedBase: 15493, diceCount: 5, minTarget: 12, maxTarget: 120, blockedOps: ["+", "-"] },
+  { id: "oasis", name: "🌴 15. Mirage Oasis", desc: "No Division (/) & No Parentheses ( ) • Clean linear expressions win.", seedBase: 16579, diceCount: 5, minTarget: 15, maxTarget: 110, blockedOps: ["/", "(", ")"] },
+  { id: "tundra", name: "🧊 16. Permafrost Peak", desc: "Sub-zero wind freezes Exponents (^) • Lean on factorials (!) and grouping.", seedBase: 17681, diceCount: 5, minTarget: 20, maxTarget: 150, blockedOps: ["^"] },
+  { id: "harbor", name: "⚓ 17. Ironclad Harbor", desc: "6 dice & No Parentheses ( ) • Navigate order of operations across 6 dice.", seedBase: 18797, diceCount: 6, minTarget: 40, maxTarget: 200, blockedOps: ["(", ")"] },
+  { id: "cosmos", name: "🪐 18. Astral Observatory", desc: "Orbital gravity • 4 dice with giant targets (45–180) requiring ^ or !.", seedBase: 19889, diceCount: 4, minTarget: 45, maxTarget: 180, blockedOps: [] },
+  { id: "citadel", name: "🏰 19. Obsidian Citadel", desc: "Fortress gauntlet • No *, No ^, No ( ) — pure +, −, /, ! mastery.", seedBase: 20983, diceCount: 5, minTarget: 10, maxTarget: 90, blockedOps: ["*", "^", "(", ")"] },
+  { id: "championship", name: "👑 20. Qu0x! National Championship", desc: "Tour Grand Finale • 6 dice, massive targets (90–300), and deep tournament lines.", seedBase: 22111, diceCount: 6, minTarget: 90, maxTarget: 300, blockedOps: [] }
 ];
 
-let golfStats = JSON.parse(localStorage.getItem("qu0xGolfStats") || '{"rounds":0,"underPar":0,"courseBests":{}}');
+let golfStats = JSON.parse(
+  localStorage.getItem("qu0xGolfStats") || '{"rounds":0,"underPar":0,"courseBests":{}}'
+);
 if (!golfStats.courseBests) golfStats.courseBests = {};
 let activeGolfCourseIdx = 0;
 let activeGolfHoleIdx = 0; // 0..17
 let golfRoundStrokes = Array(18).fill(null);
 let golfRoundPars = Array(18).fill(5);
 let golfHolePar = 5;
+const golfHoleCache = new Map();
 
 const colorBoxes = {
   "1": "🟥",
@@ -182,7 +155,7 @@ const staticPuzzles = [
   { dice: [4, 5, 5, 3, 2], target: 52 },
 ];
 
-// ==================== MUTATOR POOL ====================
+// ==================== ELITE & CAMPAIGN MUTATOR POOL ====================
 const mutatorPool = [
   { label: "🚫 No Multiplication (*)", blockedOps: ["*"], minTarget: 15, maxTarget: 95 },
   { label: "🚫 No Addition (+)", blockedOps: ["+"], minTarget: 15, maxTarget: 100 },
@@ -206,7 +179,7 @@ const mutatorPool = [
   { label: "⚡ Boss: 4 Dice & Must Use !", diceCount: 4, requiredOps: ["!"], minTarget: 15, maxTarget: 110 }
 ];
 
-// ==================== GOLF STROKE CALCULATOR ====================
+// ==================== GOLF STROKE CALCULATOR & EXACT DP PAR SOLVER ====================
 function getOpStrokeCost(op) {
   if (op === "+" || op === "-") return 1;
   if (op === "*" || op === "/") return 2;
@@ -223,19 +196,134 @@ function calculateGolfStrokes(expr) {
   return strokes;
 }
 
+/**
+ * Exact subset-DP solver that computes the true mathematical minimum golf stroke count
+ * across all valid expression trees & operator precedences for a given set of dice.
+ * Operator precedence levels:
+ *   0 = atomic (single die or parenthesized subexpression)
+ *   1 = factorial applied (val!)
+ *   2 = exponentiation (^)
+ *   3 = multiplicative (* or /)
+ *   4 = additive (+ or -)
+ */
+function computeExactGolfReachableMap(dice, blockedOps = [], minTarget = 1, maxTarget = 300) {
+  const n = dice.length;
+  const fullMask = (1 << n) - 1;
+  const allowAdd = !blockedOps.includes("+");
+  const allowSub = !blockedOps.includes("-");
+  const allowMul = !blockedOps.includes("*");
+  const allowDiv = !blockedOps.includes("/");
+  const allowPow = !blockedOps.includes("^");
+  const allowFact = !blockedOps.includes("!");
+  const allowParens = !blockedOps.includes("(") && !blockedOps.includes(")");
+
+  // dp[mask] = Map<number, number[]> where array[prec] = min strokes at precedence `prec`
+  const dp = Array.from({ length: 1 << n }, () => new Map());
+
+  function recordState(map, val, prec, cost) {
+    if (!Number.isFinite(val) || Math.abs(val) > 100000) return;
+    // Normalize near-integers from floating division (e.g., (1/3)*3 = 1)
+    const rounded = Math.round(val);
+    if (Math.abs(val - rounded) < 1e-9) val = rounded;
+    else val = Number(val.toFixed(6));
+
+    let arr = map.get(val);
+    if (!arr) {
+      arr = [Infinity, Infinity, Infinity, Infinity, Infinity];
+      map.set(val, arr);
+    }
+    if (cost < arr[prec]) arr[prec] = cost;
+
+    // Wrapping any non-atomic subexpression in parentheses costs +6 strokes and yields prec 0
+    if (allowParens && prec > 0 && cost + 6 < arr[0]) {
+      arr[0] = cost + 6;
+    }
+    // Applying single factorial (!) to an atomic or factorial value costs +3 strokes (prec 1)
+    if (allowFact && (prec === 0 || prec === 1) && Number.isInteger(val) && val >= 3 && val <= 6) {
+      const fVal = val === 3 ? 6 : (val === 4 ? 24 : (val === 5 ? 120 : 720));
+      recordState(map, fVal, 1, cost + 3);
+    }
+  }
+
+  for (let i = 0; i < n; i++) {
+    recordState(dp[1 << i], dice[i], 0, 0);
+  }
+
+  for (let mask = 1; mask <= fullMask; mask++) {
+    const subMasks = [];
+    for (let s = (mask - 1) & mask; s > 0; s = (s - 1) & mask) {
+      subMasks.push(s);
+    }
+    if (subMasks.length === 0) continue;
+
+    const curMap = dp[mask];
+    for (const s1 of subMasks) {
+      const s2 = mask ^ s1;
+      const map1 = dp[s1];
+      const map2 = dp[s2];
+      if (map1.size === 0 || map2.size === 0) continue;
+
+      for (const [v1, arr1] of map1.entries()) {
+        const min1All = Math.min(...arr1);
+        const min1Mul = Math.min(arr1[0], arr1[1], arr1[2], arr1[3]);
+        const min1Pow = Math.min(arr1[0], arr1[1]);
+        if (min1All === Infinity) continue;
+
+        for (const [v2, arr2] of map2.entries()) {
+          const min2All = Math.min(...arr2);
+          const min2Mul = Math.min(arr2[0], arr2[1], arr2[2]);
+          const min2Pow = Math.min(arr2[0], arr2[1], arr2[2]);
+          if (min2All === Infinity) continue;
+
+          // Addition (+): cost 1, prec 4
+          if (allowAdd) {
+            recordState(curMap, v1 + v2, 4, min1All + min2All + 1);
+          }
+          // Subtraction (-): cost 1, prec 4 (right child cannot be bare + or - without parens)
+          if (allowSub && min2Mul < Infinity) {
+            recordState(curMap, v1 - v2, 4, min1All + min2Mul + 1);
+          }
+          // Multiplication (*): cost 2, prec 3
+          if (allowMul && min1Mul < Infinity && min2Mul < Infinity) {
+            recordState(curMap, v1 * v2, 3, min1Mul + min2Mul + 2);
+          }
+          // Division (/): cost 2, prec 3
+          if (allowDiv && Math.abs(v2) > 1e-9 && min1Mul < Infinity && min2Mul < Infinity) {
+            recordState(curMap, v1 / v2, 3, min1Mul + min2Mul + 2);
+          }
+          // Exponentiation (^): cost 3, prec 2 (right-associative: a^(b^c) needs no parens on right)
+          if (allowPow && min1Pow < Infinity && min2Pow < Infinity) {
+            if (Number.isInteger(v2) && v2 >= 0 && v2 <= 8 && Math.abs(v1) <= 12) {
+              recordState(curMap, Math.pow(v1, v2), 2, min1Pow + min2Pow + 3);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  const finalMap = new Map();
+  for (const [val, arr] of dp[fullMask].entries()) {
+    if (Number.isInteger(val) && val >= minTarget && val <= maxTarget) {
+      const best = Math.min(...arr);
+      if (best < Infinity) finalMap.set(val, best);
+    }
+  }
+  return finalMap;
+}
+
 // ==================== GUARANTEED-SOLVABLE PUZZLE ENGINE ====================
 function generateSolvablePuzzle(options = {}) {
   const {
     seed = null,
     diceCount = 5,
     minTarget = 1,
-    maxTarget = 120,
+    maxTarget = 100,
     blockedOps = [],
     requiredOps = [],
     maxOps = {},
     allowFact = true,
-    allowPow = true,
-    optimizeForGolf = false
+    allowPow = true
   } = options;
 
   const rand = seed !== null ? mulberry32(seed) : Math.random;
@@ -293,18 +381,9 @@ function generateSolvablePuzzle(options = {}) {
         const res = evaluateExpressionSafe(expr);
         if (Number.isInteger(res) && res >= minTarget && res <= maxTarget) {
           const cleanLen = expr.replace(/\s+/g, "").length;
-          const strokes = calculateGolfStrokes(expr);
           const prev = targetMap.get(res);
-          if (!prev) {
-            targetMap.set(res, { expr, parLength: cleanLen, golfPar: strokes });
-          } else {
-            if (optimizeForGolf ? strokes < prev.golfPar : cleanLen < prev.parLength) {
-              targetMap.set(res, {
-                expr,
-                parLength: Math.min(prev.parLength, cleanLen),
-                golfPar: Math.min(prev.golfPar, strokes)
-              });
-            }
+          if (!prev || cleanLen < prev.parLength) {
+            targetMap.set(res, { expr, parLength: cleanLen });
           }
         }
       } catch (e) {}
@@ -322,8 +401,7 @@ function generateSolvablePuzzle(options = {}) {
         dice: rolledDice,
         target: chosenTarget,
         sampleExpr: info.expr,
-        parLength: info.parLength,
-        golfPar: info.golfPar
+        parLength: info.parLength
       };
     }
   }
@@ -332,20 +410,19 @@ function generateSolvablePuzzle(options = {}) {
     dice: [2, 3, 4, 5, 6].slice(0, diceCount),
     target: 14,
     sampleExpr: "2+3+4+5",
-    parLength: 9,
-    golfPar: 4
+    parLength: 9
   };
 }
 
-// ==================== DAILY REVERSE QU0X! GENERATOR ====================
+// ==================== DAILY !x0uQ GENERATOR (TARGET 1-100) ====================
 function buildDailyReversePuzzle(day) {
   const seed = (day + 1) * 73939 + 53;
   const diceCount = day % 3 === 0 ? 5 : 4;
   const puzzle = generateSolvablePuzzle({
     seed,
     diceCount,
-    minTarget: 12,
-    maxTarget: 150,
+    minTarget: 1,
+    maxTarget: 100,
     allowFact: false
   });
 
@@ -399,24 +476,46 @@ function getCampaignLevelConfig(levelIdx) {
   return { levelIdx, worldIdx, worldName, stageInWorld, isBoss, rule };
 }
 
-// ==================== GOLF COURSE HOLE GENERATOR ====================
+// ==================== GOLF COURSE HOLE GENERATOR (WITH EXACT DP PAR) ====================
 function getGolfHolePuzzle(courseIdx, holeIdx) {
+  const cacheKey = `${courseIdx}-${holeIdx}`;
+  if (golfHoleCache.has(cacheKey)) return golfHoleCache.get(cacheKey);
+
   const course = golfCourses[courseIdx];
   const holeSeed = course.seedBase + (holeIdx + 1) * 1999;
-  const puzzle = generateSolvablePuzzle({
-    seed: holeSeed,
-    diceCount: course.diceCount,
-    minTarget: course.minTarget,
-    maxTarget: course.maxTarget,
-    blockedOps: course.blockedOps,
-    optimizeForGolf: true
-  });
-  return {
+  const rand = mulberry32(holeSeed);
+
+  for (let attempt = 0; attempt < 15; attempt++) {
+    const rolledDice = Array.from({ length: course.diceCount }, () => Math.floor(rand() * 6) + 1);
+    const exactMap = computeExactGolfReachableMap(
+      rolledDice,
+      course.blockedOps,
+      course.minTarget,
+      course.maxTarget
+    );
+
+    if (exactMap.size > 0) {
+      const entries = Array.from(exactMap.entries());
+      const [chosenTarget, exactMinStrokes] = entries[Math.floor(rand() * entries.length)];
+      const result = {
+        course,
+        dice: rolledDice,
+        target: chosenTarget,
+        par: exactMinStrokes
+      };
+      golfHoleCache.set(cacheKey, result);
+      return result;
+    }
+  }
+
+  const fallback = {
     course,
-    dice: puzzle.dice,
-    target: puzzle.target,
-    par: Math.max(course.diceCount - 1, puzzle.golfPar)
+    dice: [2, 3, 4, 5, 6, 1].slice(0, course.diceCount),
+    target: 14,
+    par: course.diceCount - 1
   };
+  golfHoleCache.set(cacheKey, fallback);
+  return fallback;
 }
 
 function initGolfCourseRound(courseIdx) {
@@ -428,11 +527,43 @@ function initGolfCourseRound(courseIdx) {
   }
 }
 
+// ==================== SANDBOX BOARD GENERATOR ====================
+function generateSandboxBoard() {
+  const diceCount = Number(document.getElementById("sbDiceCount").value) || 5;
+  let minT = Math.max(1, Number(document.getElementById("sbMinTarget").value) || 1);
+  let maxT = Math.max(minT + 1, Number(document.getElementById("sbMaxTarget").value) || 100);
+
+  const allOps = ["+", "-", "*", "/", "^", "!", "("];
+  const checkedOps = Array.from(document.querySelectorAll(".sb-op-chk input:checked")).map(el => el.value);
+  let blockedOps = allOps.filter(op => !checkedOps.includes(op));
+  if (blockedOps.includes("(")) blockedOps.push(")");
+
+  // Guarantee at least '+' is available if user unchecked every binary operator
+  if (!checkedOps.some(op => ["+", "-", "*", "/", "^"].includes(op))) {
+    blockedOps = blockedOps.filter(op => op !== "+");
+    const plusBox = document.querySelector('.sb-op-chk input[value="+"]');
+    if (plusBox) plusBox.checked = true;
+  }
+
+  const puzzle = generateSolvablePuzzle({
+    diceCount,
+    minTarget: minT,
+    maxTarget: maxT,
+    blockedOps
+  });
+
+  requiredDiceCount = diceCount;
+  activeConstraints = { blockedOps, requiredOps: [], maxOps: {} };
+  diceValues = puzzle.dice;
+  target = puzzle.target;
+  document.getElementById("sbDiceInfo").innerText = `${diceCount} Dice (Target ${minT}–${maxT})`;
+}
+
 // ==================== PUZZLE LOADING BY MODE ====================
 function generatePuzzle(day) {
   activeConstraints = null;
   requiredDiceCount = 5;
-  currentParLength = 9;
+  currentStarThreshold = 9;
   reverseTokens = [];
   activeSlotIdx = -1;
 
@@ -443,17 +574,17 @@ function generatePuzzle(day) {
     } else {
       const rand = mulberry32(day + 1);
       diceValues = Array.from({ length: 5 }, () => Math.floor(rand() * 6) + 1);
-      target = Math.floor(rand() * 100) + 1;
+      target = Math.floor(rand() * 100) + 1; // Strictly 1-100
     }
   } else if (currentMode === "reverse") {
-    const rev = buildDailyReversePuzzle(day);
+    const rev = buildDailyReversePuzzle(day); // Strictly 1-100
     target = rev.target;
     diceValues = rev.dicePool;
     reverseTokens = rev.tokens;
     activeSlotIdx = reverseTokens.findIndex(t => t.type === "blank");
-  } else if (currentMode === "hard") {
-    const hardSeed = (day + 1) * 104729 + 31337;
-    const rand = mulberry32(hardSeed);
+  } else if (currentMode === "elite") {
+    const eliteSeed = (day + 1) * 104729 + 31337;
+    const rand = mulberry32(eliteSeed);
     const chosenMutator = mutatorPool[Math.floor(rand() * mutatorPool.length)];
     requiredDiceCount = chosenMutator.diceCount || 5;
     activeConstraints = {
@@ -462,7 +593,7 @@ function generatePuzzle(day) {
       maxOps: chosenMutator.maxOps || {}
     };
     const puzzle = generateSolvablePuzzle({
-      seed: hardSeed + 7,
+      seed: eliteSeed + 7,
       diceCount: requiredDiceCount,
       minTarget: chosenMutator.minTarget || 20,
       maxTarget: chosenMutator.maxTarget || 130,
@@ -472,10 +603,9 @@ function generatePuzzle(day) {
     });
     diceValues = puzzle.dice;
     target = puzzle.target;
-    currentParLength = puzzle.parLength;
-    document.getElementById("hardRuleBadge").innerText = chosenMutator.label;
+    document.getElementById("eliteRuleBadge").innerText = chosenMutator.label;
   } else if (currentMode === "timed") {
-    const puzzle = generateSolvablePuzzle({ minTarget: 10, maxTarget: 110 });
+    const puzzle = generateSolvablePuzzle({ minTarget: 1, maxTarget: 100 });
     diceValues = puzzle.dice;
     target = puzzle.target;
   } else if (currentMode === "campaign") {
@@ -498,7 +628,7 @@ function generatePuzzle(day) {
     });
     diceValues = puzzle.dice;
     target = puzzle.target;
-    currentParLength = puzzle.parLength;
+    currentStarThreshold = puzzle.parLength;
   } else if (currentMode === "golf") {
     const holeData = getGolfHolePuzzle(activeGolfCourseIdx, activeGolfHoleIdx);
     requiredDiceCount = holeData.course.diceCount;
@@ -511,6 +641,8 @@ function generatePuzzle(day) {
     target = holeData.target;
     golfHolePar = holeData.par;
     golfRoundPars[activeGolfHoleIdx] = golfHolePar;
+  } else if (currentMode === "sandbox") {
+    generateSandboxBoard();
   }
 }
 
@@ -518,7 +650,7 @@ function generatePuzzle(day) {
 function isCurrentPuzzleLocked() {
   if (currentMode === "daily") return lockedDays[currentDay]?.score === 0;
   if (currentMode === "reverse") return lockedReverseDays[currentDay]?.score === 0;
-  if (currentMode === "hard") return lockedHardDays[currentDay]?.score === 0;
+  if (currentMode === "elite") return lockedEliteDays[currentDay]?.score === 0;
   return false;
 }
 
@@ -539,7 +671,7 @@ function renderDice() {
     return;
   }
 
-  if ((currentMode === "daily" || currentMode === "hard") && !diceRolledOnce) {
+  if ((currentMode === "daily" || currentMode === "elite") && !diceRolledOnce) {
     const dieFaces = [1, 2, 3, 4, 5, 6];
     const flickerMax = 10;
     let flickerCount = 0;
@@ -598,7 +730,7 @@ function styleDie(die, val) {
   die.style.color = style.fg;
 }
 
-// ==================== SLOT-BASED EXPRESSION RENDERING (REVERSE QU0X!) ====================
+// ==================== SLOT-BASED EXPRESSION RENDERING (!x0uQ) ====================
 function isSlotMode() {
   return currentMode === "reverse";
 }
@@ -1026,7 +1158,7 @@ function updateConstraintButtonStates() {
       return;
     }
 
-    // In Reverse mode, operators are locked in the formula; only Back/Clear are active
+    // In !x0uQ mode, operators are locked in the formula; only Back/Clear are active
     if (currentMode === "reverse") {
       btn.disabled = !["Back", "Clear"].includes(op);
       return;
@@ -1067,7 +1199,7 @@ function updateConstraintButtonStates() {
   });
 }
 
-// ==================== SUBMIT LOGIC (ALL 6 MODES) ====================
+// ==================== SUBMIT LOGIC (ALL 7 MODES) ====================
 function submit() {
   if (isCurrentPuzzleLocked()) return;
 
@@ -1097,7 +1229,7 @@ function submit() {
 
   const score = Math.abs(Number(result) - target);
 
-  // ---- DAILY CLASSIC SUBMIT ----
+  // ---- DAILY QU0X! SUBMIT ----
   if (currentMode === "daily") {
     if (!(currentDay in bestScores) || score < bestScores[currentDay]) {
       bestScores[currentDay] = score;
@@ -1114,7 +1246,7 @@ function submit() {
     return;
   }
 
-  // ---- DAILY REVERSE QU0X! SUBMIT ----
+  // ---- DAILY !x0uQ SUBMIT ----
   if (currentMode === "reverse") {
     if (score !== 0) {
       alert(`Not quite! That evaluates to ${result}, target is ${target}.`);
@@ -1130,15 +1262,15 @@ function submit() {
     return;
   }
 
-  // ---- DAILY HARD (MUTATOR) SUBMIT ----
-  if (currentMode === "hard") {
-    if (!(currentDay in bestHardScores) || score < bestHardScores[currentDay]) {
-      bestHardScores[currentDay] = score;
-      localStorage.setItem("qu0xBestHardScores", JSON.stringify(bestHardScores));
+  // ---- DAILY ELITE SUBMIT ----
+  if (currentMode === "elite") {
+    if (!(currentDay in bestEliteScores) || score < bestEliteScores[currentDay]) {
+      bestEliteScores[currentDay] = score;
+      localStorage.setItem("qu0xBestEliteScores", JSON.stringify(bestEliteScores));
     }
     if (score === 0) {
-      lockedHardDays[currentDay] = { score, expression: expressionBox.innerText };
-      localStorage.setItem("qu0xLockedHardDays", JSON.stringify(lockedHardDays));
+      lockedEliteDays[currentDay] = { score, expression: expressionBox.innerText };
+      localStorage.setItem("qu0xLockedEliteDays", JSON.stringify(lockedEliteDays));
       animateQu0x(currentDay + 9999);
       document.getElementById("shareBtn").classList.remove("hidden");
       populateDropdown();
@@ -1155,26 +1287,20 @@ function submit() {
   // ---- TIMED MODE SUBMIT ----
   if (currentMode === "timed") {
     timedSolvedCount++;
-    if (timedFormat === "survival") {
-      timedBonusMs += 5000;
-      document.getElementById("timedProgress").innerText = `${timedSolvedCount} Qu0x!s (+5s!)`;
-      loadNextTimedBoard();
-    } else {
-      const goalNum = Number(timedFormat);
-      document.getElementById("timedProgress").innerText = `${timedSolvedCount} / ${goalNum}`;
-      if (timedSolvedCount >= goalNum) finishTimedRun();
-      else loadNextTimedBoard();
-    }
+    const goalNum = Number(timedFormat);
+    document.getElementById("timedProgress").innerText = `${timedSolvedCount} / ${goalNum}`;
+    if (timedSolvedCount >= goalNum) finishTimedRun();
+    else loadNextTimedBoard();
     return;
   }
 
-  // ---- CAMPAIGN MODE SUBMIT ----
+  // ---- CAMPAIGN MODE SUBMIT (1 / 2 / 3 STARS) ----
   if (currentMode === "campaign") {
     const cleanExprLen = expressionBox.innerText.replace(/\s+/g, "").length;
     const hasParens = expressionBox.innerText.includes("(");
     let earnedStars = 1;
-    if (cleanExprLen <= currentParLength + 2) earnedStars = 2;
-    if (cleanExprLen <= currentParLength || !hasParens) earnedStars = 3;
+    if (cleanExprLen <= currentStarThreshold + 2) earnedStars = 2;
+    if (cleanExprLen <= currentStarThreshold || !hasParens) earnedStars = 3;
 
     const prevStars = campaignStars[currentCampaignIdx] || 0;
     if (earnedStars > prevStars) {
@@ -1197,7 +1323,7 @@ function submit() {
     return;
   }
 
-  // ---- GOLF MODE (18-HOLE ROUND) SUBMIT ----
+  // ---- GOLF MODE (20 COURSES • 18-HOLE ROUND) SUBMIT ----
   if (currentMode === "golf") {
     const strokes = calculateGolfStrokes(expressionBox.innerText);
     const diff = strokes - golfHolePar;
@@ -1219,13 +1345,11 @@ function submit() {
 
     if (activeGolfHoleIdx < 17) {
       setTimeout(() => {
-        alert(`⛳ Hole ${activeGolfHoleIdx + 1}: ${term}
-${strokes} strokes (Par ${golfHolePar}). Moving to Hole ${activeGolfHoleIdx + 2}!`);
+        alert(`⛳ Hole ${activeGolfHoleIdx + 1}: ${term}\n${strokes} strokes (Par ${golfHolePar}). Moving to Hole ${activeGolfHoleIdx + 2}!`);
         activeGolfHoleIdx++;
         renderGame(0);
       }, 500);
     } else {
-      // Completed all 18 holes!
       const totalStrokes = golfRoundStrokes.reduce((a, b) => a + b, 0);
       const totalPar = golfRoundPars.reduce((a, b) => a + b, 0);
       const roundRel = totalStrokes - totalPar;
@@ -1244,22 +1368,31 @@ ${strokes} strokes (Par ${golfHolePar}). Moving to Hole ${activeGolfHoleIdx + 2}
       const relText = roundRel === 0 ? "Even Par (E)" : (roundRel > 0 ? `+${roundRel}` : `${roundRel}`);
       setTimeout(() => {
         alert(
-          `🏆 18-HOLE ROUND COMPLETE!
-` +
-          `Course: ${course.name}
-` +
+          `🏆 18-HOLE ROUND COMPLETE!\n` +
+          `Course: ${course.name}\n` +
           `Final Score: ${totalStrokes} strokes (${relText} vs Par ${totalPar})` +
-          (newBestFlag ? `
-🌟 NEW COURSE RECORD!` : "")
+          (newBestFlag ? `\n🌟 NEW PERMANENT COURSE RECORD!` : "")
         );
         initGolfCourseRound(activeGolfCourseIdx);
         renderGame(0);
       }, 600);
     }
+    return;
+  }
+
+  // ---- SANDBOX MODE SUBMIT ----
+  if (currentMode === "sandbox") {
+    sandboxSolvedCount++;
+    localStorage.setItem("qu0xSandboxSolved", String(sandboxSolvedCount));
+    document.getElementById("sbSolvedCount").innerText = sandboxSolvedCount;
+    animateQu0x(sandboxSolvedCount * 37);
+    setTimeout(() => {
+      renderGame(0);
+    }, 1100);
   }
 }
 
-// ==================== TIMED MODE ENGINE ====================
+// ==================== TIMED MODE ENGINE (5, 10, 15, 25, 50) ====================
 function formatTimeMs(ms) {
   const clamped = Math.max(0, ms);
   const totalSec = clamped / 1000;
@@ -1283,53 +1416,17 @@ function startTimedRun() {
   timedFormat = document.getElementById("timedGoalSelect").value;
   timedSolvedCount = 0;
   timedPenaltyMs = 0;
-  timedBonusMs = 0;
   timedStartTime = Date.now();
   timedActive = true;
 
   document.getElementById("startTimedBtn").innerText = "🔄 Restart";
   document.getElementById("skipTimedBtn").classList.remove("hidden");
+  document.getElementById("timedProgress").innerText = `0 / ${timedFormat}`;
 
-  if (timedFormat === "survival") {
-    document.getElementById("timedProgress").innerText = "0 Qu0x!s";
-    timedInterval = setInterval(() => {
-      const elapsed = Date.now() - timedStartTime;
-      const remaining = 60000 + timedBonusMs - timedPenaltyMs - elapsed;
-      document.getElementById("timedClock").innerText = formatTimeMs(remaining);
-      if (remaining <= 0) finishSurvivalRun();
-    }, 100);
-  } else {
-    document.getElementById("timedProgress").innerText = `0 / ${timedFormat}`;
-    timedInterval = setInterval(() => {
-      const elapsed = (Date.now() - timedStartTime) + timedPenaltyMs;
-      document.getElementById("timedClock").innerText = formatTimeMs(elapsed);
-    }, 100);
-  }
-}
-
-function finishSurvivalRun() {
-  clearInterval(timedInterval);
-  timedInterval = null;
-  timedActive = false;
-
-  document.getElementById("timedClock").innerText = "00:00.0";
-  document.getElementById("skipTimedBtn").classList.add("hidden");
-  document.getElementById("startTimedBtn").innerText = "▶ Start";
-
-  const prevBest = timedRecords.survival || 0;
-  let isNew = false;
-  if (timedSolvedCount > prevBest) {
-    timedRecords.survival = timedSolvedCount;
-    localStorage.setItem("qu0xTimedRecords", JSON.stringify(timedRecords));
-    isNew = true;
-  }
-  updateTimedScoreboard();
-  if (timedSolvedCount > 0) animateQu0x(timedSolvedCount * 91);
-
-  setTimeout(() => {
-    alert(`${isNew ? "🏆 NEW SURVIVAL RECORD! " : "⏱️ Time's Up! "}
-You solved ${timedSolvedCount} Qu0x!s in 60s Survival!`);
-  }, 150);
+  timedInterval = setInterval(() => {
+    const elapsed = (Date.now() - timedStartTime) + timedPenaltyMs;
+    document.getElementById("timedClock").innerText = formatTimeMs(elapsed);
+  }, 100);
 }
 
 function finishTimedRun() {
@@ -1354,25 +1451,19 @@ function finishTimedRun() {
   animateQu0x(Number(timedFormat) * 77);
 
   setTimeout(() => {
-    alert(`${isNewRecord ? "🏆 NEW SPRINT RECORD! " : "🎉 Sprint Complete! "}
-Solved ${timedFormat} Qu0x!s in ${formatTimeMs(finalMs)}`);
+    alert(`${isNewRecord ? "🏆 NEW SPRINT RECORD! " : "🎉 Sprint Complete! "}\nSolved ${timedFormat} Qu0x!s in ${formatTimeMs(finalMs)}`);
   }, 150);
 }
 
 function updateTimedScoreboard() {
   const fmt = document.getElementById("timedGoalSelect").value;
-  if (fmt === "survival") {
-    document.getElementById("timedBestRecord").innerText = `${timedRecords.survival || 0} Qu0x!s`;
-  } else {
-    const best = timedRecords[fmt];
-    document.getElementById("timedBestRecord").innerText = best ? formatTimeMs(best) : "--:--.-";
-  }
+  const best = timedRecords[fmt];
+  document.getElementById("timedBestRecord").innerText = best ? formatTimeMs(best) : "--:--.-";
 
-  ["5", "10", "25", "50"].forEach(k => {
+  ["5", "10", "15", "25", "50"].forEach(k => {
     const el = document.getElementById(`rec${k}`);
     if (el) el.innerText = timedRecords[k] ? formatTimeMs(timedRecords[k]) : "N/A";
   });
-  document.getElementById("recSurvival").innerText = `${timedRecords.survival || 0} Qu0x!s`;
 }
 
 document.getElementById("timedGoalSelect").addEventListener("change", () => {
@@ -1380,15 +1471,9 @@ document.getElementById("timedGoalSelect").addEventListener("change", () => {
   timedActive = false;
   timedSolvedCount = 0;
   timedPenaltyMs = 0;
-  timedBonusMs = 0;
   const fmt = document.getElementById("timedGoalSelect").value;
-  if (fmt === "survival") {
-    document.getElementById("timedProgress").innerText = "0 Qu0x!s";
-    document.getElementById("timedClock").innerText = "01:00.0";
-  } else {
-    document.getElementById("timedProgress").innerText = `0 / ${fmt}`;
-    document.getElementById("timedClock").innerText = "00:00.0";
-  }
+  document.getElementById("timedProgress").innerText = `0 / ${fmt}`;
+  document.getElementById("timedClock").innerText = "00:00.0";
   document.getElementById("startTimedBtn").innerText = "▶ Start";
   document.getElementById("skipTimedBtn").classList.add("hidden");
   updateTimedScoreboard();
@@ -1405,7 +1490,7 @@ document.getElementById("skipTimedBtn").addEventListener("click", () => {
   loadNextTimedBoard();
 });
 
-// ==================== CAMPAIGN UI ====================
+// ==================== CAMPAIGN UI (1 / 2 / 3 STARS) ====================
 function getHighestUnlockedCampaignIdx() {
   for (let i = 0; i < TOTAL_CAMPAIGN_LEVELS; i++) {
     if (!campaignStars[i]) return i;
@@ -1438,7 +1523,7 @@ function renderCampaignUI() {
   document.getElementById("campaignStageTitle").innerText =
     `Level ${currentCampaignIdx + 1} / ${TOTAL_CAMPAIGN_LEVELS}`;
   document.getElementById("campaignMutatorBadge").innerText = cfg.rule.label;
-  document.getElementById("campaignParBadge").innerText = `⭐ Par: ≤ ${currentParLength} chars`;
+  document.getElementById("campaignStarGoalBadge").innerText = `⭐⭐⭐ Target: ≤ ${currentStarThreshold} chars`;
 
   const clearedCount = Object.keys(campaignStars).length;
   const totalStars = getTotalCampaignStars();
@@ -1518,7 +1603,7 @@ document.getElementById("jumpLatestBtn").onclick = () => {
   renderGame(0);
 };
 
-// ==================== GOLF 18-HOLE COURSE UI & SCORECARD ====================
+// ==================== GOLF 20-COURSE UI & SCORECARD ====================
 function populateGolfCourseSelector() {
   const select = document.getElementById("golfCourseSelect");
   select.innerHTML = "";
@@ -1526,7 +1611,7 @@ function populateGolfCourseSelector() {
     const opt = document.createElement("option");
     opt.value = idx;
     const best = golfStats.courseBests[c.id];
-    opt.text = best !== undefined ? `${c.name} (Best: ${best})` : c.name;
+    opt.text = best !== undefined ? `${c.name} ★ Best: ${best}` : c.name;
     select.appendChild(opt);
   });
   select.value = activeGolfCourseIdx;
@@ -1579,7 +1664,6 @@ function renderGolfUI() {
   document.getElementById("golfParBadge").innerText = `Par: ${golfHolePar}`;
   document.getElementById("golfStrokeBadge").innerText = `Current: 0 strokes`;
 
-  // Compute cumulative round score relative to par on completed holes
   let playedStrokes = 0;
   let playedPar = 0;
   for (let h = 0; h < 18; h++) {
@@ -1592,11 +1676,9 @@ function renderGolfUI() {
   const relStr = playedPar === 0 ? "E (0)" : (rel === 0 ? `E (${playedStrokes})` : (rel > 0 ? `+${rel} (${playedStrokes})` : `${rel} (${playedStrokes})`));
   document.getElementById("golfRoundScoreBadge").innerText = `Round: ${relStr}`;
 
-  // Update 18-hole scorecard tables
   document.getElementById("golfFrontNineTable").innerHTML = buildNineHoleTableHTML(0, 8, "OUT");
   document.getElementById("golfBackNineTable").innerHTML = buildNineHoleTableHTML(9, 17, "IN");
 
-  // Update Golf Scoreboard
   const courseBest = golfStats.courseBests[course.id];
   const totalCoursePar = golfRoundPars.reduce((a, b) => a + b, 0);
   if (courseBest !== undefined) {
@@ -1604,8 +1686,10 @@ function renderGolfUI() {
     const bestRelStr = bestRel === 0 ? "E" : (bestRel > 0 ? `+${bestRel}` : `${bestRel}`);
     document.getElementById("golfCourseBest").innerText = `${courseBest} (${bestRelStr} vs Par ${totalCoursePar})`;
   } else {
-    document.getElementById("golfCourseBest").innerText = `Not Finished (Par ${totalCoursePar})`;
+    document.getElementById("golfCourseBest").innerText = `Unplayed (Par ${totalCoursePar})`;
   }
+  const clearedCoursesCount = Object.keys(golfStats.courseBests).length;
+  document.getElementById("golfCoursesCleared").innerText = `${clearedCoursesCount} / 20`;
   document.getElementById("golfRoundsCompleted").innerText = golfStats.rounds;
   document.getElementById("golfUnderParCount").innerText = golfStats.underPar;
   populateGolfCourseSelector();
@@ -1628,41 +1712,226 @@ document.getElementById("restartRoundBtn").addEventListener("click", () => {
   }
 });
 
-// ==================== STATS & ACHIEVEMENTS MODAL ====================
+// ==================== SANDBOX LISTENERS ====================
+document.getElementById("sbGenerateBtn").addEventListener("click", () => {
+  renderGame(0);
+});
+
+// ==================== 150+ ACHIEVEMENTS SYSTEM ====================
+function buildAllAchievements() {
+  const dailyCleared = Object.values(bestScores).filter(s => s === 0).length;
+  const reverseCleared = Object.keys(lockedReverseDays).length;
+  const eliteCleared = Object.values(bestEliteScores).filter(s => s === 0).length;
+  const campCleared = Object.keys(campaignStars).length;
+  const totalStars = getTotalCampaignStars();
+  const threeStarLevels = Object.values(campaignStars).filter(s => s === 3).length;
+  const golfCoursesCleared = Object.keys(golfStats.courseBests).length;
+  const totalQu0x = dailyCleared + reverseCleared + eliteCleared + campCleared + sandboxSolvedCount;
+
+  // Count days where all 3 Daily modes (Qu0x!, !x0uQ, Elite) were solved
+  let trifectaDays = 0;
+  for (let d = 0; d <= maxDay; d++) {
+    if (bestScores[d] === 0 && lockedReverseDays[d]?.score === 0 && bestEliteScores[d] === 0) {
+      trifectaDays++;
+    }
+  }
+
+  const list = [];
+
+  // 1. General & Mastery Milestones (20 achievements)
+  [1, 5, 10, 25, 50, 75, 100, 150, 200, 300, 400, 500, 650, 800, 1000, 1250, 1500, 2000, 2500, 3000].forEach(n => {
+    list.push({
+      cat: "general",
+      title: `🌟 Solver Rank: ${n} Qu0x!s`,
+      desc: `Accumulate ${n} total solved puzzles across all modes.`,
+      unlocked: totalQu0x >= n
+    });
+  });
+
+  // 2. Daily Qu0x! Milestones (15 achievements)
+  [1, 3, 5, 10, 15, 25, 35, 50, 75, 100, 150, 200, 250, 300, 365].forEach(n => {
+    list.push({
+      cat: "daily",
+      title: `🎲 Daily Qu0x! (${n})`,
+      desc: `Solve ${n} Daily Qu0x! puzzles.`,
+      unlocked: dailyCleared >= n
+    });
+  });
+
+  // 3. Daily !x0uQ Milestones (15 achievements)
+  [1, 3, 5, 10, 15, 25, 35, 50, 75, 100, 150, 200, 250, 300, 365].forEach(n => {
+    list.push({
+      cat: "daily",
+      title: `🔄 !x0uQ Reverse Master (${n})`,
+      desc: `Solve ${n} Daily !x0uQ puzzles.`,
+      unlocked: reverseCleared >= n
+    });
+  });
+
+  // 4. Daily Elite Milestones (15 achievements)
+  [1, 3, 5, 10, 15, 25, 35, 50, 75, 100, 150, 200, 250, 300, 365].forEach(n => {
+    list.push({
+      cat: "daily",
+      title: `🔥 Elite Challenger (${n})`,
+      desc: `Solve ${n} Daily Elite mutator puzzles.`,
+      unlocked: eliteCleared >= n
+    });
+  });
+
+  // 5. Daily Trifecta Milestones (10 achievements)
+  [1, 3, 5, 10, 15, 25, 40, 60, 80, 100].forEach(n => {
+    list.push({
+      cat: "daily",
+      title: `👑 Daily Trifecta x${n}`,
+      desc: `Clear Qu0x!, !x0uQ, and Elite on the same day (${n} days).`,
+      unlocked: trifectaDays >= n
+    });
+  });
+
+  // 6. Campaign World Completions (20 achievements)
+  for (let w = 0; w < 20; w++) {
+    const startIdx = w * LEVELS_PER_WORLD;
+    let clearedInWorld = 0;
+    for (let i = startIdx; i < startIdx + LEVELS_PER_WORLD; i++) {
+      if (campaignStars[i]) clearedInWorld++;
+    }
+    list.push({
+      cat: "campaign",
+      title: `🗺️ World ${w + 1} Conqueror: ${worldNames[w]}`,
+      desc: `Clear all 50 levels in World ${w + 1} (${clearedInWorld}/50).`,
+      unlocked: clearedInWorld >= 50
+    });
+  }
+
+  // 7. Campaign Star Milestones (15 achievements)
+  [10, 25, 50, 100, 200, 350, 500, 750, 1000, 1300, 1600, 2000, 2400, 2750, 3000].forEach(s => {
+    list.push({
+      cat: "campaign",
+      title: `⭐ Star Collector (${s} Stars)`,
+      desc: `Earn ${s} total stars in Campaign Mode.`,
+      unlocked: totalStars >= s
+    });
+  });
+
+  // 8. Campaign 3-Star Perfectionist Milestones (10 achievements)
+  [1, 10, 25, 50, 100, 200, 350, 500, 750, 1000].forEach(p => {
+    list.push({
+      cat: "campaign",
+      title: `✨ 3-Star Perfectionist (${p})`,
+      desc: `Earn a 3-Star rating on ${p} Campaign levels.`,
+      unlocked: threeStarLevels >= p
+    });
+  });
+
+  // 9. Golf Course Completions (20 achievements — one per course!)
+  golfCourses.forEach(c => {
+    const best = golfStats.courseBests[c.id];
+    list.push({
+      cat: "golf",
+      title: `⛳ Course Finisher: ${c.name}`,
+      desc: best !== undefined ? `Completed! Saved Best: ${best} strokes.` : `Complete an 18-hole round on ${c.name}.`,
+      unlocked: best !== undefined
+    });
+  });
+
+  // 10. Golf Rounds & Birdies/Eagles (14 achievements)
+  [1, 5, 10, 15, 20].forEach(cCount => {
+    list.push({
+      cat: "golf",
+      title: `🏌️ Tour Explorer (${cCount}/20 Courses)`,
+      desc: `Record a saved 18-hole score on ${cCount} different courses.`,
+      unlocked: golfCoursesCleared >= cCount
+    });
+  });
+  [1, 5, 10, 25, 50].forEach(rCount => {
+    list.push({
+      cat: "golf",
+      title: `🏆 Club Regular (${rCount} Rounds)`,
+      desc: `Finish ${rCount} full 18-hole rounds of Golf.`,
+      unlocked: golfStats.rounds >= rCount
+    });
+  });
+  [1, 10, 25, 50, 100].forEach(bCount => {
+    list.push({
+      cat: "golf",
+      title: `🦅 Birdie Hunter (${bCount})`,
+      desc: `Score ${bCount} career Birdies or Eagles (under Par).`,
+      unlocked: golfStats.underPar >= bCount
+    });
+  });
+
+  // 11. Timed Sprints (15 achievements: complete + speed tiers for 5, 10, 15, 25, 50)
+  const sprintThresholds = [
+    { key: "5", fastMs: 45000, proMs: 25000 },
+    { key: "10", fastMs: 95000, proMs: 55000 },
+    { key: "15", fastMs: 150000, proMs: 90000 },
+    { key: "25", fastMs: 260000, proMs: 160000 },
+    { key: "50", fastMs: 540000, proMs: 340000 }
+  ];
+  sprintThresholds.forEach(sp => {
+    const rec = timedRecords[sp.key];
+    list.push({
+      cat: "timed",
+      title: `⏱️ ${sp.key}-Sprint Finisher`,
+      desc: `Complete a ${sp.key}-Qu0x! Timed Sprint.`,
+      unlocked: rec !== null
+    });
+    list.push({
+      cat: "timed",
+      title: `⚡ ${sp.key}-Sprint Speedster`,
+      desc: `Finish ${sp.key} Qu0x!s under ${formatTimeMs(sp.fastMs)}.`,
+      unlocked: rec !== null && rec <= sp.fastMs
+    });
+    list.push({
+      cat: "timed",
+      title: `🚀 ${sp.key}-Sprint World Class`,
+      desc: `Finish ${sp.key} Qu0x!s under ${formatTimeMs(sp.proMs)}.`,
+      unlocked: rec !== null && rec <= sp.proMs
+    });
+  });
+
+  // 12. Sandbox Achievements (6 achievements)
+  [1, 5, 15, 30, 60, 100].forEach(sb => {
+    list.push({
+      cat: "sandbox",
+      title: `🧪 Mad Scientist (${sb})`,
+      desc: `Solve ${sb} custom boards in Sandbox Mode.`,
+      unlocked: sandboxSolvedCount >= sb
+    });
+  });
+
+  return list;
+}
+
 function updateStatsModal() {
   const dailyCleared = Object.values(bestScores).filter(s => s === 0).length;
   const reverseCleared = Object.keys(lockedReverseDays).length;
-  const hardCleared = Object.values(bestHardScores).filter(s => s === 0).length;
+  const eliteCleared = Object.values(bestEliteScores).filter(s => s === 0).length;
   const campCleared = Object.keys(campaignStars).length;
   const totalStars = getTotalCampaignStars();
-  const survivalBest = timedRecords.survival || 0;
-  const totalQu0x = dailyCleared + reverseCleared + hardCleared + campCleared;
+  const golfCoursesCleared = Object.keys(golfStats.courseBests).length;
+  const totalQu0x = dailyCleared + reverseCleared + eliteCleared + campCleared + sandboxSolvedCount;
 
   document.getElementById("statTotalQu0x").innerText = totalQu0x;
   document.getElementById("statDailySolved").innerText = dailyCleared;
   document.getElementById("statReverseSolved").innerText = reverseCleared;
-  document.getElementById("statHardSolved").innerText = hardCleared;
+  document.getElementById("statEliteSolved").innerText = eliteCleared;
   document.getElementById("statCampaignLvl").innerText = `${getHighestUnlockedCampaignIdx() + 1} / 1000`;
+  document.getElementById("statCampaignStars").innerText = `${totalStars} ⭐`;
+  document.getElementById("statGolfCourses").innerText = `${golfCoursesCleared} / 20`;
   document.getElementById("statGolfRounds").innerText = golfStats.rounds;
   document.getElementById("statGolfBirdies").innerText = golfStats.underPar;
-  document.getElementById("statCampaignStars").innerText = `${totalStars} ⭐`;
-  document.getElementById("statSurvivalBest").innerText = survivalBest;
 
-  const achievements = [
-    { title: "🎯 First Qu0x!", desc: "Solve any puzzle with a perfect 0 score.", unlocked: totalQu0x >= 1 },
-    { title: "🔄 Reverse Engineer", desc: "Complete your first Daily Reverse Qu0x! puzzle.", unlocked: reverseCleared >= 1 },
-    { title: "🔥 Hardcore Challenger", desc: "Beat your first Daily Hard Mutator puzzle.", unlocked: hardCleared >= 1 },
-    { title: "⛳ Under Par!", desc: "Score a Birdie or Eagle in Golf Mode.", unlocked: golfStats.underPar >= 1 },
-    { title: "🏌️ Tour Pro", desc: "Complete a full 18-hole round of Qu0x! Golf.", unlocked: golfStats.rounds >= 1 },
-    { title: "⏱️ Speed Demon", desc: "Complete any Timed Sprint milestone.", unlocked: Boolean(timedRecords["5"] || timedRecords["10"] || timedRecords["25"] || timedRecords["50"]) },
-    { title: "⚡ Survivalist", desc: "Score 5+ Qu0x!s in a 60s Survival blitz.", unlocked: survivalBest >= 5 },
-    { title: "👑 Centurion", desc: "Clear 100 Campaign levels.", unlocked: campCleared >= 100 },
-    { title: "🏆 Grandmaster of 1,000", desc: "Conquer all 1,000 Campaign levels.", unlocked: campCleared >= 1000 }
-  ];
+  const allAchs = buildAllAchievements();
+  const unlockedCount = allAchs.filter(a => a.unlocked).length;
+  document.getElementById("achUnlockedCounter").innerText = `${unlockedCount} / ${allAchs.length}`;
+
+  const filter = document.getElementById("achFilterSelect").value;
+  const filtered = filter === "all" ? allAchs : allAchs.filter(a => a.cat === filter);
 
   const list = document.getElementById("achievementsList");
   list.innerHTML = "";
-  achievements.forEach(a => {
+  filtered.forEach(a => {
     const div = document.createElement("div");
     div.className = `ach-item ${a.unlocked ? "unlocked" : ""}`;
     div.innerHTML = `
@@ -1675,6 +1944,10 @@ function updateStatsModal() {
     list.appendChild(div);
   });
 }
+
+document.getElementById("achFilterSelect").addEventListener("change", () => {
+  updateStatsModal();
+});
 
 function toggleStatsModal(show) {
   const modal = document.getElementById("statsModal");
@@ -1699,7 +1972,7 @@ document.getElementById("openHelpBtn").onclick = () => {
 };
 
 document.getElementById("resetProgressBtn").onclick = () => {
-  if (confirm("Are you sure you want to wipe ALL saved scores, stars, and records?")) {
+  if (confirm("Are you sure you want to wipe ALL saved scores, stars, golf course bests, and records?")) {
     localStorage.clear();
     location.reload();
   }
@@ -1756,7 +2029,7 @@ function renderGame(day) {
   } else if (locked) {
     const savedExpr = currentMode === "daily"
       ? lockedDays[day]?.expression
-      : lockedHardDays[day]?.expression;
+      : lockedEliteDays[day]?.expression;
     expressionBox.innerText = savedExpr || "";
     evaluateExpression();
   } else {
@@ -1766,27 +2039,30 @@ function renderGame(day) {
 
   targetBox.innerText = `🎯 Target: ${target}`;
 
-  // Update Daily Classic Scoreboard
+  // Update Daily Qu0x! Scoreboard
   document.getElementById("dailyBestScore").innerText =
     bestScores[day] !== undefined ? `${bestScores[day]}` : "N/A";
   const dailyDone = Object.values(bestScores).filter(s => s === 0).length;
   document.getElementById("completionRatio").innerText = `${dailyDone}/${maxDay + 1}`;
 
-  // Update Daily Reverse Scoreboard
+  // Update Daily !x0uQ Scoreboard
   const reverseDoneCount = Object.keys(lockedReverseDays).length;
   document.getElementById("reverseStatusText").innerText = lockedReverseDays[day] ? "⭐ Solved" : "Unsolved";
   document.getElementById("reverseCompletionRatio").innerText = `${reverseDoneCount}/${maxDay + 1}`;
 
-  // Update Daily Hard Scoreboard
-  document.getElementById("hardBestScore").innerText =
-    bestHardScores[day] !== undefined ? `${bestHardScores[day]}` : "N/A";
-  const hardDone = Object.values(bestHardScores).filter(s => s === 0).length;
-  document.getElementById("hardCompletionRatio").innerText = `${hardDone}/${maxDay + 1}`;
+  // Update Daily Elite Scoreboard
+  document.getElementById("eliteBestScore").innerText =
+    bestEliteScores[day] !== undefined ? `${bestEliteScores[day]}` : "N/A";
+  const eliteDone = Object.values(bestEliteScores).filter(s => s === 0).length;
+  document.getElementById("eliteCompletionRatio").innerText = `${eliteDone}/${maxDay + 1}`;
+
+  // Update Sandbox Scoreboard
+  document.getElementById("sbSolvedCount").innerText = sandboxSolvedCount;
 
   expressionBox.style.pointerEvents = locked ? "none" : "auto";
 
   if (locked) {
-    const seedOffset = currentMode === "hard" ? 9999 : (currentMode === "reverse" ? 4444 : 0);
+    const seedOffset = currentMode === "elite" ? 9999 : (currentMode === "reverse" ? 4444 : 0);
     showQu0xBanner(day + seedOffset);
     document.getElementById("shareBtn").classList.remove("hidden");
   } else {
@@ -1815,15 +2091,15 @@ function switchMode(newMode) {
     tab.classList.toggle("active", tab.dataset.mode === newMode);
   });
 
-  const isDayMode = newMode === "daily" || newMode === "reverse" || newMode === "hard";
+  const isDayMode = newMode === "daily" || newMode === "reverse" || newMode === "elite";
   document.getElementById("dayNavPanel").classList.toggle("hidden", !isDayMode);
-  document.getElementById("hardRuleRow").classList.toggle("hidden", newMode !== "hard");
+  document.getElementById("eliteRuleRow").classList.toggle("hidden", newMode !== "elite");
   document.getElementById("reverseHintRow").classList.toggle("hidden", newMode !== "reverse");
 
   const titles = {
-    daily: "📅 Daily Classic Puzzle",
-    reverse: "🔄 Daily Reverse Qu0x!",
-    hard: "🔥 Daily Hard Mutator"
+    daily: "🎲 Daily Qu0x! Puzzle (Target 1–100)",
+    reverse: "🔄 Daily !x0uQ Puzzle (Target 1–100)",
+    elite: "🔥 Daily Elite Mutator"
   };
   if (titles[newMode]) {
     document.getElementById("modeBannerTitle").innerText = titles[newMode];
@@ -1832,13 +2108,15 @@ function switchMode(newMode) {
   document.getElementById("timedPanel").classList.toggle("hidden", newMode !== "timed");
   document.getElementById("campaignPanel").classList.toggle("hidden", newMode !== "campaign");
   document.getElementById("golfPanel").classList.toggle("hidden", newMode !== "golf");
+  document.getElementById("sandboxPanel").classList.toggle("hidden", newMode !== "sandbox");
 
   document.getElementById("dailyScoreboard").classList.toggle("hidden", newMode !== "daily");
   document.getElementById("reverseScoreboard").classList.toggle("hidden", newMode !== "reverse");
-  document.getElementById("hardScoreboard").classList.toggle("hidden", newMode !== "hard");
+  document.getElementById("eliteScoreboard").classList.toggle("hidden", newMode !== "elite");
   document.getElementById("timedScoreboard").classList.toggle("hidden", newMode !== "timed");
   document.getElementById("campaignScoreboard").classList.toggle("hidden", newMode !== "campaign");
   document.getElementById("golfScoreboard").classList.toggle("hidden", newMode !== "golf");
+  document.getElementById("sandboxScoreboard").classList.toggle("hidden", newMode !== "sandbox");
 
   if (isDayMode) populateDropdown();
 
@@ -1849,8 +2127,8 @@ function switchMode(newMode) {
 
   if (newMode === "timed") {
     const fmt = document.getElementById("timedGoalSelect").value;
-    document.getElementById("timedProgress").innerText = fmt === "survival" ? "0 Qu0x!s" : `0 / ${fmt}`;
-    document.getElementById("timedClock").innerText = fmt === "survival" ? "01:00.0" : "00:00.0";
+    document.getElementById("timedProgress").innerText = `0 / ${fmt}`;
+    document.getElementById("timedClock").innerText = "00:00.0";
     document.getElementById("startTimedBtn").innerText = "▶ Start";
     document.getElementById("skipTimedBtn").classList.add("hidden");
   }
@@ -1886,8 +2164,8 @@ function populateDropdown() {
     option.value = i;
     let isSolved = false;
     let icon = "⭐ ";
-    if (currentMode === "hard") {
-      isSolved = lockedHardDays[i] && lockedHardDays[i].score === 0;
+    if (currentMode === "elite") {
+      isSolved = lockedEliteDays[i] && lockedEliteDays[i].score === 0;
       icon = "🔥 ";
     } else if (currentMode === "reverse") {
       isSolved = lockedReverseDays[i] && lockedReverseDays[i].score === 0;
@@ -1913,7 +2191,7 @@ document.getElementById("shareBtn").addEventListener("click", () => {
   const gameNumber = currentDay + 1;
   const rawExpr = isSlotMode() ? buildStringFromSlotTokens() : expressionBox.innerText;
   const shareableExpr = expressionToShareable(rawExpr);
-  const tag = currentMode === "hard" ? " 🔥 HARD" : (currentMode === "reverse" ? " 🔄 REVERSE" : "");
+  const tag = currentMode === "elite" ? " 🔥 ELITE" : (currentMode === "reverse" ? " 🔄 !x0uQ" : "");
   const shareText = `Qu0x! #${gameNumber}${tag}: ${shareableExpr}`;
   navigator.clipboard.writeText(shareText).then(() => {
     alert("Copied your Qu0x! result to clipboard!");
