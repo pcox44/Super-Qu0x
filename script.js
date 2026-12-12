@@ -183,57 +183,169 @@ function playSoundFX(type) {
     if (audioCtx.state === "suspended") audioCtx.resume();
 
     const now = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
 
     if (type === "die") {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
       osc.type = "triangle";
       osc.frequency.setValueAtTime(420, now);
       osc.frequency.exponentialRampToValueAtTime(640, now + 0.065);
       gain.gain.setValueAtTime(0.11, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
       osc.start(now);
       osc.stop(now + 0.08);
     } else if (type === "op") {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
       osc.type = "sine";
       osc.frequency.setValueAtTime(520, now);
       osc.frequency.exponentialRampToValueAtTime(390, now + 0.05);
       gain.gain.setValueAtTime(0.08, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
       osc.start(now);
       osc.stop(now + 0.065);
     } else if (type === "back") {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
       osc.type = "sine";
       osc.frequency.setValueAtTime(310, now);
       osc.frequency.exponentialRampToValueAtTime(210, now + 0.07);
       gain.gain.setValueAtTime(0.08, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
       osc.start(now);
       osc.stop(now + 0.085);
     } else if (type === "error") {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
       osc.type = "sawtooth";
       osc.frequency.setValueAtTime(165, now);
       osc.frequency.linearRampToValueAtTime(135, now + 0.14);
       gain.gain.setValueAtTime(0.09, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
       osc.start(now);
       osc.stop(now + 0.16);
-    } else if (type === "win" || type === "golfwin") {
-      const notes = type === "golfwin" ? [523.25, 659.25, 783.99, 1046.5] : [440, 554.37, 659.25, 880];
-      osc.disconnect();
+    } else if (type === "win_daily" || type === "win") {
+      // 🔥 FIRE & TRIUMPHANT FANFARE (Daily Qu0x! & Arcade)
+      const fireLen = Math.floor(audioCtx.sampleRate * 0.45);
+      const fireBuf = audioCtx.createBuffer(1, fireLen, audioCtx.sampleRate);
+      const fireData = fireBuf.getChannelData(0);
+      for (let i = 0; i < fireLen; i++) {
+        fireData[i] = (Math.random() * 2 - 1) * (Math.random() > 0.92 ? 1.0 : 0.25);
+      }
+      const fireNoise = audioCtx.createBufferSource();
+      fireNoise.buffer = fireBuf;
+      const fireFilter = audioCtx.createBiquadFilter();
+      fireFilter.type = "bandpass";
+      fireFilter.frequency.setValueAtTime(480, now);
+      fireFilter.frequency.exponentialRampToValueAtTime(1250, now + 0.42);
+      const fireGain = audioCtx.createGain();
+      fireGain.gain.setValueAtTime(0.09, now);
+      fireGain.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
+      fireNoise.connect(fireFilter);
+      fireFilter.connect(fireGain);
+      fireGain.connect(audioCtx.destination);
+      fireNoise.start(now);
+      fireNoise.stop(now + 0.45);
+
+      const notes = [523.25, 659.25, 783.99, 1046.5];
       notes.forEach((freq, idx) => {
         const o = audioCtx.createOscillator();
         const g = audioCtx.createGain();
-        o.type = type === "golfwin" ? "sine" : "triangle";
-        o.frequency.setValueAtTime(freq, now + idx * 0.075);
-        g.gain.setValueAtTime(0.11, now + idx * 0.075);
-        g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.075 + 0.28);
+        o.type = "triangle";
+        o.frequency.setValueAtTime(freq, now + idx * 0.08);
+        g.gain.setValueAtTime(0.14, now + idx * 0.08);
+        g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.38);
         o.connect(g);
         g.connect(audioCtx.destination);
-        o.start(now + idx * 0.075);
-        o.stop(now + idx * 0.075 + 0.3);
+        o.start(now + idx * 0.08);
+        o.stop(now + idx * 0.08 + 0.4);
+      });
+    } else if (type === "win_reverse") {
+      // ❄️ CRYSTALLINE ICE CHIMES (!x0uQ)
+      const iceNotes = [1318.5, 1174.66, 987.77, 1567.98, 2093.0];
+      iceNotes.forEach((freq, idx) => {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = "sine";
+        const t0 = now + idx * 0.075;
+        o.frequency.setValueAtTime(freq, t0);
+        g.gain.setValueAtTime(0.11, t0);
+        g.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.55);
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.start(t0);
+        o.stop(t0 + 0.58);
+      });
+    } else if (type === "win_elite") {
+      // ☣️ TOXIC SLUDGE BUBBLES & RADIOACTIVE SYNTH (Mutator)
+      const bubbleFreqs = [190, 280, 220, 390, 310, 560];
+      bubbleFreqs.forEach((freq, idx) => {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = "sawtooth";
+        const t0 = now + idx * 0.065;
+        o.frequency.setValueAtTime(freq, t0);
+        o.frequency.exponentialRampToValueAtTime(freq * 1.48, t0 + 0.085);
+        g.gain.setValueAtTime(0.09, t0);
+        g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.14);
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.start(t0);
+        o.stop(t0 + 0.15);
+      });
+    } else if (type === "win_golf" || type === "golfwin") {
+      // ⛳ BALL IN CUP + POLITE GOLF CLAP (Golf & Daily Golf)
+      [340, 260].forEach((f, idx) => {
+        const cupOsc = audioCtx.createOscillator();
+        const cupGain = audioCtx.createGain();
+        cupOsc.type = "sine";
+        cupOsc.frequency.setValueAtTime(f, now + idx * 0.065);
+        cupOsc.frequency.exponentialRampToValueAtTime(f * 0.65, now + idx * 0.065 + 0.07);
+        cupGain.gain.setValueAtTime(0.16, now + idx * 0.065);
+        cupGain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.065 + 0.08);
+        cupOsc.connect(cupGain);
+        cupGain.connect(audioCtx.destination);
+        cupOsc.start(now + idx * 0.065);
+        cupOsc.stop(now + idx * 0.065 + 0.09);
+      });
+
+      const bufferSize = Math.floor(audioCtx.sampleRate * 1.6);
+      const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const output = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        output[i] = Math.random() * 2 - 1;
+      }
+
+      const clapStart = now + 0.22;
+      const clapOffsets = [0, 0.11, 0.21, 0.32, 0.42, 0.53, 0.64, 0.76, 0.89, 1.03, 1.18];
+      clapOffsets.forEach((offset, idx) => {
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = noiseBuffer;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.frequency.setValueAtTime(1100 + (idx % 3) * 240, clapStart + offset);
+        filter.Q.setValueAtTime(1.4, clapStart + offset);
+
+        const env = audioCtx.createGain();
+        const peak = idx < 7 ? 0.14 : 0.14 * (1 - (idx - 6) / 6);
+        env.gain.setValueAtTime(0.0001, clapStart + offset);
+        env.gain.linearRampToValueAtTime(Math.max(0.02, peak), clapStart + offset + 0.015);
+        env.gain.exponentialRampToValueAtTime(0.0008, clapStart + offset + 0.11);
+
+        noise.connect(filter);
+        filter.connect(env);
+        env.connect(audioCtx.destination);
+        noise.start(clapStart + offset);
+        noise.stop(clapStart + offset + 0.12);
       });
     }
   } catch (e) {}
@@ -303,15 +415,18 @@ function expressionToShareable(expr) {
 }
 
 function getDayIndex(date) {
-  const start = new Date("2026-12-01T00:00:00");
-  const diff = Math.floor((date - start) / (1000 * 60 * 60 * 24));
+  const start = new Date(2026, 11, 1); // Dec 1, 2026 local midnight
+  const localMidnight = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const diff = Math.round((localMidnight - start) / 86400000);
   return Math.max(0, diff);
 }
 
 function getDateFromDayIndex(index) {
-  const start = new Date("2026-12-01T00:00:00");
-  const date = new Date(start.getTime() + index * 86400000);
-  return date.toISOString().slice(0, 10);
+  const d = new Date(2026, 11, 1 + index);
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
 }
 
 const celebrationEmojis = [
@@ -2075,13 +2190,13 @@ function getDailyModesCompletedForDay(d) {
   return count;
 }
 
-function computeDailyStreaks() {
+function computeStreakForPredicate(predicateFn) {
   let currentStreak = 0;
   let cursor = maxDay;
-  if (getDailyModesCompletedForDay(cursor) === 0 && cursor > 0) {
+  if (!predicateFn(cursor) && cursor > 0) {
     cursor--;
   }
-  while (cursor >= 0 && getDailyModesCompletedForDay(cursor) > 0) {
+  while (cursor >= 0 && predicateFn(cursor)) {
     currentStreak++;
     cursor--;
   }
@@ -2089,7 +2204,7 @@ function computeDailyStreaks() {
   let bestStreak = 0;
   let run = 0;
   for (let d = 0; d <= maxDay; d++) {
-    if (getDailyModesCompletedForDay(d) > 0) {
+    if (predicateFn(d)) {
       run++;
       if (run > bestStreak) bestStreak = run;
     } else {
@@ -2097,6 +2212,10 @@ function computeDailyStreaks() {
     }
   }
   return { currentStreak, bestStreak };
+}
+
+function computeDailyStreaks() {
+  return computeStreakForPredicate(d => getDailyModesCompletedForDay(d) > 0);
 }
 
 function getGlobalTotalQu0xSolved() {
@@ -2129,10 +2248,10 @@ function renderDailyHeatmap() {
     grid.appendChild(empty);
   }
 
-  const startEpoch = new Date("2026-12-01T00:00:00");
+  const startEpoch = new Date(2026, 11, 1);
   for (let dayNum = 1; dayNum <= daysInMonth; dayNum++) {
     const cellDate = new Date(heatmapViewYear, heatmapViewMonth, dayNum);
-    const diffDays = Math.floor((cellDate - startEpoch) / 86400000);
+    const diffDays = Math.round((cellDate - startEpoch) / 86400000);
     const cell = document.createElement("div");
 
     if (diffDays < 0 || diffDays > maxDay) {
@@ -2933,7 +3052,14 @@ function applyQu0xBannerStyle(seedVal) {
 function animateQu0x(seedVal) {
   applyQu0xBannerStyle(seedVal);
   qu0xAnimation.classList.remove("hidden");
-  playSoundFX(currentMode === "golf" || currentMode === "dailygolf" ? "golfwin" : "win");
+  const modeSoundMap = {
+    daily: "win_daily",
+    reverse: "win_reverse",
+    elite: "win_elite",
+    dailygolf: "win_golf",
+    golf: "win_golf"
+  };
+  playSoundFX(modeSoundMap[currentMode] || "win_daily");
 
   launchCelebrationFX(currentMode);
 
@@ -3013,10 +3139,19 @@ function renderGame(day) {
   document.getElementById("dailyGolfParClears").innerText = `${dgParOrBetter}`;
 
   const { currentStreak } = computeDailyStreaks();
+  const qu0xStreak = computeStreakForPredicate(d => bestScores[d] === 0).currentStreak;
+  const reverseStreak = computeStreakForPredicate(d => lockedReverseDays[d]?.score === 0).currentStreak;
+  const eliteStreak = computeStreakForPredicate(d => bestEliteScores[d] === 0).currentStreak;
+  const golfDailyStreak = computeStreakForPredicate(d => lockedDailyGolfDays[d]?.score === 0).currentStreak;
+
   document.getElementById("headerStreakBadge").innerText = `🔥 ${currentStreak}`;
-  document.getElementById("dailyStreakText").innerText = `🔥 ${currentStreak} Day${currentStreak === 1 ? "" : "s"}`;
-  document.getElementById("reverseStreakText").innerText = `🔥 ${currentStreak} Day${currentStreak === 1 ? "" : "s"}`;
-  document.getElementById("eliteStreakText").innerText = `🔥 ${currentStreak} Day${currentStreak === 1 ? "" : "s"}`;
+  document.getElementById("dailyStreakText").innerText = `🔥 ${qu0xStreak} Day${qu0xStreak === 1 ? "" : "s"}`;
+  document.getElementById("reverseStreakText").innerText = `🔥 ${reverseStreak} Day${reverseStreak === 1 ? "" : "s"}`;
+  document.getElementById("eliteStreakText").innerText = `🔥 ${eliteStreak} Day${eliteStreak === 1 ? "" : "s"}`;
+  const dgStreakEl = document.getElementById("dailyGolfStreakText");
+  if (dgStreakEl) {
+    dgStreakEl.innerText = `🔥 ${golfDailyStreak} Day${golfDailyStreak === 1 ? "" : "s"}`;
+  }
 
   const globalTotal = getGlobalTotalQu0xSolved();
   document.querySelectorAll(".global-total-qu0x").forEach(el => {
@@ -3353,6 +3488,11 @@ document.getElementById("localAuthForm").addEventListener("submit", (e) => {
     return;
   }
 
+  // Persist current signed-in user's progress before switching
+  if (currentUserProfile) {
+    syncActiveProfileToStorage();
+  }
+
   const key = rawName.toLowerCase();
   const existing = allUserAccounts[key];
 
@@ -3362,14 +3502,13 @@ document.getElementById("localAuthForm").addEventListener("submit", (e) => {
       errBox.classList.remove("hidden");
       return;
     }
-    // Save current guest progress if switching from guest to an empty account, otherwise load existing account
     currentUserProfile = { username: existing.username, pin: existing.pin || "" };
     _origSetItem("qu0xCurrentUser", JSON.stringify(currentUserProfile));
     applyProgressSnapshot(existing.data || {});
     location.reload();
   } else {
-    // Create new profile and carry over current device progress into it!
-    const snapshot = captureCurrentProgressSnapshot();
+    // Carry over current progress only if creating from Guest Mode; otherwise start fresh
+    const snapshot = currentUserProfile ? {} : captureCurrentProgressSnapshot();
     allUserAccounts[key] = {
       username: rawName,
       pin,
@@ -3379,14 +3518,17 @@ document.getElementById("localAuthForm").addEventListener("submit", (e) => {
     currentUserProfile = { username: rawName, pin };
     _origSetItem("qu0xUserAccounts", JSON.stringify(allUserAccounts));
     _origSetItem("qu0xCurrentUser", JSON.stringify(currentUserProfile));
-    updateHeaderAuthButton();
-    openAuthModal(false);
+    applyProgressSnapshot(snapshot);
+    location.reload();
   }
 });
 
 document.getElementById("applySyncCodeBtn").addEventListener("click", () => {
   const code = document.getElementById("importSyncTextarea").value;
   try {
+    if (currentUserProfile) {
+      syncActiveProfileToStorage();
+    }
     const decoded = decodeProfileSyncCode(code);
     const uname = (decoded.u && decoded.u !== "Guest") ? decoded.u : "SyncedPlayer";
     const key = uname.toLowerCase();
@@ -3431,8 +3573,8 @@ document.getElementById("logoutBtn").addEventListener("click", () => {
   syncActiveProfileToStorage();
   currentUserProfile = null;
   localStorage.removeItem("qu0xCurrentUser");
-  updateHeaderAuthButton();
-  closeAuthModal();
+  applyProgressSnapshot({});
+  location.reload();
 });
 
 updateHeaderAuthButton();
