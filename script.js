@@ -150,7 +150,7 @@ const golfCourses = [
   { id: "savanna", name: "🦁 11. Serengeti Plains", desc: "6-Die Safari • Six dice per hole with Max 1 Division (/) & wide targets (40–190).", ruleTag: "🎲 6 Dice • ⚠️ Max 1 /", seedBase: 12163, diceCount: 6, minTarget: 40, maxTarget: 190, blockedOps: [], requiredOps: [], maxOps: { "/": 1 }, parOffset: 3 },
   { id: "fjord", name: "🚢 12. Nordic Fjord", desc: "Arctic Cliff • 4 dice with No Multiplication (*) — surgical shots only.", ruleTag: "🎲 4 Dice • 🚫 No *", seedBase: 13291, diceCount: 4, minTarget: 6, maxTarget: 65, blockedOps: ["*"], requiredOps: [], maxOps: {}, parOffset: 3 },
   { id: "dunes", name: "🐪 13. Sahara Dunes", desc: "Product Quota • Max 1 Multiplication (*) on giant desert targets (80–240).", ruleTag: "⚠️ Max 1 *", seedBase: 14387, diceCount: 5, minTarget: 80, maxTarget: 240, blockedOps: [], requiredOps: [], maxOps: { "*": 1 }, parOffset: 3 },
-  { id: "redwood", name: "🌲 14. Sequoia Grove", desc: "Timber Canopy • Both + and − are blocked — multiplicative & power golf only!", ruleTag: "🚫 No + or −", seedBase: 15493, diceCount: 5, minTarget: 8, maxTarget: 160, blockedOps: ["+", "-"], requiredOps: [], maxOps: {}, parOffset: 3 },
+  { id: "redwood", name: "🌲 14. Sequoia Grove", desc: "Timber Canopy • Both + and − are blocked — multiplicative & power golf only!", ruleTag: "🚫 No + or −", seedBase: 15493, diceCount: 5, minTarget: 8, maxTarget: 160, blockedOps: ["+", "-"], requiredOps: [], maxOps: {}, parOffset: 4 },
   { id: "oasis", name: "🌴 15. Mirage Oasis", desc: "Exact Ratios • Must Use Division (/) on every hole (targets 10–95).", ruleTag: "⭐ Must Use /", seedBase: 16579, diceCount: 5, minTarget: 10, maxTarget: 95, blockedOps: [], requiredOps: ["/"], maxOps: {}, parOffset: 3 },
   { id: "tundra", name: "🧊 16. Permafrost Peak", desc: "Sub-Zero Grouping • No Exponents (^) & Max 1 Multiplication (*).", ruleTag: "🚫 No ^ • ⚠️ Max 1 *", seedBase: 17681, diceCount: 5, minTarget: 20, maxTarget: 145, blockedOps: ["^"], requiredOps: [], maxOps: { "*": 1 }, parOffset: 3 },
   { id: "harbor", name: "⚓ 17. Ironclad Harbor", desc: "6-Die Gauntlet • 6 dice with No Parentheses ( ) allowed.", ruleTag: "🎲 6 Dice • 🚫 No ( )", seedBase: 18797, diceCount: 6, minTarget: 30, maxTarget: 210, blockedOps: ["(", ")"], requiredOps: [], maxOps: {}, parOffset: 3 },
@@ -863,6 +863,10 @@ function generateSolvablePuzzle(options = {}) {
         }
       }
       if (violatesMax) continue;
+
+      // Reject chained/nested exponents (more than one '^') so generated targets stay human-solvable
+      const powCount = (expr.match(/\^/g) || []).length;
+      if (powCount > 1) continue;
 
       try {
         const res = evaluateExpressionSafe(expr);
