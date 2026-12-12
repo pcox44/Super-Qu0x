@@ -197,6 +197,63 @@ body {
   font-weight: 700;
 }
 
+.golf-tier-strip {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 0.48em;
+  padding-top: 0.42em;
+  border-top: 1px dashed #c8e6c9;
+}
+
+.tier-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.78em;
+  font-weight: 800;
+  border: 1.5px solid rgba(0, 0, 0, 0.22);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.tier-pill.tier-albatross {
+  background: #ede7f6;
+  color: #4527a0;
+  border-color: #9575cd;
+}
+
+.tier-pill.tier-eagle {
+  background: #fff8e1;
+  color: #8d6e00;
+  border-color: #ffd54f;
+}
+
+.tier-pill.tier-birdie {
+  background: #e8f5e9;
+  color: #1b5e20;
+  border-color: #66bb6a;
+}
+
+.tier-pill.tier-par {
+  background: #f1f3f5;
+  color: #212529;
+  border-color: #adb5bd;
+}
+
+.tier-pill.active-pace {
+  transform: scale(1.08);
+  box-shadow: 0 0 0 2px #1b4332, 0 3px 8px rgba(0, 0, 0, 0.2);
+}
+
+.golf-table td.score-albatross {
+  background: #d1c4e9;
+  color: #311b92;
+}
+
 .mode-tab[data-mode="sandbox"].active {
   background: linear-gradient(135deg, #0096c7, #023e8a);
   box-shadow: 0 2px 9px rgba(0, 150, 199, 0.65);
@@ -1541,6 +1598,9 @@ body.theme-dark .golf-course-desc {
   background: #1f2b24;
   color: #b7e4c7;
   border-color: #2d6a4f;
+}
+body.theme-dark .golf-mini-legend {
+  color: #95d5b2;
 }
 body.theme-dark .sb-op-chk {
   background: #242434;

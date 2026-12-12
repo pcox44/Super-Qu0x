@@ -185,10 +185,43 @@ const mutatorPool = [
 
 // ==================== GOLF STROKE CALCULATOR & EXACT DP PAR SOLVER ====================
 function getOpStrokeCost(op) {
-  if (op === "+" || op === "-") return 1;
+  if (op === "+" || op === "-" || op === "(" || op === ")") return 1;
   if (op === "*" || op === "/") return 2;
-  if (op === "^" || op === "!" || op === "(" || op === ")") return 3;
+  if (op === "^" || op === "!") return 3;
   return 0;
+}
+
+function getGolfScoreTier(strokes, par) {
+  const diff = strokes - par;
+  if (diff <= -3) return { key: "albatross", label: "🦢 Albatross", short: "🦢 Albatross (−3)", cls: "score-albatross" };
+  if (diff === -2) return { key: "eagle", label: "🦅 Eagle", short: "🦅 Eagle (−2)", cls: "score-eagle" };
+  if (diff === -1) return { key: "birdie", label: "🐦 Birdie", short: "🐦 Birdie (−1)", cls: "score-birdie" };
+  if (diff === 0) return { key: "par", label: "⛳ Par", short: "⛳ Par (E)", cls: "score-par" };
+  if (diff === 1) return { key: "bogey", label: "Bogey (+1)", short: "Bogey (+1)", cls: "score-bogey" };
+  return { key: "over", label: `+${diff} Over Par`, short: `+${diff} Over Par`, cls: "score-bogey" };
+}
+
+function renderGolfTierStrip(containerId, par, currentStrokes) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  const alb = Math.max(1, par - 3);
+  const eag = Math.max(1, par - 2);
+  const bir = Math.max(1, par - 1);
+
+  let activeKey = "";
+  if (currentStrokes > 0) {
+    if (currentStrokes <= alb) activeKey = "albatross";
+    else if (currentStrokes === eag) activeKey = "eagle";
+    else if (currentStrokes === bir) activeKey = "birdie";
+    else if (currentStrokes === par) activeKey = "par";
+  }
+
+  el.innerHTML = `
+    <span class="tier-pill tier-albatross ${activeKey === "albatross" ? "active-pace" : ""}">🦢 Albatross: ≤${alb}</span>
+    <span class="tier-pill tier-eagle ${activeKey === "eagle" ? "active-pace" : ""}">🦅 Eagle: ${eag}</span>
+    <span class="tier-pill tier-birdie ${activeKey === "birdie" ? "active-pace" : ""}">🐦 Birdie: ${bir}</span>
+    <span class="tier-pill tier-par ${activeKey === "par" ? "active-pace" : ""}">⛳ Par: ${par}</span>
+  `;
 }
 
 function calculateGolfStrokes(expr) {
@@ -232,8 +265,8 @@ function computeExactGolfReachableMap(dice, blockedOps = [], minTarget = 1, maxT
     }
     if (cost < arr[prec]) arr[prec] = cost;
 
-    if (allowParens && prec > 0 && cost + 6 < arr[0]) {
-      arr[0] = cost + 6;
+    if (allowParens && prec > 0 && cost + 2 < arr[0]) {
+      arr[0] = cost + 2;
     }
     if (allowFact && (prec === 0 || prec === 1) && Number.isInteger(val) && val >= 3 && val <= 6) {
       const fVal = val === 3 ? 6 : (val === 4 ? 24 : (val === 5 ? 120 : 720));
@@ -503,7 +536,7 @@ function getGolfHolePuzzle(courseIdx, holeIdx) {
         course,
         dice: rolledDice,
         target: chosenTarget,
-        par: exactMinStrokes
+        par: exactMinStrokes + 3
       };
       golfHoleCache.set(cacheKey, result);
       return result;
@@ -514,7 +547,7 @@ function getGolfHolePuzzle(courseIdx, holeIdx) {
     course,
     dice: [2, 3, 4, 5, 6, 1].slice(0, course.diceCount),
     target: 14,
-    par: course.diceCount - 1
+    par: (course.diceCount - 1) + 3
   };
   golfHoleCache.set(cacheKey, fallback);
   return fallback;
@@ -748,9 +781,10 @@ function generatePuzzle(day) {
 
     diceValues = chosenDice;
     target = chosenTarget;
-    dailyGolfPar = chosenPar;
+    dailyGolfPar = chosenPar + 3;
     document.getElementById("dailyGolfParBadge").innerText = `⛳ Par: ${dailyGolfPar}`;
     document.getElementById("dailyGolfStrokeBadge").innerText = `Current: 0 strokes`;
+    renderGolfTierStrip("dailyGolfTierStrip", dailyGolfPar, 0);
   } else if (currentMode === "timed") {
     const puzzle = generateSolvablePuzzle({ minTarget: 1, maxTarget: 100 });
     diceValues = puzzle.dice;
@@ -1111,10 +1145,14 @@ function evaluateExpression() {
 
   if (currentMode === "golf") {
     const strokes = calculateGolfStrokes(expr);
-    document.getElementById("golfStrokeBadge").innerText = `Current: ${strokes} strokes`;
+    const pace = strokes > 0 ? ` (${getGolfScoreTier(strokes, golfHolePar).label} pace)` : "";
+    document.getElementById("golfStrokeBadge").innerText = `Current: ${strokes} strokes${pace}`;
+    renderGolfTierStrip("golfTierStrip", golfHolePar, strokes);
   } else if (currentMode === "dailygolf") {
     const strokes = calculateGolfStrokes(expr);
-    document.getElementById("dailyGolfStrokeBadge").innerText = `Current: ${strokes} strokes`;
+    const pace = strokes > 0 ? ` (${getGolfScoreTier(strokes, dailyGolfPar).label} pace)` : "";
+    document.getElementById("dailyGolfStrokeBadge").innerText = `Current: ${strokes} strokes${pace}`;
+    renderGolfTierStrip("dailyGolfTierStrip", dailyGolfPar, strokes);
   }
 
   if (expr.length === 0 || expr.includes("?")) {
@@ -1480,11 +1518,8 @@ function submit() {
       localStorage.setItem("qu0xGolfStats", JSON.stringify(golfStats));
     }
 
-    let term = "Par!";
-    if (diff <= -2) term = "🦅 EAGLE!";
-    else if (diff === -1) term = "🐦 BIRDIE!";
-    else if (diff === 1) term = "Bogey (+1)";
-    else if (diff > 1) term = `+${diff} Over Par`;
+    const tier = getGolfScoreTier(strokes, golfHolePar);
+    const term = `${tier.label.toUpperCase()}!`;
 
     animateQu0x((activeGolfCourseIdx + 1) * 100 + activeGolfHoleIdx);
     renderGolfUI();
@@ -1794,11 +1829,8 @@ function buildNineHoleTableHTML(startHole, endHole, label) {
     const isCurrent = h === activeGolfHoleIdx;
     let cls = isCurrent ? "current-hole-cell" : "";
     if (st !== null && par !== null) {
-      const diff = st - par;
-      if (diff <= -2) cls += " score-eagle";
-      else if (diff === -1) cls += " score-birdie";
-      else if (diff === 0) cls += " score-par";
-      else cls += " score-bogey";
+      const tier = getGolfScoreTier(st, par);
+      cls += ` ${tier.cls}`;
     }
 
     headerRow += `<th>${h + 1}</th>`;
@@ -1817,8 +1849,9 @@ function renderGolfUI() {
   const course = golfCourses[activeGolfCourseIdx];
   document.getElementById("golfCourseDesc").innerText = course.desc;
   document.getElementById("golfHoleTitle").innerText = `⛳ Hole ${activeGolfHoleIdx + 1} / 18`;
-  document.getElementById("golfParBadge").innerText = `Par: ${golfHolePar}`;
+  document.getElementById("golfParBadge").innerText = `⛳ Par: ${golfHolePar}`;
   document.getElementById("golfStrokeBadge").innerText = `Current: 0 strokes`;
+  renderGolfTierStrip("golfTierStrip", golfHolePar, 0);
 
   let playedStrokes = 0;
   let playedPar = 0;
@@ -2552,8 +2585,8 @@ function renderGame(day) {
 
   const dgEntry = lockedDailyGolfDays[day];
   if (dgEntry) {
-    const diffStr = dgEntry.diff === 0 ? "Par" : (dgEntry.diff < 0 ? `${dgEntry.diff}` : `+${dgEntry.diff}`);
-    document.getElementById("dailyGolfTodayBest").innerText = `${dgEntry.strokes} strokes (${diffStr})`;
+    const tier = getGolfScoreTier(dgEntry.strokes, dgEntry.par);
+    document.getElementById("dailyGolfTodayBest").innerText = `${dgEntry.strokes} strokes — ${tier.short}`;
   } else {
     document.getElementById("dailyGolfTodayBest").innerText = "Unsolved";
   }
@@ -2601,6 +2634,7 @@ function switchMode(newMode) {
   document.getElementById("eliteRuleRow").classList.toggle("hidden", newMode !== "elite");
   document.getElementById("reverseHintRow").classList.toggle("hidden", newMode !== "reverse");
   document.getElementById("dailyGolfRow").classList.toggle("hidden", newMode !== "dailygolf");
+  document.getElementById("dailyGolfTierStrip").classList.toggle("hidden", newMode !== "dailygolf");
 
   const titles = {
     daily: "🎲 Daily Qu0x! Puzzle (Target 1–100)",
@@ -2715,7 +2749,8 @@ document.getElementById("shareBtn").addEventListener("click", () => {
   else if (currentMode === "reverse") tag = " 🔄 !x0uQ";
   else if (currentMode === "dailygolf") {
     const dg = lockedDailyGolfDays[currentDay];
-    const scoreInfo = dg ? ` (${dg.strokes}/${dg.par} strokes)` : "";
+    const tier = dg ? getGolfScoreTier(dg.strokes, dg.par) : null;
+    const scoreInfo = dg ? ` — ${tier.short} (${dg.strokes}/${dg.par} strokes)` : "";
     tag = ` ⛳ DAILY GOLF${scoreInfo}`;
   }
   const shareText = `Qu0x! #${gameNumber}${tag}: ${shareableExpr}`;

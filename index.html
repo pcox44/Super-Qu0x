@@ -65,10 +65,10 @@
         <li><strong>🎲 Daily Qu0x!:</strong> Use all 5 dice once with <strong>+, −, ×, ÷, ^, !, ( )</strong> to match today's Target (1–100).</li>
         <li><strong>🔄 Daily !x0uQ:</strong> Given today's Target (1–100) and locked operator formula, choose which dice values (1–6) fill the blank slots!</li>
         <li><strong>☣️ Daily Mutator:</strong> High-challenge daily puzzle with stacked Mutator constraints and expanded targets.</li>
-        <li><strong>⛳ Daily Golf:</strong> One daily hole with an exact minimum-stroke Par! Beat or match Par to claim a Golf Trophy.</li>
+        <li><strong>⛳ Daily Golf:</strong> One daily hole with a stroke-tiered Par! Aim for Albatross (−3), Eagle (−2), Birdie (−1), or Par.</li>
         <li><strong>🗺️ Campaign:</strong> 1,000 procedural mutator levels across 20 Worlds with a <strong>1 / 2 / 3 Star</strong> efficiency rating!</li>
         <li><strong>⏱️ Timed:</strong> Sprint through 5, 10, 15, 25, or 50 Qu0x!s as fast as possible.</li>
-        <li><strong>⛳ Golf (18 holes):</strong> 20 full 18-hole courses with true minimum-stroke Par! Costs: <code>+ −</code> = 1, <code>* /</code> = 2, <code>^ ! ( )</code> = 3.</li>
+        <li><strong>⛳ Golf (18 holes):</strong> 20 full 18-hole courses with stroke-tiered scoring! Costs: <code>+ − ( )</code> = 1, <code>* /</code> = 2, <code>^ !</code> = 3.</li>
         <li><strong>🧪 Sandbox:</strong> Build custom boards with your choice of dice count (3–6), target range, and operator locks.</li>
         <li><strong>⌨️ Shortcuts:</strong> Type digits & operators directly, <code>Backspace</code> to undo, <code>Esc</code> to clear, <code>Enter</code> to submit.</li>
       </ul>
@@ -93,10 +93,11 @@
         <span class="par-badge">Click a <code>🎲</code> slot below, then pick a die value (1–6)!</span>
       </div>
       <div id="dailyGolfRow" class="mutator-row hidden">
-        <span class="par-badge" id="dailyGolfParBadge">⛳ Par: 5</span>
+        <span class="par-badge" id="dailyGolfParBadge">⛳ Par: 8</span>
         <span class="mutator-badge" id="dailyGolfStrokeBadge">Current: 0 strokes</span>
-        <span class="golf-mini-legend">Costs: <strong>+ −</strong>=1 • <strong>* /</strong>=2 • <strong>^ ! ( )</strong>=3</span>
+        <span class="golf-mini-legend">Costs: <strong>+ − ( )</strong>=1 • <strong>* /</strong>=2 • <strong>^ !</strong>=3</span>
       </div>
+      <div id="dailyGolfTierStrip" class="golf-tier-strip hidden"></div>
     </div>
 
     <!-- TIMED MODE PANEL -->
@@ -166,8 +167,9 @@
         <span class="par-badge" id="golfRoundScoreBadge">Round: E (0)</span>
       </div>
 
+      <div id="golfTierStrip" class="golf-tier-strip"></div>
       <div class="golf-legend">
-        Costs: <strong>+ −</strong> = 1 • <strong>* /</strong> = 2 • <strong>^ ! ( )</strong> = 3 • <em>Exact optimal Par</em>
+        Costs: <strong>+ − ( )</strong> = 1 • <strong>* /</strong> = 2 • <strong>^ !</strong> = 3 • <em>Optimal line = 🦢 Albatross (−3)</em>
       </div>
 
       <!-- Collapsible 18-Hole Scorecard -->
