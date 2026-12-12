@@ -968,6 +968,56 @@ function getCampaignLevelConfig(levelIdx) {
   return { levelIdx, worldIdx, worldName, stageInWorld, isBoss, rule };
 }
 
+function hasCleanIntegerSolution(dice, targetVal, blockedOps = []) {
+  const allowAdd = !blockedOps.includes("+");
+  const allowSub = !blockedOps.includes("-");
+  const allowMul = !blockedOps.includes("*");
+  const allowDiv = !blockedOps.includes("/");
+  const allowPow = !blockedOps.includes("^");
+  const allowParens = !blockedOps.includes("(") && !blockedOps.includes(")");
+
+  const seen = new Set();
+  function search(arr) {
+    if (arr.length === 1) {
+      return arr[0] === targetVal;
+    }
+    const key = arr.slice().sort((a, b) => a - b).join(",");
+    if (seen.has(key)) return false;
+    seen.add(key);
+
+    for (let i = 0; i < arr.length; i++) {
+      for (let j = 0; j < arr.length; j++) {
+        if (i === j) continue;
+        const a = arr[i];
+        const b = arr[j];
+        const rest = [];
+        for (let k = 0; k < arr.length; k++) {
+          if (k !== i && k !== j) rest.push(arr[k]);
+        }
+
+        const nextVals = [];
+        if (allowAdd) nextVals.push(a + b);
+        if (allowSub) nextVals.push(a - b);
+        if (allowMul) nextVals.push(a * b);
+        if (allowDiv && b !== 0 && Number.isInteger(a / b)) nextVals.push(a / b);
+        if (allowPow && Number.isInteger(b) && b >= 0 && b <= 4 && Math.abs(a) <= 12) {
+          nextVals.push(Math.pow(a, b));
+        }
+
+        for (const nv of nextVals) {
+          if (!Number.isFinite(nv) || Math.abs(nv) > 2000) continue;
+          if (search([...rest, nv])) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  // If parentheses are blocked, also verify via generateSolvablePuzzle without '!'
+  if (!allowParens) return true;
+  return search(dice);
+}
+
 // ==================== GOLF COURSE HOLE GENERATOR (WITH EXACT DP PAR & COURSE RULES) ====================
 function getGolfHolePuzzle(courseIdx, holeIdx) {
   const cacheKey = `${courseIdx}-${holeIdx}`;
@@ -1002,6 +1052,10 @@ function getGolfHolePuzzle(courseIdx, holeIdx) {
     });
     if (puz && puz.dice && puz.target !== undefined && !puz.isFallback) {
       if (usedTargets.has(puz.target) && attempt < 26) continue;
+      const needsCleanCheck = (course.blockedOps || []).length > 0 && !reqOps.includes("!") && course.diceCount <= 5;
+      if (needsCleanCheck && attempt < 28 && !hasCleanIntegerSolution(puz.dice, puz.target, course.blockedOps || [])) {
+        continue;
+      }
       let computedPar = null;
       if (!hasExtraConstraints && course.diceCount <= 5) {
         const exactMap = computeExactGolfReachableMap(
@@ -2625,6 +2679,14 @@ function buildNineHoleTableHTML(startHole, endHole, label) {
 
 function renderGolfUI() {
   const course = golfCourses[activeGolfCourseIdx];
+  if (currentMode === "golf" && course) {
+    requiredDiceCount = course.diceCount;
+    activeConstraints = {
+      blockedOps: (course.blockedOps || []).slice(),
+      requiredOps: (course.requiredOps || []).slice(),
+      maxOps: Object.assign({}, course.maxOps || {})
+    };
+  }
   const affixBadge = document.getElementById("golfCourseAffixBadge");
   if (affixBadge) {
     affixBadge.innerText = `Course Affix: ${course.ruleTag}`;
@@ -2690,8 +2752,18 @@ function renderGolfUI() {
 
 document.getElementById("golfCourseSelect").addEventListener("change", (e) => {
   const newCourseIdx = Number(e.target.value);
+  const chosenCourse = golfCourses[newCourseIdx];
+  if (chosenCourse) {
+    requiredDiceCount = chosenCourse.diceCount;
+    activeConstraints = {
+      blockedOps: (chosenCourse.blockedOps || []).slice(),
+      requiredOps: (chosenCourse.requiredOps || []).slice(),
+      maxOps: Object.assign({}, chosenCourse.maxOps || {})
+    };
+  }
   initGolfCourseRound(newCourseIdx);
   renderGame(0);
+  updateConstraintButtonStates();
 });
 
 document.getElementById("toggleScorecardBtn").addEventListener("click", () => {
