@@ -1366,16 +1366,25 @@ function getGolfHolePuzzle(courseIdx, holeIdx) {
 }
 
 function initGolfCourseRound(courseIdx, forceReset = false) {
+  if (!localStorage.getItem("qu0xGolfSchemaV36")) {
+    if (savedGolfRounds && savedGolfRounds.courses && savedGolfRounds.courses.gorge) {
+      delete savedGolfRounds.courses.gorge;
+      localStorage.setItem("qu0xGolfInProgress", JSON.stringify(savedGolfRounds));
+    }
+    localStorage.setItem("qu0xGolfSchemaV36", "1");
+  }
   if (typeof courseIdx !== "number" || courseIdx < 0 || courseIdx >= golfCourses.length) {
     courseIdx = 0;
   }
   activeGolfCourseIdx = courseIdx;
-  activeGolfHoleIdx = 0; // Always start at Hole 1!
   const course = golfCourses[courseIdx];
   const saved = !forceReset && course ? savedGolfRounds.courses[course.id] : null;
   const hasRealProgress = saved && Array.isArray(saved.strokes) && saved.strokes.length === 18 && saved.strokes.some(s => s !== null);
 
   if (hasRealProgress) {
+    activeGolfHoleIdx = (typeof saved.activeHoleIdx === "number" && saved.activeHoleIdx >= 0 && saved.activeHoleIdx < 18)
+      ? saved.activeHoleIdx
+      : 0;
     golfRoundStrokes = saved.strokes.slice();
     golfRoundPars = Array.isArray(saved.pars) && saved.pars.length === 18 ? saved.pars.slice() : Array(18).fill(null);
     golfRoundExpressions = Array.isArray(saved.expressions) && saved.expressions.length === 18
@@ -1385,6 +1394,7 @@ function initGolfCourseRound(courseIdx, forceReset = false) {
       ? saved.scoredFlags.slice()
       : saved.strokes.map(s => s !== null);
   } else {
+    activeGolfHoleIdx = 0;
     golfRoundStrokes = Array(18).fill(null);
     golfRoundPars = Array(18).fill(null);
     golfRoundExpressions = Array(18).fill(null);
@@ -2494,6 +2504,10 @@ function submit() {
   }
 
   if (currentMode === "golf") {
+    if (score !== 0) {
+      alert(`Off target by ${score}. Aim for ${target} in as few strokes as possible!`);
+      return;
+    }
     const solvedExpr = expressionBox.innerText;
     const strokes = calculateGolfStrokes(solvedExpr);
     const diff = strokes - golfHolePar;
@@ -2560,7 +2574,7 @@ function submit() {
           (newBestFlag ? `\n🌟 NEW PERMANENT COURSE RECORD!` : "")
         );
         initGolfCourseRound(activeGolfCourseIdx, true);
-        renderGame(0);
+        renderActiveGolfHole();
       }, 600);
     }
     return;
@@ -2793,6 +2807,10 @@ document.getElementById("jumpLatestBtn").onclick = () => {
 };
 
 
+function renderActiveGolfHole() {
+  renderGame(currentDay);
+}
+
 // ==================== GOLF HOLE JUMP / RETRY & TOAST CONTROLS ====================
 window.jumpToGolfHole = function(holeIdx) {
   if (holeIdx < 0 || holeIdx > 17) return;
@@ -2800,18 +2818,18 @@ window.jumpToGolfHole = function(holeIdx) {
   saveGolfRoundProgress();
   const toast = document.getElementById("golfHoleToast");
   if (toast) toast.classList.add("hidden");
-  renderGame(0);
+  renderActiveGolfHole();
 };
 
 document.getElementById("retryHoleBtn").addEventListener("click", () => {
   const toast = document.getElementById("golfHoleToast");
   if (toast) toast.classList.add("hidden");
-  renderGame(0);
+  renderActiveGolfHole();
 });
 
 document.getElementById("toastRetryHoleBtn").addEventListener("click", () => {
   document.getElementById("golfHoleToast").classList.add("hidden");
-  renderGame(0);
+  renderActiveGolfHole();
 });
 
 document.getElementById("toastNextHoleBtn").addEventListener("click", () => {
@@ -2823,7 +2841,7 @@ document.getElementById("toastNextHoleBtn").addEventListener("click", () => {
     activeGolfHoleIdx++;
   }
   saveGolfRoundProgress();
-  renderGame(0);
+  renderActiveGolfHole();
 });
 
 const golfPrevHoleBtn = document.getElementById("golfPrevHoleBtn");
@@ -3163,7 +3181,7 @@ document.getElementById("golfCourseSelect").addEventListener("change", (e) => {
     };
   }
   initGolfCourseRound(newCourseIdx);
-  renderGame(0);
+  renderActiveGolfHole();
   updateConstraintButtonStates();
 });
 
@@ -3178,7 +3196,7 @@ document.getElementById("toggleScorecardBtn").addEventListener("click", () => {
 document.getElementById("restartRoundBtn").addEventListener("click", () => {
   if (confirm("Restart this 18-hole round from Hole 1? (Your saved mid-round progress for this course will be cleared)")) {
     initGolfCourseRound(activeGolfCourseIdx, true);
-    renderGame(0);
+    renderActiveGolfHole();
   }
 });
 
@@ -3986,7 +4004,12 @@ function switchMode(newMode) {
   document.getElementById("golfScoreboard").classList.toggle("hidden", newMode !== "golf");
   document.getElementById("sandboxScoreboard").classList.toggle("hidden", newMode !== "sandbox");
 
-  if (isDayMode) populateDropdown();
+  if (isDayMode) {
+    maxDay = getDayIndex(new Date());
+    if (currentDay > maxDay) currentDay = maxDay;
+    if (currentDay < 0) currentDay = 0;
+    populateDropdown();
+  }
 
   if (newMode === "campaign") {
     currentCampaignIdx = getHighestUnlockedCampaignIdx();
@@ -4030,18 +4053,18 @@ function updateDayNavControls() {
 document.getElementById("prevDay").onclick = () => {
   maxDay = getDayIndex(new Date());
   if (currentDay > 0) {
-    const targetDay = currentDay - 1;
-    renderGame(targetDay);
+    currentDay = currentDay - 1;
     populateDropdown();
+    renderGame(currentDay);
   }
 };
 
 document.getElementById("nextDay").onclick = () => {
   maxDay = getDayIndex(new Date());
   if (currentDay < maxDay) {
-    const targetDay = currentDay + 1;
-    renderGame(targetDay);
+    currentDay = currentDay + 1;
     populateDropdown();
+    renderGame(currentDay);
   }
 };
 
@@ -4068,7 +4091,8 @@ function populateDropdown() {
     option.text = `${prefix}Game #${i + 1} (${getDateFromDayIndex(i)})`;
     dropdown.appendChild(option);
   }
-  dropdown.value = currentDay;
+  dropdown.value = String(currentDay);
+  updateDayNavControls();
 }
 
 dropdown.addEventListener("change", (e) => {
