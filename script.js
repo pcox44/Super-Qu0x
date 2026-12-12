@@ -31,13 +31,17 @@ let lockedReverseDays = JSON.parse(localStorage.getItem("qu0xLockedReverseDays")
 let reverseTokens = [];
 let activeSlotIdx = -1;
 
-// Daily Elite Storage (migrates legacy hard keys seamlessly if present)
+// Daily Elite (Mutator) Storage
 let lockedEliteDays = JSON.parse(
   localStorage.getItem("qu0xLockedEliteDays") || localStorage.getItem("qu0xLockedHardDays") || "{}"
 );
 let bestEliteScores = JSON.parse(
   localStorage.getItem("qu0xBestEliteScores") || localStorage.getItem("qu0xBestHardScores") || "{}"
 );
+
+// Daily Golf Storage & State
+let lockedDailyGolfDays = JSON.parse(localStorage.getItem("qu0xLockedDailyGolfDays") || "{}");
+let dailyGolfPar = 5;
 
 // Timed Mode State & Storage (5, 10, 15, 25, 50)
 let timedRecords = JSON.parse(
@@ -714,6 +718,39 @@ function generatePuzzle(day) {
     const diceTag = requiredDiceCount === 4 ? " • 🎲 4-Dice" : "";
     document.getElementById("eliteRuleBadge").innerText =
       chosenMutators.map(m => m.label).join("  +  ") + diceTag;
+  } else if (currentMode === "dailygolf") {
+    const dgSeed = (day + 1) * 58921 + 17;
+    const rand = mulberry32(dgSeed);
+    const dgDiceCount = day % 4 === 0 ? 4 : 5;
+    requiredDiceCount = dgDiceCount;
+
+    const dgBlockOptions = [[], [], ["("], ["^", "!"], ["*"], ["/"]];
+    const blockedOps = dgBlockOptions[day % dgBlockOptions.length];
+    if (blockedOps.includes("(")) blockedOps.push(")");
+    activeConstraints = { blockedOps, requiredOps: [], maxOps: {} };
+
+    let chosenDice = [2, 3, 4, 5, 6].slice(0, dgDiceCount);
+    let chosenTarget = 24;
+    let chosenPar = 5;
+
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const rolledDice = Array.from({ length: dgDiceCount }, () => Math.floor(rand() * 6) + 1);
+      const exactMap = computeExactGolfReachableMap(rolledDice, blockedOps, 12, 140);
+      if (exactMap.size > 0) {
+        const entries = Array.from(exactMap.entries());
+        const [tVal, pVal] = entries[Math.floor(rand() * entries.length)];
+        chosenDice = rolledDice;
+        chosenTarget = tVal;
+        chosenPar = pVal;
+        break;
+      }
+    }
+
+    diceValues = chosenDice;
+    target = chosenTarget;
+    dailyGolfPar = chosenPar;
+    document.getElementById("dailyGolfParBadge").innerText = `⛳ Par: ${dailyGolfPar}`;
+    document.getElementById("dailyGolfStrokeBadge").innerText = `Current: 0 strokes`;
   } else if (currentMode === "timed") {
     const puzzle = generateSolvablePuzzle({ minTarget: 1, maxTarget: 100 });
     diceValues = puzzle.dice;
@@ -761,6 +798,7 @@ function isCurrentPuzzleLocked() {
   if (currentMode === "daily") return lockedDays[currentDay]?.score === 0;
   if (currentMode === "reverse") return lockedReverseDays[currentDay]?.score === 0;
   if (currentMode === "elite") return lockedEliteDays[currentDay]?.score === 0;
+  if (currentMode === "dailygolf") return lockedDailyGolfDays[currentDay]?.score === 0;
   return false;
 }
 
@@ -1074,6 +1112,9 @@ function evaluateExpression() {
   if (currentMode === "golf") {
     const strokes = calculateGolfStrokes(expr);
     document.getElementById("golfStrokeBadge").innerText = `Current: ${strokes} strokes`;
+  } else if (currentMode === "dailygolf") {
+    const strokes = calculateGolfStrokes(expr);
+    document.getElementById("dailyGolfStrokeBadge").innerText = `Current: ${strokes} strokes`;
   }
 
   if (expr.length === 0 || expr.includes("?")) {
@@ -1252,7 +1293,7 @@ function updateConstraintButtonStates() {
 
     btn.disabled = false;
 
-    if (currentMode === "golf" && op !== "Back" && op !== "Clear") {
+    if ((currentMode === "golf" || currentMode === "dailygolf") && op !== "Back" && op !== "Clear") {
       const cost = getOpStrokeCost(op);
       const tag = document.createElement("span");
       tag.className = "golf-cost-tag";
@@ -1358,6 +1399,31 @@ function submit() {
       document.getElementById("shareBtn").classList.remove("hidden");
       populateDropdown();
     }
+    renderGame(currentDay);
+    return;
+  }
+
+  if (currentMode === "dailygolf") {
+    if (score !== 0) {
+      alert(`Off target by ${score}. Aim for ${target} in as few strokes as possible!`);
+      return;
+    }
+    const strokes = calculateGolfStrokes(expressionBox.innerText);
+    const diff = strokes - dailyGolfPar;
+    const prev = lockedDailyGolfDays[currentDay];
+    if (!prev || strokes < prev.strokes) {
+      lockedDailyGolfDays[currentDay] = {
+        score: 0,
+        expression: expressionBox.innerText,
+        strokes,
+        par: dailyGolfPar,
+        diff
+      };
+      localStorage.setItem("qu0xLockedDailyGolfDays", JSON.stringify(lockedDailyGolfDays));
+    }
+    animateQu0x(currentDay + 7777);
+    document.getElementById("shareBtn").classList.remove("hidden");
+    populateDropdown();
     renderGame(currentDay);
     return;
   }
@@ -1837,11 +1903,12 @@ function buildAllAchievements() {
   const dailyCleared = Object.values(bestScores).filter(s => s === 0).length;
   const reverseCleared = Object.keys(lockedReverseDays).length;
   const eliteCleared = Object.values(bestEliteScores).filter(s => s === 0).length;
+  const dailyGolfCleared = Object.keys(lockedDailyGolfDays).length;
   const campCleared = Object.keys(campaignStars).length;
   const totalStars = getTotalCampaignStars();
   const threeStarLevels = Object.values(campaignStars).filter(s => s === 3).length;
   const golfCoursesCleared = Object.keys(golfStats.courseBests).length;
-  const totalQu0x = dailyCleared + reverseCleared + eliteCleared + campCleared + sandboxSolvedCount;
+  const totalQu0x = dailyCleared + reverseCleared + eliteCleared + dailyGolfCleared + campCleared + sandboxSolvedCount;
 
   let trifectaDays = 0;
   for (let d = 0; d <= maxDay; d++) {
@@ -1885,6 +1952,15 @@ function buildAllAchievements() {
       title: `☣️ Mutator Challenger (${n})`,
       desc: `Solve ${n} Daily Mutator puzzles.`,
       unlocked: eliteCleared >= n
+    });
+  });
+
+  [1, 3, 5, 10, 15, 25, 35, 50, 75, 100, 150, 200, 250, 300, 365].forEach(n => {
+    list.push({
+      cat: "daily",
+      title: `⛳ Daily Golf Pro (${n})`,
+      desc: `Solve ${n} Daily Golf holes.`,
+      unlocked: dailyGolfCleared >= n
     });
   });
 
@@ -2009,15 +2085,17 @@ function updateStatsModal() {
   const dailyCleared = Object.values(bestScores).filter(s => s === 0).length;
   const reverseCleared = Object.keys(lockedReverseDays).length;
   const eliteCleared = Object.values(bestEliteScores).filter(s => s === 0).length;
+  const dailyGolfCleared = Object.keys(lockedDailyGolfDays).length;
   const campCleared = Object.keys(campaignStars).length;
   const totalStars = getTotalCampaignStars();
   const golfCoursesCleared = Object.keys(golfStats.courseBests).length;
-  const totalQu0x = dailyCleared + reverseCleared + eliteCleared + campCleared + sandboxSolvedCount;
+  const totalQu0x = dailyCleared + reverseCleared + eliteCleared + dailyGolfCleared + campCleared + sandboxSolvedCount;
 
   document.getElementById("statTotalQu0x").innerText = totalQu0x;
   document.getElementById("statDailySolved").innerText = dailyCleared;
   document.getElementById("statReverseSolved").innerText = reverseCleared;
   document.getElementById("statEliteSolved").innerText = eliteCleared;
+  document.getElementById("statDailyGolfSolved").innerText = dailyGolfCleared;
   document.getElementById("statCampaignLvl").innerText = `${getHighestUnlockedCampaignIdx() + 1} / 1000`;
   document.getElementById("statCampaignStars").innerText = `${totalStars} ⭐`;
   document.getElementById("statGolfCourses").innerText = `${golfCoursesCleared} / 20`;
@@ -2097,8 +2175,8 @@ function launchCelebrationFX(modeType) {
   container.innerHTML = "";
   overlay.classList.remove("hidden");
 
-  document.body.classList.remove("screen-flash-blaze", "screen-flash-ice", "screen-flash-toxic");
-  if (floor) floor.classList.remove("floor-ice", "floor-toxic");
+  document.body.classList.remove("screen-flash-blaze", "screen-flash-ice", "screen-flash-toxic", "screen-flash-golf");
+  if (floor) floor.classList.remove("floor-ice", "floor-toxic", "floor-golf");
   void document.body.offsetWidth;
 
   if (modeType === "reverse") {
@@ -2229,6 +2307,66 @@ function launchCelebrationFX(modeType) {
         });
       }, 260);
     }
+  } else if (modeType === "dailygolf" || modeType === "golf") {
+    // ===== GOLF & FAIRWAY GRASS CELEBRATION (Daily Golf & Golf 18 holes) =====
+    document.body.classList.add("screen-flash-golf");
+    if (floor) floor.classList.add("floor-golf");
+
+    // Sprouting swaying fairway grass blades along the bottom
+    for (let g = 0; g < 65; g++) {
+      const blade = document.createElement("div");
+      blade.className = "grass-blade";
+      blade.style.left = `${(g / 65) * 100 + (Math.random() * 1.4 - 0.7)}%`;
+      blade.style.height = `${48 + Math.random() * 82}px`;
+      blade.style.width = `${6 + Math.random() * 7}px`;
+      blade.style.setProperty("--dur", `${2.1 + Math.random() * 0.9}s`);
+      blade.style.setProperty("--sway", `${(Math.random() > 0.5 ? 1 : -1) * (6 + Math.random() * 12)}deg`);
+      blade.style.animationDelay = `${Math.random() * 0.3}s`;
+      container.appendChild(blade);
+    }
+
+    // Arcing golf balls, flags, clovers, and trophies
+    const golfIcons = ["⛳", "🏌️", "⚪", "🍀", "🌿", "🏆", "🌱"];
+    for (let i = 0; i < 28; i++) {
+      const el = document.createElement("span");
+      el.className = "golf-particle";
+      el.innerText = golfIcons[i % golfIcons.length];
+      el.style.left = `${10 + Math.random() * 80}%`;
+      el.style.fontSize = `${1.5 + Math.random() * 1.8}rem`;
+      el.style.setProperty("--dur", `${1.8 + Math.random() * 1.1}s`);
+      el.style.setProperty("--drift", `${(Math.random() - 0.5) * 180}px`);
+      el.style.animationDelay = `${Math.random() * 0.55}s`;
+      container.appendChild(el);
+    }
+
+    if (typeof confetti === "function") {
+      const golfColors = ["#2d6a4f", "#40916c", "#52b788", "#95d5b2", "#ffd166", "#ffffff"];
+      confetti({
+        particleCount: 115,
+        spread: 85,
+        startVelocity: 46,
+        colors: golfColors,
+        origin: { x: 0.5, y: 0.65 }
+      });
+      setTimeout(() => {
+        confetti({
+          particleCount: 65,
+          angle: 65,
+          spread: 55,
+          startVelocity: 48,
+          colors: golfColors,
+          origin: { x: 0.15, y: 0.78 }
+        });
+        confetti({
+          particleCount: 65,
+          angle: 115,
+          spread: 55,
+          startVelocity: 48,
+          colors: golfColors,
+          origin: { x: 0.85, y: 0.78 }
+        });
+      }, 240);
+    }
   } else {
     // ===== CLASSIC FIRE, CONFETTI & FIREWORKS CELEBRATION (Daily Qu0x! & Arcade) =====
     document.body.classList.add("screen-flash-blaze");
@@ -2310,7 +2448,7 @@ function applyQu0xBannerStyle(seedVal) {
   const emoji1 = celebrationEmojis[Math.floor(rand() * celebrationEmojis.length)];
   const emoji2 = celebrationEmojis[Math.floor(rand() * celebrationEmojis.length)];
 
-  qu0xAnimation.classList.remove("celeb-theme-ice", "celeb-theme-toxic");
+  qu0xAnimation.classList.remove("celeb-theme-ice", "celeb-theme-toxic", "celeb-theme-golf");
 
   if (currentMode === "daily") {
     qu0xAnimation.innerHTML = `
@@ -2331,6 +2469,13 @@ function applyQu0xBannerStyle(seedVal) {
       <span class="emoji">☣️🧪</span>
       <img src="qu0x-logo2.png" alt="Mutator Qu0x!" class="celeb-logo-hero logo-toxic" />
       <span class="emoji">🧪☣️</span>
+    `;
+  } else if (currentMode === "dailygolf" || currentMode === "golf") {
+    qu0xAnimation.classList.add("celeb-theme-golf");
+    qu0xAnimation.innerHTML = `
+      <span class="emoji">⛳🌿</span>
+      <img src="qu0x-logo2.png" alt="Daily Golf Qu0x!" class="celeb-logo-hero logo-golf" />
+      <span class="emoji">🏌️🏆</span>
     `;
   } else {
     qu0xAnimation.innerHTML = `
@@ -2377,16 +2522,16 @@ function renderGame(day) {
     evaluateExpression();
   } else {
     expressionBox.classList.remove("reverse-formula-flow");
-  }
-  if (!isSlotMode() && locked) {
-    const savedExpr = currentMode === "daily"
-      ? lockedDays[day]?.expression
-      : lockedEliteDays[day]?.expression;
-    expressionBox.innerText = savedExpr || "";
-    evaluateExpression();
-  } else {
-    expressionBox.innerText = "";
-    evaluationBox.innerText = "?";
+    if (locked) {
+      const savedExpr = currentMode === "daily"
+        ? lockedDays[day]?.expression
+        : (currentMode === "elite" ? lockedEliteDays[day]?.expression : lockedDailyGolfDays[day]?.expression);
+      expressionBox.innerText = savedExpr || "";
+      evaluateExpression();
+    } else {
+      expressionBox.innerText = "";
+      evaluationBox.innerText = "?";
+    }
   }
 
   targetBox.innerText = `🎯 Target: ${target}`;
@@ -2405,12 +2550,24 @@ function renderGame(day) {
   const eliteDone = Object.values(bestEliteScores).filter(s => s === 0).length;
   document.getElementById("eliteCompletionRatio").innerText = `${eliteDone}/${maxDay + 1}`;
 
+  const dgEntry = lockedDailyGolfDays[day];
+  if (dgEntry) {
+    const diffStr = dgEntry.diff === 0 ? "Par" : (dgEntry.diff < 0 ? `${dgEntry.diff}` : `+${dgEntry.diff}`);
+    document.getElementById("dailyGolfTodayBest").innerText = `${dgEntry.strokes} strokes (${diffStr})`;
+  } else {
+    document.getElementById("dailyGolfTodayBest").innerText = "Unsolved";
+  }
+  const dgEntries = Object.values(lockedDailyGolfDays);
+  const dgParOrBetter = dgEntries.filter(e => e.strokes <= e.par).length;
+  document.getElementById("dailyGolfCompletionRatio").innerText = `${dgEntries.length}/${maxDay + 1}`;
+  document.getElementById("dailyGolfParClears").innerText = `${dgParOrBetter}`;
+
   document.getElementById("sbSolvedCount").innerText = sandboxSolvedCount;
 
   expressionBox.style.pointerEvents = locked ? "none" : "auto";
 
   if (locked) {
-    const seedOffset = currentMode === "elite" ? 9999 : (currentMode === "reverse" ? 4444 : 0);
+    const seedOffset = currentMode === "elite" ? 9999 : (currentMode === "reverse" ? 4444 : (currentMode === "dailygolf" ? 7777 : 0));
     showQu0xBanner(day + seedOffset);
     document.getElementById("shareBtn").classList.remove("hidden");
   } else {
@@ -2439,15 +2596,17 @@ function switchMode(newMode) {
     tab.classList.toggle("active", tab.dataset.mode === newMode);
   });
 
-  const isDayMode = newMode === "daily" || newMode === "reverse" || newMode === "elite";
+  const isDayMode = newMode === "daily" || newMode === "reverse" || newMode === "elite" || newMode === "dailygolf";
   document.getElementById("dayNavPanel").classList.toggle("hidden", !isDayMode);
   document.getElementById("eliteRuleRow").classList.toggle("hidden", newMode !== "elite");
   document.getElementById("reverseHintRow").classList.toggle("hidden", newMode !== "reverse");
+  document.getElementById("dailyGolfRow").classList.toggle("hidden", newMode !== "dailygolf");
 
   const titles = {
     daily: "🎲 Daily Qu0x! Puzzle (Target 1–100)",
     reverse: "🔄 Daily !x0uQ Puzzle (Target 1–100)",
-    elite: "☣️ Daily Mutator Challenge"
+    elite: "☣️ Daily Mutator Challenge",
+    dailygolf: "⛳ Daily Golf Hole (Beat Par!)"
   };
   if (titles[newMode]) {
     document.getElementById("modeBannerTitle").innerText = titles[newMode];
@@ -2461,6 +2620,7 @@ function switchMode(newMode) {
   document.getElementById("dailyScoreboard").classList.toggle("hidden", newMode !== "daily");
   document.getElementById("reverseScoreboard").classList.toggle("hidden", newMode !== "reverse");
   document.getElementById("eliteScoreboard").classList.toggle("hidden", newMode !== "elite");
+  document.getElementById("dailyGolfScoreboard").classList.toggle("hidden", newMode !== "dailygolf");
   document.getElementById("timedScoreboard").classList.toggle("hidden", newMode !== "timed");
   document.getElementById("campaignScoreboard").classList.toggle("hidden", newMode !== "campaign");
   document.getElementById("golfScoreboard").classList.toggle("hidden", newMode !== "golf");
@@ -2518,6 +2678,9 @@ function populateDropdown() {
     } else if (currentMode === "reverse") {
       isSolved = lockedReverseDays[i] && lockedReverseDays[i].score === 0;
       icon = "🔄 ";
+    } else if (currentMode === "dailygolf") {
+      isSolved = lockedDailyGolfDays[i] && lockedDailyGolfDays[i].score === 0;
+      icon = "⛳ ";
     } else {
       isSolved = lockedDays[i] && lockedDays[i].score === 0;
     }
@@ -2547,7 +2710,14 @@ document.getElementById("shareBtn").addEventListener("click", () => {
     return;
   }
   const gameNumber = currentDay + 1;
-  const tag = currentMode === "elite" ? " ☣️ MUTATOR" : (currentMode === "reverse" ? " 🔄 !x0uQ" : "");
+  let tag = "";
+  if (currentMode === "elite") tag = " ☣️ MUTATOR";
+  else if (currentMode === "reverse") tag = " 🔄 !x0uQ";
+  else if (currentMode === "dailygolf") {
+    const dg = lockedDailyGolfDays[currentDay];
+    const scoreInfo = dg ? ` (${dg.strokes}/${dg.par} strokes)` : "";
+    tag = ` ⛳ DAILY GOLF${scoreInfo}`;
+  }
   const shareText = `Qu0x! #${gameNumber}${tag}: ${shareableExpr}`;
   navigator.clipboard.writeText(shareText).then(() => {
     alert("Copied your Qu0x! result to clipboard!");

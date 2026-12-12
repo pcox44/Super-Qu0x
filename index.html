@@ -41,6 +41,7 @@
           <button class="mode-tab active" data-mode="daily">🎲 Qu0x!</button>
           <button class="mode-tab" data-mode="reverse">🔄 !x0uQ</button>
           <button class="mode-tab" data-mode="elite">☣️ Mutator</button>
+          <button class="mode-tab" data-mode="dailygolf">⛳ Daily Golf</button>
         </div>
       </div>
 
@@ -48,7 +49,7 @@
         <span class="mode-section-header">🕹️ ARCADE GAMES</span>
         <div class="mode-section-buttons">
           <button class="mode-tab" data-mode="campaign">🗺️ Campaign</button>
-          <button class="mode-tab" data-mode="golf">⛳ Golf</button>
+          <button class="mode-tab" data-mode="golf">⛳ Golf (18 holes)</button>
           <button class="mode-tab" data-mode="timed">⏱️ Timed</button>
           <button class="mode-tab" data-mode="sandbox">🧪 Sandbox</button>
         </div>
@@ -64,9 +65,10 @@
         <li><strong>🎲 Daily Qu0x!:</strong> Use all 5 dice once with <strong>+, −, ×, ÷, ^, !, ( )</strong> to match today's Target (1–100).</li>
         <li><strong>🔄 Daily !x0uQ:</strong> Given today's Target (1–100) and locked operator formula, choose which dice values (1–6) fill the blank slots!</li>
         <li><strong>☣️ Daily Mutator:</strong> High-challenge daily puzzle with stacked Mutator constraints and expanded targets.</li>
+        <li><strong>⛳ Daily Golf:</strong> One daily hole with an exact minimum-stroke Par! Beat or match Par to claim a Golf Trophy.</li>
         <li><strong>🗺️ Campaign:</strong> 1,000 procedural mutator levels across 20 Worlds with a <strong>1 / 2 / 3 Star</strong> efficiency rating!</li>
         <li><strong>⏱️ Timed:</strong> Sprint through 5, 10, 15, 25, or 50 Qu0x!s as fast as possible.</li>
-        <li><strong>⛳ Golf (18-Hole Courses):</strong> True minimum-stroke Par calculated for every hole! Costs: <code>+ −</code> = 1, <code>* /</code> = 2, <code>^ ! ( )</code> = 3.</li>
+        <li><strong>⛳ Golf (18 holes):</strong> 20 full 18-hole courses with true minimum-stroke Par! Costs: <code>+ −</code> = 1, <code>* /</code> = 2, <code>^ ! ( )</code> = 3.</li>
         <li><strong>🧪 Sandbox:</strong> Build custom boards with your choice of dice count (3–6), target range, and operator locks.</li>
         <li><strong>⌨️ Shortcuts:</strong> Type digits & operators directly, <code>Backspace</code> to undo, <code>Esc</code> to clear, <code>Enter</code> to submit.</li>
       </ul>
@@ -89,6 +91,11 @@
       <div id="reverseHintRow" class="mutator-row hidden">
         <span class="mutator-label">🔄 !x0uQ:</span>
         <span class="par-badge">Click a <code>🎲</code> slot below, then pick a die value (1–6)!</span>
+      </div>
+      <div id="dailyGolfRow" class="mutator-row hidden">
+        <span class="par-badge" id="dailyGolfParBadge">⛳ Par: 5</span>
+        <span class="mutator-badge" id="dailyGolfStrokeBadge">Current: 0 strokes</span>
+        <span class="golf-mini-legend">Costs: <strong>+ −</strong>=1 • <strong>* /</strong>=2 • <strong>^ ! ( )</strong>=3</span>
       </div>
     </div>
 
@@ -255,6 +262,12 @@
         <p><strong>Daily Mutators:</strong> <span id="eliteCompletionRatio">0/0</span></p>
       </div>
 
+      <div class="scoreboard hidden" id="dailyGolfScoreboard">
+        <p><strong>Today's Best:</strong> <span id="dailyGolfTodayBest">Unsolved</span></p>
+        <p><strong>Daily Golf Solved:</strong> <span id="dailyGolfCompletionRatio">0/0</span></p>
+        <p><strong>Par / Under-Par Clears:</strong> <span id="dailyGolfParClears">0</span></p>
+      </div>
+
       <div class="scoreboard hidden" id="timedScoreboard">
         <p><strong>5 Sprint:</strong> <span id="rec5">N/A</span></p>
         <p><strong>10 Sprint:</strong> <span id="rec10">N/A</span></p>
@@ -308,6 +321,10 @@
           <div class="stat-lbl">Daily Mutator</div>
         </div>
         <div class="stat-tile">
+          <div class="stat-val" id="statDailyGolfSolved">0</div>
+          <div class="stat-lbl">Daily Golf</div>
+        </div>
+        <div class="stat-tile">
           <div class="stat-val" id="statCampaignLvl">1 / 1000</div>
           <div class="stat-lbl">Campaign Stage</div>
         </div>
@@ -334,7 +351,7 @@
         <select id="achFilterSelect" class="day-dropdown">
           <option value="all">All Categories</option>
           <option value="general">🌟 General & Mastery</option>
-          <option value="daily">📅 Daily (Qu0x! / !x0uQ / Mutator)</option>
+          <option value="daily">📅 Daily (Qu0x! / !x0uQ / Mutator / Golf)</option>
           <option value="campaign">🗺️ Campaign & Stars</option>
           <option value="golf">⛳ Golf (20 Courses)</option>
           <option value="timed">⏱️ Timed Sprints</option>

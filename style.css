@@ -185,9 +185,16 @@ body {
   box-shadow: 0 2px 9px rgba(57, 255, 20, 0.65);
 }
 
+.mode-tab[data-mode="dailygolf"].active,
 .mode-tab[data-mode="golf"].active {
   background: linear-gradient(135deg, #2b9348, #007f5f);
   box-shadow: 0 2px 9px rgba(43, 147, 72, 0.65);
+}
+
+.golf-mini-legend {
+  font-size: 0.82em;
+  color: #2d6a4f;
+  font-weight: 700;
 }
 
 .mode-tab[data-mode="sandbox"].active {
@@ -1128,6 +1135,103 @@ body {
     0 0 38px #0077b6,
     2px 3px 0 #03045e;
   animation: popFlame 2.6s ease-in-out, icePulse 0.55s infinite alternate;
+}
+
+/* GOLF & FAIRWAY GRASS BANNER (Daily Golf & Golf 18 holes) */
+#qu0xAnimation.celeb-theme-golf {
+  background: radial-gradient(circle at center, rgba(64, 192, 87, 0.36) 0%, rgba(148, 216, 45, 0.18) 55%, transparent 80%);
+  color: #d8f3dc;
+  text-shadow:
+    0 0 10px #52b788,
+    0 0 22px #2d6a4f,
+    0 0 38px #1b4332,
+    2px 3px 0 #081c15;
+  animation: popFlame 2.6s ease-in-out, golfPulse 0.5s infinite alternate;
+}
+
+#qu0xAnimation .celeb-logo-hero.logo-golf {
+  filter: drop-shadow(0 0 14px rgba(82, 183, 136, 0.98)) drop-shadow(0 0 28px rgba(45, 106, 79, 0.9)) hue-rotate(95deg) saturate(1.25);
+  animation: mascotBounce 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes golfPulse {
+  0% {
+    text-shadow: 0 0 8px #b7e4c7, 0 0 20px #40916c, 0 0 34px #1b4332, 2px 3px 0 #081c15;
+  }
+  100% {
+    text-shadow: 0 0 16px #ffffff, 0 0 32px #74c69d, 0 0 50px #2d6a4f, 2px 3px 0 #081c15;
+  }
+}
+
+.flame-floor.floor-golf {
+  height: 175px;
+  background: linear-gradient(
+    to top,
+    rgba(27, 67, 50, 0.92) 0%,
+    rgba(64, 145, 108, 0.72) 45%,
+    rgba(116, 198, 157, 0.28) 78%,
+    transparent 100%
+  );
+  filter: blur(5px);
+  animation: floorGrassSway 0.55s ease-in-out infinite alternate;
+}
+
+@keyframes floorGrassSway {
+  0%   { transform: scaleY(0.95) skewX(-2deg) translateY(4px); opacity: 0.9; }
+  100% { transform: scaleY(1.08) skewX(2deg) translateY(-3px); opacity: 1; }
+}
+
+.grass-blade {
+  position: absolute;
+  bottom: -10px;
+  width: 10px;
+  border-radius: 100% 0 0 0;
+  background: linear-gradient(to top, #1b4332, #40916c 60%, #95d5b2);
+  transform-origin: bottom center;
+  animation: bladeGrowSway var(--dur, 2.4s) ease-out forwards;
+}
+
+@keyframes bladeGrowSway {
+  0%   { transform: scaleY(0.1) rotate(0deg); opacity: 0; }
+  25%  { transform: scaleY(1.05) rotate(var(--sway, 8deg)); opacity: 1; }
+  65%  { transform: scaleY(1) rotate(calc(var(--sway, 8deg) * -0.8)); opacity: 0.95; }
+  100% { transform: scaleY(0.85) rotate(var(--sway, 8deg)); opacity: 0; }
+}
+
+.golf-particle {
+  position: absolute;
+  bottom: -24px;
+  font-size: 2.1rem;
+  user-select: none;
+  filter: drop-shadow(0 0 10px rgba(82, 183, 136, 0.9));
+  animation: golfChipArc var(--dur, 2.2s) cubic-bezier(0.22, 0.85, 0.36, 1) forwards;
+}
+
+@keyframes golfChipArc {
+  0% {
+    transform: translateY(0) translateX(0) rotate(0deg) scale(0.6);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  55% {
+    transform: translateY(-64vh) translateX(var(--drift, 60px)) rotate(240deg) scale(1.2);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-22vh) translateX(calc(var(--drift, 60px) * 1.7)) rotate(520deg) scale(0.85);
+    opacity: 0;
+  }
+}
+
+.screen-flash-golf {
+  animation: screenGolfFlash 0.75s ease-out;
+}
+
+@keyframes screenGolfFlash {
+  0%   { box-shadow: inset 0 0 110px rgba(64, 192, 87, 0.82); }
+  100% { box-shadow: inset 0 0 0 rgba(64, 192, 87, 0); }
 }
 
 /* TOXIC SLUDGE BANNER (Mutator) */
