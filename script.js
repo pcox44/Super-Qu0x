@@ -454,19 +454,26 @@ let activeGolfCourseIdx = 0;
 let activeGolfHoleIdx = 0; // 0..17
 let golfRoundStrokes = Array(18).fill(null);
 let golfRoundPars = Array(18).fill(5);
-let golfRoundExpressions = Array(18).fill(null);
 let golfHolePar = 5;
 const golfHoleCache = new Map();
 
 // Mid-Round 18-Hole Golf Persistence
-let savedGolfRounds = JSON.parse(localStorage.getItem("qu0xGolfInProgress") || '{"activeCourseIdx":0,"courses":{}}');
-if (!savedGolfRounds.courses) savedGolfRounds.courses = {};
+let golfRoundExpressions = Array(18).fill(null);
+let savedGolfRounds = { activeCourseIdx: 0, courses: {} };
+try {
+  const parsedGolf = JSON.parse(localStorage.getItem("qu0xGolfInProgress") || '{"activeCourseIdx":0,"courses":{}}');
+  if (parsedGolf && typeof parsedGolf === "object") {
+    savedGolfRounds.activeCourseIdx = typeof parsedGolf.activeCourseIdx === "number" ? parsedGolf.activeCourseIdx : 0;
+    savedGolfRounds.courses = (parsedGolf.courses && typeof parsedGolf.courses === "object") ? parsedGolf.courses : {};
+  }
+} catch (e) {
+  savedGolfRounds = { activeCourseIdx: 0, courses: {} };
+}
 
 function getNextUnplayedGolfHole(fromIdx = activeGolfHoleIdx) {
   const after = golfRoundStrokes.findIndex((s, i) => i > fromIdx && s === null);
   if (after !== -1) return after;
-  const anyUnplayed = golfRoundStrokes.findIndex(s => s === null);
-  return anyUnplayed; // -1 if all 18 played
+  return golfRoundStrokes.findIndex(s => s === null);
 }
 
 function saveGolfRoundProgress() {
@@ -475,9 +482,9 @@ function saveGolfRoundProgress() {
   const completedHoles = golfRoundStrokes.filter(s => s !== null).length;
   savedGolfRounds.activeCourseIdx = activeGolfCourseIdx;
   if (completedHoles > 0 && completedHoles < 18) {
-    const resumeTarget = getNextUnplayedGolfHole(activeGolfHoleIdx);
+    const nextUnplayed = getNextUnplayedGolfHole(activeGolfHoleIdx);
     savedGolfRounds.courses[course.id] = {
-      activeHoleIdx: resumeTarget !== -1 ? resumeTarget : activeGolfHoleIdx,
+      activeHoleIdx: nextUnplayed !== -1 ? nextUnplayed : activeGolfHoleIdx,
       strokes: golfRoundStrokes.slice(),
       pars: golfRoundPars.slice(),
       expressions: golfRoundExpressions.slice(),
@@ -939,119 +946,70 @@ function getCampaignLevelConfig(levelIdx) {
   return { levelIdx, worldIdx, worldName, stageInWorld, isBoss, rule };
 }
 
-// ==================== GOLF COURSE HOLE GENERATOR (WITH EXACT DP PAR & 18-HOLE UNIQUENESS) ====================
-function getGolfCourseHoles(courseIdx) {
-  const course = golfCourses[courseIdx];
-  const holes = [];
-  const usedSignatures = new Set();
-  const usedTargets = new Set();
-
-  for (let holeIdx = 0; holeIdx < 18; holeIdx++) {
-    const holeSeed = course.seedBase + (holeIdx + 1) * 1999;
-    const rand = mulberry32(holeSeed);
-    let selectedHole = null;
-
-    // Try up to 40 deterministic rolls per hole so even restrictive courses find unique boards
-    for (let attempt = 0; attempt < 40; attempt++) {
-      const rolledDice = Array.from({ length: course.diceCount }, () => Math.floor(rand() * 6) + 1);
-      const diceSig = [...rolledDice].sort((a, b) => a - b).join(",");
-
-      const exactMap = computeExactGolfReachableMap(
-        rolledDice,
-        course.blockedOps,
-        course.minTarget,
-        course.maxTarget
-      );
-
-      if (exactMap.size > 0) {
-        const entries = Array.from(exactMap.entries());
-        for (let i = entries.length - 1; i > 0; i--) {
-          const j = Math.floor(rand() * (i + 1));
-          [entries[i], entries[j]] = [entries[j], entries[i]];
-        }
-
-        // Prefer a target & dice combo that haven't appeared on this course yet
-        let chosen = entries.find(([t]) => !usedTargets.has(t) && !usedSignatures.has(`${diceSig}|${t}`));
-        if (!chosen) {
-          chosen = entries.find(([t]) => !usedSignatures.has(`${diceSig}|${t}`));
-        }
-
-        if (chosen) {
-          const [chosenTarget, exactMinStrokes] = chosen;
-          usedSignatures.add(`${diceSig}|${chosenTarget}`);
-          usedTargets.add(chosenTarget);
-          selectedHole = {
-            course,
-            dice: rolledDice,
-            target: chosenTarget,
-            par: exactMinStrokes + 3
-          };
-          break;
-        }
-      }
-    }
-
-    // Guaranteed unique deterministic fallback if all 40 attempts miss
-    if (!selectedHole) {
-      const basePool = [1, 2, 3, 4, 5, 6];
-      const fallbackDice = Array.from(
-        { length: course.diceCount },
-        (_, i) => basePool[(holeIdx + i) % 6]
-      );
-      let fallbackTarget = Math.min(course.maxTarget, course.minTarget + holeIdx * 3);
-      while (usedTargets.has(fallbackTarget)) {
-        fallbackTarget++;
-      }
-      const fallbackSig = `${[...fallbackDice].sort((a, b) => a - b).join(",")}|${fallbackTarget}`;
-      usedSignatures.add(fallbackSig);
-      usedTargets.add(fallbackTarget);
-      selectedHole = {
-        course,
-        dice: fallbackDice,
-        target: fallbackTarget,
-        par: (course.diceCount - 1) + 3
-      };
-    }
-
-    holes.push(selectedHole);
-    golfHoleCache.set(`${courseIdx}-${holeIdx}`, selectedHole);
-  }
-
-  return holes;
-}
-
+// ==================== GOLF COURSE HOLE GENERATOR (WITH EXACT DP PAR) ====================
 function getGolfHolePuzzle(courseIdx, holeIdx) {
   const cacheKey = `${courseIdx}-${holeIdx}`;
-  if (!golfHoleCache.has(cacheKey)) {
-    getGolfCourseHoles(courseIdx);
+  if (golfHoleCache.has(cacheKey)) return golfHoleCache.get(cacheKey);
+
+  const course = golfCourses[courseIdx];
+  const holeSeed = course.seedBase + (holeIdx + 1) * 1999;
+  const rand = mulberry32(holeSeed);
+
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const rolledDice = Array.from({ length: course.diceCount }, () => Math.floor(rand() * 6) + 1);
+    const exactMap = computeExactGolfReachableMap(
+      rolledDice,
+      course.blockedOps,
+      course.minTarget,
+      course.maxTarget
+    );
+
+    if (exactMap.size > 0) {
+      const entries = Array.from(exactMap.entries());
+      const [chosenTarget, exactMinStrokes] = entries[Math.floor(rand() * entries.length)];
+      const result = {
+        course,
+        dice: rolledDice,
+        target: chosenTarget,
+        par: exactMinStrokes + 3
+      };
+      golfHoleCache.set(cacheKey, result);
+      return result;
+    }
   }
-  return golfHoleCache.get(cacheKey);
+
+  const fallback = {
+    course,
+    dice: [2, 3, 4, 5, 6, 1].slice(0, course.diceCount),
+    target: 14,
+    par: (course.diceCount - 1) + 3
+  };
+  golfHoleCache.set(cacheKey, fallback);
+  return fallback;
 }
 
-function initGolfCourseRound(courseIdx, forceReset = false, startAtHoleZero = true) {
+function initGolfCourseRound(courseIdx, forceReset = false) {
+  if (typeof courseIdx !== "number" || courseIdx < 0 || courseIdx >= golfCourses.length) {
+    courseIdx = 0;
+  }
   activeGolfCourseIdx = courseIdx;
+  activeGolfHoleIdx = 0; // Always start at Hole 1!
   const course = golfCourses[courseIdx];
-  const courseHoles = getGolfCourseHoles(courseIdx);
-  const precomputedPars = courseHoles.map(h => h.par);
   const saved = !forceReset && course ? savedGolfRounds.courses[course.id] : null;
   const hasRealProgress = saved && Array.isArray(saved.strokes) && saved.strokes.length === 18 && saved.strokes.some(s => s !== null);
 
   if (hasRealProgress) {
     golfRoundStrokes = saved.strokes.slice();
-    golfRoundPars = precomputedPars;
+    golfRoundPars = Array.isArray(saved.pars) && saved.pars.length === 18 ? saved.pars.slice() : Array(18).fill(null);
     golfRoundExpressions = Array.isArray(saved.expressions) && saved.expressions.length === 18
       ? saved.expressions.slice()
       : Array(18).fill(null);
     golfHoleScoredThisRound = Array.isArray(saved.scoredFlags) && saved.scoredFlags.length === 18
       ? saved.scoredFlags.slice()
       : saved.strokes.map(s => s !== null);
-    activeGolfHoleIdx = startAtHoleZero
-      ? 0
-      : (typeof saved.activeHoleIdx === "number" && saved.activeHoleIdx >= 0 && saved.activeHoleIdx < 18 ? saved.activeHoleIdx : 0);
   } else {
-    activeGolfHoleIdx = 0;
     golfRoundStrokes = Array(18).fill(null);
-    golfRoundPars = precomputedPars;
+    golfRoundPars = Array(18).fill(null);
     golfRoundExpressions = Array(18).fill(null);
     golfHoleScoredThisRound = Array(18).fill(false);
     if (course) delete savedGolfRounds.courses[course.id];
@@ -2354,16 +2312,14 @@ document.getElementById("toastNextHoleBtn").addEventListener("click", () => {
 const golfPrevHoleBtn = document.getElementById("golfPrevHoleBtn");
 if (golfPrevHoleBtn) {
   golfPrevHoleBtn.addEventListener("click", () => {
-    const prevIdx = (activeGolfHoleIdx + 17) % 18;
-    window.jumpToGolfHole(prevIdx);
+    window.jumpToGolfHole((activeGolfHoleIdx + 17) % 18);
   });
 }
 
 const golfNextHoleBtn = document.getElementById("golfNextHoleBtn");
 if (golfNextHoleBtn) {
   golfNextHoleBtn.addEventListener("click", () => {
-    const nextIdx = (activeGolfHoleIdx + 1) % 18;
-    window.jumpToGolfHole(nextIdx);
+    window.jumpToGolfHole((activeGolfHoleIdx + 1) % 18);
   });
 }
 
@@ -3462,7 +3418,7 @@ function switchMode(newMode) {
   }
 
   if (newMode === "golf") {
-    initGolfCourseRound(activeGolfCourseIdx, false, true);
+    initGolfCourseRound(activeGolfCourseIdx, false);
   }
 
   if (newMode === "timed") {
@@ -3593,7 +3549,7 @@ if (pendingSharedSandbox) {
 }
 
 
-// ==================== USER LOGIN, ACCOUNT SWITCHER & OFFLINE QR SYNC ====================
+// ==================== USER LOGIN, ACCOUNT SWITCHER & SYNC CODE ====================
 function buildCompactSyncPayload() {
   const raw = captureCurrentProgressSnapshot();
   const compact = {};
@@ -3617,20 +3573,8 @@ function encodeProfileSyncCode() {
   return `QU0X-SYNC-${b64}`;
 }
 
-function buildSyncShareUrl() {
-  const code = encodeProfileSyncCode();
-  const baseUrl = `${window.location.origin}${window.location.pathname}`;
-  return `${baseUrl}#sync=${encodeURIComponent(code)}`;
-}
-
 function decodeProfileSyncCode(inputStr) {
-  let trimmed = (inputStr || "").trim();
-  // Support pasting a full URL containing #sync=... or ?sync=...
-  if (trimmed.includes("#sync=")) {
-    trimmed = decodeURIComponent(trimmed.split("#sync=")[1].split("&")[0]);
-  } else if (trimmed.includes("?sync=")) {
-    trimmed = decodeURIComponent(trimmed.split("?sync=")[1].split("&")[0]);
-  }
+  const trimmed = (inputStr || "").trim();
   if (!trimmed.startsWith("QU0X-SYNC-")) throw new Error("Invalid Sync Code format.");
   const b64 = trimmed.slice("QU0X-SYNC-".length);
   const jsonStr = decodeURIComponent(escape(atob(b64)));
@@ -3639,93 +3583,17 @@ function decodeProfileSyncCode(inputStr) {
   return parsed;
 }
 
-function renderSyncQrCode(containerId, statusNoteId) {
-  const container = document.getElementById(containerId);
-  const noteEl = statusNoteId ? document.getElementById(statusNoteId) : null;
-  if (!container) return;
-  container.innerHTML = "";
-
-  const syncUrl = buildSyncShareUrl();
-  const rawCode = encodeProfileSyncCode();
-  // Use full clickable URL if under QR capacity (~2200 chars), otherwise fall back to raw sync code
-  const qrPayload = syncUrl.length <= 2200 ? syncUrl : rawCode;
-
-  if (typeof QRCode === "function") {
-    try {
-      new QRCode(container, {
-        text: qrPayload,
-        width: 210,
-        height: 210,
-        colorDark: "#161622",
-        colorLight: "#ffffff",
-        correctLevel: QRCode.CorrectLevel.L
-      });
-      if (noteEl) {
-        noteEl.innerText = syncUrl.length <= 2200
-          ? "📱 Point your phone or tablet camera here to open & sync!"
-          : "📱 Scan QR code with a QR reader, then paste into Transfer tab!";
-      }
-    } catch (err) {
-      container.innerHTML = `<div style="padding:12px;color:#b00020;font-size:0.85rem;">Save file too large for single QR — use Copy Code below!</div>`;
-    }
-  } else {
-    container.innerHTML = `<div style="padding:12px;color:#555;font-size:0.85rem;">QR library unavailable offline — use Copy Code below.</div>`;
-  }
-}
-
-function checkIncomingUrlSync() {
-  try {
-    const hash = window.location.hash || "";
-    const search = window.location.search || "";
-    let syncParam = "";
-    if (hash.includes("sync=")) {
-      syncParam = decodeURIComponent(hash.split("sync=")[1].split("&")[0]);
-    } else if (search.includes("sync=")) {
-      syncParam = decodeURIComponent(search.split("sync=")[1].split("&")[0]);
-    }
-    if (!syncParam) return;
-
-    const decoded = decodeProfileSyncCode(syncParam);
-    const uname = (decoded.u && decoded.u !== "Guest") ? decoded.u : "SyncedPlayer";
-    if (confirm(`📱 QR Sync Detected!
-
-Load progress for "${uname}" onto this device?`)) {
-      if (currentUserProfile) syncActiveProfileToStorage();
-      const key = uname.toLowerCase();
-      allUserAccounts[key] = {
-        username: uname,
-        pin: decoded.p || "",
-        updatedAt: Date.now(),
-        data: decoded.d
-      };
-      currentUserProfile = { username: uname, pin: decoded.p || "" };
-      _origSetItem("qu0xUserAccounts", JSON.stringify(allUserAccounts));
-      _origSetItem("qu0xCurrentUser", JSON.stringify(currentUserProfile));
-      applyProgressSnapshot(decoded.d);
-      if (window.history && window.history.replaceState) {
-        window.history.replaceState({}, "", window.location.pathname);
-      }
-      alert(`✅ Synced "${uname}"! Reloading your stats and saved rounds...`);
-      location.reload();
-    } else if (window.history && window.history.replaceState) {
-      window.history.replaceState({}, "", window.location.pathname);
-    }
-  } catch (e) {
-    console.warn("QR sync URL check failed:", e);
-  }
-}
-
 function updateHeaderAuthButton() {
   const btn = document.getElementById("openAuthBtn");
   if (!btn) return;
   if (currentUserProfile && currentUserProfile.username) {
     btn.innerText = `👤 ${currentUserProfile.username}`;
     btn.classList.add("logged-in");
-    btn.title = `Signed in as ${currentUserProfile.username} (Click for QR & Account Sync)`;
+    btn.title = `Signed in as ${currentUserProfile.username} (Click for Account & Sync)`;
   } else {
-    btn.innerText = "👤 Sign In / QR";
+    btn.innerText = "👤 Sign In";
     btn.classList.remove("logged-in");
-    btn.title = "Sign In or Transfer Progress via QR Code";
+    btn.title = "Sign In or Transfer Progress";
   }
 }
 
@@ -3771,12 +3639,10 @@ function openAuthModal(forceSwitchView = false) {
       ? "PIN-Protected Profile • Auto-saving all modes & Golf rounds"
       : "Local Profile • Auto-saving all modes & Golf rounds";
     document.getElementById("exportSyncTextarea").value = encodeProfileSyncCode();
-    renderSyncQrCode("syncQrCodeContainer", "syncQrStatusNote");
   } else {
     inView.classList.add("hidden");
     outView.classList.remove("hidden");
     renderSavedProfilesChips();
-    renderSyncQrCode("guestQrCodeContainer", null);
   }
 
   modal.classList.remove("hidden");
@@ -3804,16 +3670,7 @@ document.getElementById("tabSyncCodeBtn").addEventListener("click", () => {
   document.getElementById("tabSignInBtn").classList.remove("active");
   document.getElementById("syncCodeImportView").classList.remove("hidden");
   document.getElementById("localAuthForm").classList.add("hidden");
-  renderSyncQrCode("guestQrCodeContainer", null);
 });
-
-const toggleQrBtn = document.getElementById("toggleQrBtn");
-if (toggleQrBtn) {
-  toggleQrBtn.addEventListener("click", () => {
-    const wrap = document.getElementById("syncQrCodeWrapper");
-    if (wrap) wrap.classList.toggle("hidden");
-  });
-}
 
 document.getElementById("localAuthForm").addEventListener("submit", (e) => {
   e.preventDefault();
@@ -3882,7 +3739,7 @@ document.getElementById("applySyncCodeBtn").addEventListener("click", () => {
     alert(`✅ Loaded profile "${uname}"! Reloading your stats and saved rounds...`);
     location.reload();
   } catch (err) {
-    alert("❌ Invalid Sync Code. Make sure you copied the entire QU0X-SYNC-... string or link.");
+    alert("❌ Invalid Sync Code. Make sure you copied the entire QU0X-SYNC-... string.");
   }
 });
 
@@ -3899,7 +3756,6 @@ document.getElementById("copySyncCodeBtn").addEventListener("click", () => {
 
 document.getElementById("refreshSyncCodeBtn").addEventListener("click", () => {
   document.getElementById("exportSyncTextarea").value = encodeProfileSyncCode();
-  renderSyncQrCode("syncQrCodeContainer", "syncQrStatusNote");
 });
 
 document.getElementById("switchAccountBtn").addEventListener("click", () => {
@@ -3916,4 +3772,3 @@ document.getElementById("logoutBtn").addEventListener("click", () => {
 });
 
 updateHeaderAuthButton();
-checkIncomingUrlSync();

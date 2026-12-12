@@ -2330,61 +2330,8 @@ body.theme-dark .auth-form textarea {
 }
 
 
-/* ==================== OFFLINE QR CODE SYNC STYLES ==================== */
-.qr-sync-wrapper {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  margin: 10px 0 12px;
-  padding: 12px;
-  background: #ffffff;
-  border: 2px solid #dcd6f7;
-  border-radius: 14px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-}
 
-.qr-code-box {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 10px;
-  background: #ffffff;
-  border-radius: 10px;
-  min-height: 180px;
-}
-
-.qr-code-box img,
-.qr-code-box canvas {
-  display: block;
-  max-width: 100%;
-  height: auto;
-  border-radius: 6px;
-}
-
-.qr-status-note {
-  margin-top: 8px;
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: #555;
-  text-align: center;
-}
-
-.guest-qr-section {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-}
-
-.auth-divider {
-  width: 100%;
-  border: 0;
-  border-top: 1px dashed #ccc;
-  margin: 12px 0;
-}
-
-/* ==================== GOLF V17 HOLE NAV, RESUME & SOLVED BADGE ==================== */
+/* ==================== GOLF HOLE NAV, RESUME & SOLVED BADGE ==================== */
 .golf-nav-btn {
   padding: 0.25em 0.6em !important;
   font-size: 0.85em !important;
@@ -2408,12 +2355,10 @@ body.theme-dark .auth-form textarea {
   font-size: 0.88em;
   font-weight: 800;
   cursor: pointer;
-  transition: transform 0.12s ease, background 0.15s ease;
 }
 
 .golf-inline-btn:hover {
   background: #2d6a4f;
-  transform: translateY(-1px);
 }
 
 .golf-hole-solved-banner {

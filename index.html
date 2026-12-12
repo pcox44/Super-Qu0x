@@ -165,7 +165,7 @@
       </div>
       <div id="golfSaveStatusRow" class="golf-save-status-row hidden">
         <span id="golfSaveStatusText">💾 Round auto-saved</span>
-        <button id="golfResumeSavedBtn" class="golf-inline-btn hidden" title="Jump to saved progress">▶ Resume Hole 1</button>
+        <button id="golfResumeSavedBtn" class="golf-inline-btn hidden" title="Jump to next unplayed hole">▶ Next Unplayed</button>
       </div>
 
       <div class="golf-header-row">
@@ -459,16 +459,10 @@
         </form>
 
         <div id="syncCodeImportView" class="auth-form hidden">
-          <div class="guest-qr-section">
-            <label><strong>📱 Transfer Current Save via QR Code</strong></label>
-            <p class="sync-hint">Scan this QR code with another device's camera to transfer your progress immediately:</p>
-            <div id="guestQrCodeContainer" class="qr-code-box"></div>
-          </div>
-          <hr class="auth-divider" />
-          <label for="importSyncTextarea"><strong>📥 Or Paste Sync Code / Link</strong></label>
-          <textarea id="importSyncTextarea" rows="2" placeholder="Paste QU0X-SYNC-... code or sync link here"></textarea>
+          <label for="importSyncTextarea"><strong>Paste Sync Code from Another Device</strong></label>
+          <textarea id="importSyncTextarea" rows="3" placeholder="Paste your QU0X-SYNC-... code here"></textarea>
           <div class="auth-actions">
-            <button type="button" id="applySyncCodeBtn" class="action-pill-btn">📥 Load Save from Code</button>
+            <button type="button" id="applySyncCodeBtn" class="action-pill-btn">📥 Load Account from Sync Code</button>
           </div>
         </div>
 
@@ -489,16 +483,11 @@
         </div>
 
         <div class="sync-box">
-          <label for="exportSyncTextarea"><strong>📱 Cross-Device QR &amp; Sync Code</strong></label>
-          <p class="sync-hint">Scan this QR code with your phone/tablet camera to instantly transfer your save, or copy the text code:</p>
-          <div id="syncQrCodeWrapper" class="qr-sync-wrapper">
-            <div id="syncQrCodeContainer" class="qr-code-box"></div>
-            <div id="syncQrStatusNote" class="qr-status-note">Scan with your device camera to open &amp; sync!</div>
-          </div>
-          <textarea id="exportSyncTextarea" rows="2" readonly></textarea>
+          <label for="exportSyncTextarea"><strong>☁️ Cross-Device Sync Code</strong></label>
+          <p class="sync-hint">Copy this code to load your account, Golf rounds, streaks, and stars on another device or browser:</p>
+          <textarea id="exportSyncTextarea" rows="3" readonly></textarea>
           <div class="auth-actions">
-            <button type="button" id="toggleQrBtn" class="action-pill-btn">📱 Show / Hide QR</button>
-            <button type="button" id="copySyncCodeBtn" class="action-pill-btn secondary">📋 Copy Code</button>
+            <button type="button" id="copySyncCodeBtn" class="action-pill-btn">📋 Copy Sync Code</button>
             <button type="button" id="refreshSyncCodeBtn" class="action-pill-btn secondary">🔄 Refresh</button>
           </div>
         </div>
@@ -517,7 +506,6 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
