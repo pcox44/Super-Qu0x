@@ -40,7 +40,7 @@
         <div class="mode-section-buttons">
           <button class="mode-tab active" data-mode="daily">🎲 Qu0x!</button>
           <button class="mode-tab" data-mode="reverse">🔄 !x0uQ</button>
-          <button class="mode-tab" data-mode="elite">🔥 Elite</button>
+          <button class="mode-tab" data-mode="elite">☣️ Mutator</button>
         </div>
       </div>
 
@@ -63,7 +63,7 @@
       <ul>
         <li><strong>🎲 Daily Qu0x!:</strong> Use all 5 dice once with <strong>+, −, ×, ÷, ^, !, ( )</strong> to match today's Target (1–100).</li>
         <li><strong>🔄 Daily !x0uQ:</strong> Given today's Target (1–100) and locked operator formula, choose which dice values (1–6) fill the blank slots!</li>
-        <li><strong>🔥 Daily Elite:</strong> High-challenge daily puzzle with a strict Mutator constraint and expanded targets.</li>
+        <li><strong>☣️ Daily Mutator:</strong> High-challenge daily puzzle with stacked Mutator constraints and expanded targets.</li>
         <li><strong>🗺️ Campaign:</strong> 1,000 procedural mutator levels across 20 Worlds with a <strong>1 / 2 / 3 Star</strong> efficiency rating!</li>
         <li><strong>⏱️ Timed:</strong> Sprint through 5, 10, 15, 25, or 50 Qu0x!s as fast as possible.</li>
         <li><strong>⛳ Golf (18-Hole Courses):</strong> True minimum-stroke Par calculated for every hole! Costs: <code>+ −</code> = 1, <code>* /</code> = 2, <code>^ ! ( )</code> = 3.</li>
@@ -83,7 +83,7 @@
         <button id="nextDay" class="action-pill-btn secondary" title="Next Day">▶</button>
       </div>
       <div id="eliteRuleRow" class="mutator-row hidden">
-        <span class="mutator-label">🔥 Elite Mutator:</span>
+        <span class="mutator-label">☣️ Active Mutators:</span>
         <span id="eliteRuleBadge" class="mutator-badge">Loading...</span>
       </div>
       <div id="reverseHintRow" class="mutator-row hidden">
@@ -215,7 +215,7 @@
       <div id="qu0xAnimation" class="hidden">Qu0x!</div>
     </div>
     <div id="celebrationOverlay" class="celebration-overlay hidden" aria-hidden="true">
-      <div class="flame-floor"></div>
+      <div id="celebrationFloor" class="flame-floor"></div>
       <div id="celebrationParticles" class="celebration-particles"></div>
     </div>
 
@@ -251,8 +251,8 @@
       </div>
 
       <div class="scoreboard hidden" id="eliteScoreboard">
-        <p><strong>Elite Best Diff:</strong> <span id="eliteBestScore">N/A</span></p>
-        <p><strong>Daily Elites:</strong> <span id="eliteCompletionRatio">0/0</span></p>
+        <p><strong>Mutator Best Diff:</strong> <span id="eliteBestScore">N/A</span></p>
+        <p><strong>Daily Mutators:</strong> <span id="eliteCompletionRatio">0/0</span></p>
       </div>
 
       <div class="scoreboard hidden" id="timedScoreboard">
@@ -305,7 +305,7 @@
         </div>
         <div class="stat-tile">
           <div class="stat-val" id="statEliteSolved">0</div>
-          <div class="stat-lbl">Daily Elite</div>
+          <div class="stat-lbl">Daily Mutator</div>
         </div>
         <div class="stat-tile">
           <div class="stat-val" id="statCampaignLvl">1 / 1000</div>
@@ -334,7 +334,7 @@
         <select id="achFilterSelect" class="day-dropdown">
           <option value="all">All Categories</option>
           <option value="general">🌟 General & Mastery</option>
-          <option value="daily">📅 Daily (Qu0x! / !x0uQ / Elite)</option>
+          <option value="daily">📅 Daily (Qu0x! / !x0uQ / Mutator)</option>
           <option value="campaign">🗺️ Campaign & Stars</option>
           <option value="golf">⛳ Golf (20 Courses)</option>
           <option value="timed">⏱️ Timed Sprints</option>

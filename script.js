@@ -1882,8 +1882,8 @@ function buildAllAchievements() {
   [1, 3, 5, 10, 15, 25, 35, 50, 75, 100, 150, 200, 250, 300, 365].forEach(n => {
     list.push({
       cat: "daily",
-      title: `🔥 Elite Challenger (${n})`,
-      desc: `Solve ${n} Daily Elite mutator puzzles.`,
+      title: `☣️ Mutator Challenger (${n})`,
+      desc: `Solve ${n} Daily Mutator puzzles.`,
       unlocked: eliteCleared >= n
     });
   });
@@ -1892,7 +1892,7 @@ function buildAllAchievements() {
     list.push({
       cat: "daily",
       title: `👑 Daily Trifecta x${n}`,
-      desc: `Clear Qu0x!, !x0uQ, and Elite on the same day (${n} days).`,
+      desc: `Clear Qu0x!, !x0uQ, and Mutator on the same day (${n} days).`,
       unlocked: trifectaDays >= n
     });
   });
@@ -2080,12 +2080,13 @@ document.getElementById("resetProgressBtn").onclick = () => {
   }
 };
 
-// ==================== CELEBRATIONS (FLAMES, CONFETTI & FIREWORKS) ====================
+// ==================== CELEBRATIONS (FIRE / ICE / TOXIC SLUDGE) ====================
 let celebrationTimeoutId = null;
 
-function launchFlamesAndConfetti() {
+function launchCelebrationFX(modeType) {
   const overlay = document.getElementById("celebrationOverlay");
   const container = document.getElementById("celebrationParticles");
+  const floor = document.getElementById("celebrationFloor");
   if (!overlay || !container) return;
 
   if (celebrationTimeoutId) {
@@ -2095,76 +2096,207 @@ function launchFlamesAndConfetti() {
 
   container.innerHTML = "";
   overlay.classList.remove("hidden");
-  document.body.classList.remove("screen-flash-blaze");
+
+  document.body.classList.remove("screen-flash-blaze", "screen-flash-ice", "screen-flash-toxic");
+  if (floor) floor.classList.remove("floor-ice", "floor-toxic");
   void document.body.offsetWidth;
-  document.body.classList.add("screen-flash-blaze");
 
-  const flameIcons = ["🔥", "🔥", "🔥", "💥", "✨", "⚡", "🧨", "🌟"];
-  for (let i = 0; i < 34; i++) {
-    const el = document.createElement("span");
-    el.className = "rising-flame";
-    el.innerText = flameIcons[i % flameIcons.length];
-    el.style.left = `${Math.random() * 98}%`;
-    el.style.fontSize = `${1.6 + Math.random() * 2.1}rem`;
-    el.style.setProperty("--dur", `${1.6 + Math.random() * 1.5}s`);
-    el.style.setProperty("--drift", `${(Math.random() - 0.5) * 90}px`);
-    el.style.animationDelay = `${Math.random() * 0.65}s`;
-    container.appendChild(el);
-  }
+  if (modeType === "reverse") {
+    // ===== ICE & BLIZZARD CELEBRATION (!x0uQ) =====
+    document.body.classList.add("screen-flash-ice");
+    if (floor) floor.classList.add("floor-ice");
 
-  if (typeof confetti === "function") {
-    const fireColors = ["#ff4500", "#ff8c00", "#ffd700", "#ff007f", "#00e5ff", "#a200ff", "#2ecc71"];
+    const iceIcons = ["❄️", "❄️", "🧊", "🌨️", "💠", "✨", "🌬️"];
+    for (let i = 0; i < 42; i++) {
+      const el = document.createElement("span");
+      el.className = "falling-ice";
+      el.innerText = iceIcons[i % iceIcons.length];
+      el.style.left = `${Math.random() * 98}%`;
+      el.style.fontSize = `${1.4 + Math.random() * 2.0}rem`;
+      el.style.setProperty("--dur", `${2.0 + Math.random() * 1.5}s`);
+      el.style.setProperty("--drift", `${(Math.random() - 0.5) * 110}px`);
+      el.style.animationDelay = `${Math.random() * 0.7}s`;
+      container.appendChild(el);
+    }
 
-    // Center explosion
-    confetti({
-      particleCount: 130,
-      spread: 95,
-      startVelocity: 48,
-      colors: fireColors,
-      origin: { x: 0.5, y: 0.58 }
-    });
-
-    // Left & Right side cannons
-    setTimeout(() => {
+    if (typeof confetti === "function") {
+      const iceColors = ["#e0fbfc", "#90e0ef", "#00b4d8", "#0077b6", "#caf0f8", "#ffffff"];
+      // Gentle falling snow / frost crystals from the top across the screen
       confetti({
-        particleCount: 75,
-        angle: 60,
-        spread: 65,
-        startVelocity: 52,
-        colors: fireColors,
-        origin: { x: 0.05, y: 0.72 }
+        particleCount: 110,
+        angle: 270,
+        spread: 150,
+        startVelocity: 24,
+        gravity: 0.55,
+        scalar: 1.05,
+        colors: iceColors,
+        origin: { x: 0.5, y: 0.05 }
       });
-      confetti({
-        particleCount: 75,
-        angle: 120,
-        spread: 65,
-        startVelocity: 52,
-        colors: fireColors,
-        origin: { x: 0.95, y: 0.72 }
-      });
-    }, 220);
+      setTimeout(() => {
+        confetti({
+          particleCount: 80,
+          angle: 260,
+          spread: 130,
+          startVelocity: 22,
+          gravity: 0.5,
+          colors: iceColors,
+          origin: { x: 0.25, y: 0.05 }
+        });
+        confetti({
+          particleCount: 80,
+          angle: 280,
+          spread: 130,
+          startVelocity: 22,
+          gravity: 0.5,
+          colors: iceColors,
+          origin: { x: 0.75, y: 0.05 }
+        });
+      }, 320);
+    }
+  } else if (modeType === "elite") {
+    // ===== TOXIC SLUDGE & RADIOACTIVE BUBBLES CELEBRATION (Mutator) =====
+    document.body.classList.add("screen-flash-toxic");
+    if (floor) floor.classList.add("floor-toxic");
 
-    // High sky starbursts
-    setTimeout(() => {
+    // Top ceiling neon sludge drips
+    for (let d = 0; d < 16; d++) {
+      const drip = document.createElement("div");
+      drip.className = "toxic-drip-top";
+      drip.style.left = `${3 + d * 6.2 + (Math.random() * 2 - 1)}%`;
+      drip.style.height = `${55 + Math.random() * 65}px`;
+      drip.style.setProperty("--dur", `${2.1 + Math.random() * 0.9}s`);
+      drip.style.animationDelay = `${Math.random() * 0.35}s`;
+      container.appendChild(drip);
+    }
+
+    // Rising glowing neon green sludge bubbles
+    for (let b = 0; b < 28; b++) {
+      const bubble = document.createElement("div");
+      bubble.className = "toxic-bubble";
+      const size = 14 + Math.random() * 28;
+      bubble.style.width = `${size}px`;
+      bubble.style.height = `${size}px`;
+      bubble.style.left = `${Math.random() * 98}%`;
+      bubble.style.setProperty("--dur", `${1.7 + Math.random() * 1.4}s`);
+      bubble.style.setProperty("--drift", `${(Math.random() - 0.5) * 85}px`);
+      bubble.style.animationDelay = `${Math.random() * 0.7}s`;
+      container.appendChild(bubble);
+    }
+
+    // Toxic symbols & radioactive icons
+    const toxicIcons = ["☣️", "🧪", "🟢", "💚", "⚡", "☢️"];
+    for (let i = 0; i < 22; i++) {
+      const el = document.createElement("span");
+      el.className = "toxic-emoji";
+      el.innerText = toxicIcons[i % toxicIcons.length];
+      el.style.left = `${Math.random() * 96}%`;
+      el.style.fontSize = `${1.6 + Math.random() * 1.8}rem`;
+      el.style.setProperty("--dur", `${1.8 + Math.random() * 1.3}s`);
+      el.style.setProperty("--drift", `${(Math.random() - 0.5) * 95}px`);
+      el.style.animationDelay = `${Math.random() * 0.6}s`;
+      container.appendChild(el);
+    }
+
+    if (typeof confetti === "function") {
+      const toxicColors = ["#39ff14", "#70e000", "#ccff33", "#38b000", "#008000", "#adff2f"];
       confetti({
-        particleCount: 85,
-        spread: 360,
-        ticks: 90,
-        gravity: 0.75,
-        scalar: 1.15,
-        colors: fireColors,
-        origin: { x: 0.28, y: 0.28 }
+        particleCount: 120,
+        spread: 100,
+        startVelocity: 44,
+        shapes: ["circle"],
+        scalar: 1.25,
+        colors: toxicColors,
+        origin: { x: 0.5, y: 0.68 }
       });
+      setTimeout(() => {
+        confetti({
+          particleCount: 70,
+          angle: 75,
+          spread: 70,
+          startVelocity: 46,
+          shapes: ["circle"],
+          colors: toxicColors,
+          origin: { x: 0.2, y: 0.85 }
+        });
+        confetti({
+          particleCount: 70,
+          angle: 105,
+          spread: 70,
+          startVelocity: 46,
+          shapes: ["circle"],
+          colors: toxicColors,
+          origin: { x: 0.8, y: 0.85 }
+        });
+      }, 260);
+    }
+  } else {
+    // ===== CLASSIC FIRE, CONFETTI & FIREWORKS CELEBRATION (Daily Qu0x! & Arcade) =====
+    document.body.classList.add("screen-flash-blaze");
+
+    const flameIcons = ["🔥", "🔥", "🔥", "💥", "✨", "⚡", "🧨", "🌟"];
+    for (let i = 0; i < 34; i++) {
+      const el = document.createElement("span");
+      el.className = "rising-flame";
+      el.innerText = flameIcons[i % flameIcons.length];
+      el.style.left = `${Math.random() * 98}%`;
+      el.style.fontSize = `${1.6 + Math.random() * 2.1}rem`;
+      el.style.setProperty("--dur", `${1.6 + Math.random() * 1.5}s`);
+      el.style.setProperty("--drift", `${(Math.random() - 0.5) * 90}px`);
+      el.style.animationDelay = `${Math.random() * 0.65}s`;
+      container.appendChild(el);
+    }
+
+    if (typeof confetti === "function") {
+      const fireColors = ["#ff4500", "#ff8c00", "#ffd700", "#ff007f", "#00e5ff", "#a200ff", "#2ecc71"];
+
       confetti({
-        particleCount: 85,
-        spread: 360,
-        ticks: 90,
-        gravity: 0.75,
-        scalar: 1.15,
+        particleCount: 130,
+        spread: 95,
+        startVelocity: 48,
         colors: fireColors,
-        origin: { x: 0.72, y: 0.28 }
+        origin: { x: 0.5, y: 0.58 }
       });
-    }, 520);
+
+      setTimeout(() => {
+        confetti({
+          particleCount: 75,
+          angle: 60,
+          spread: 65,
+          startVelocity: 52,
+          colors: fireColors,
+          origin: { x: 0.05, y: 0.72 }
+        });
+        confetti({
+          particleCount: 75,
+          angle: 120,
+          spread: 65,
+          startVelocity: 52,
+          colors: fireColors,
+          origin: { x: 0.95, y: 0.72 }
+        });
+      }, 220);
+
+      setTimeout(() => {
+        confetti({
+          particleCount: 85,
+          spread: 360,
+          ticks: 90,
+          gravity: 0.75,
+          scalar: 1.15,
+          colors: fireColors,
+          origin: { x: 0.28, y: 0.28 }
+        });
+        confetti({
+          particleCount: 85,
+          spread: 360,
+          ticks: 90,
+          gravity: 0.75,
+          scalar: 1.15,
+          colors: fireColors,
+          origin: { x: 0.72, y: 0.28 }
+        });
+      }, 520);
+    }
   }
 
   celebrationTimeoutId = setTimeout(() => {
@@ -2173,32 +2305,47 @@ function launchFlamesAndConfetti() {
   }, 3100);
 }
 
-function buildQu0xBannerHTML(seedVal) {
+function applyQu0xBannerStyle(seedVal) {
   const rand = mulberry32(seedVal + 1);
   const emoji1 = celebrationEmojis[Math.floor(rand() * celebrationEmojis.length)];
   const emoji2 = celebrationEmojis[Math.floor(rand() * celebrationEmojis.length)];
-  const isDailyMode = currentMode === "daily" || currentMode === "reverse" || currentMode === "elite";
 
-  if (isDailyMode) {
-    return `
+  qu0xAnimation.classList.remove("celeb-theme-ice", "celeb-theme-toxic");
+
+  if (currentMode === "daily") {
+    qu0xAnimation.innerHTML = `
       <span class="emoji">🔥${emoji1}</span>
       <img src="qu0x-logo2.png" alt="Qu0x!" class="celeb-logo-hero" />
       <span class="emoji">${emoji2}🔥</span>
     `;
+  } else if (currentMode === "reverse") {
+    qu0xAnimation.classList.add("celeb-theme-ice");
+    qu0xAnimation.innerHTML = `
+      <span class="emoji">❄️🧊</span>
+      <img src="qu0x-logo2.png" alt="!x0uQ" class="celeb-logo-hero logo-reversed" />
+      <span class="emoji">🧊❄️</span>
+    `;
+  } else if (currentMode === "elite") {
+    qu0xAnimation.classList.add("celeb-theme-toxic");
+    qu0xAnimation.innerHTML = `
+      <span class="emoji">☣️🧪</span>
+      <img src="qu0x-logo2.png" alt="Mutator Qu0x!" class="celeb-logo-hero logo-toxic" />
+      <span class="emoji">🧪☣️</span>
+    `;
+  } else {
+    qu0xAnimation.innerHTML = `
+      <span class="emoji">🔥${emoji1}</span>
+      <span style="font-weight:900; letter-spacing:2px;">Qu0x!</span>
+      <span class="emoji">${emoji2}🔥</span>
+    `;
   }
-
-  return `
-    <span class="emoji">🔥${emoji1}</span>
-    <span style="font-weight:900; letter-spacing:2px;">Qu0x!</span>
-    <span class="emoji">${emoji2}🔥</span>
-  `;
 }
 
 function animateQu0x(seedVal) {
-  qu0xAnimation.innerHTML = buildQu0xBannerHTML(seedVal);
+  applyQu0xBannerStyle(seedVal);
   qu0xAnimation.classList.remove("hidden");
 
-  launchFlamesAndConfetti();
+  launchCelebrationFX(currentMode);
 
   setTimeout(() => {
     if (!isCurrentPuzzleLocked()) {
@@ -2208,7 +2355,7 @@ function animateQu0x(seedVal) {
 }
 
 function showQu0xBanner(seedVal) {
-  qu0xAnimation.innerHTML = buildQu0xBannerHTML(seedVal);
+  applyQu0xBannerStyle(seedVal);
   qu0xAnimation.classList.remove("hidden");
 }
 
@@ -2300,7 +2447,7 @@ function switchMode(newMode) {
   const titles = {
     daily: "🎲 Daily Qu0x! Puzzle (Target 1–100)",
     reverse: "🔄 Daily !x0uQ Puzzle (Target 1–100)",
-    elite: "🔥 Daily Elite Mutator"
+    elite: "☣️ Daily Mutator Challenge"
   };
   if (titles[newMode]) {
     document.getElementById("modeBannerTitle").innerText = titles[newMode];
@@ -2367,7 +2514,7 @@ function populateDropdown() {
     let icon = "⭐ ";
     if (currentMode === "elite") {
       isSolved = lockedEliteDays[i] && lockedEliteDays[i].score === 0;
-      icon = "🔥 ";
+      icon = "☣️ ";
     } else if (currentMode === "reverse") {
       isSolved = lockedReverseDays[i] && lockedReverseDays[i].score === 0;
       icon = "🔄 ";
@@ -2400,7 +2547,7 @@ document.getElementById("shareBtn").addEventListener("click", () => {
     return;
   }
   const gameNumber = currentDay + 1;
-  const tag = currentMode === "elite" ? " 🔥 ELITE" : (currentMode === "reverse" ? " 🔄 !x0uQ" : "");
+  const tag = currentMode === "elite" ? " ☣️ MUTATOR" : (currentMode === "reverse" ? " 🔄 !x0uQ" : "");
   const shareText = `Qu0x! #${gameNumber}${tag}: ${shareableExpr}`;
   navigator.clipboard.writeText(shareText).then(() => {
     alert("Copied your Qu0x! result to clipboard!");
