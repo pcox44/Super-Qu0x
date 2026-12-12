@@ -135,28 +135,28 @@ let browserWorldIdx = 0;
 // Sandbox Mode State & Storage
 let sandboxSolvedCount = Number(localStorage.getItem("qu0xSandboxSolved") || 0);
 
-// ==================== 20 GOLF COURSES x 18 HOLES ====================
+// ==================== 20 GOLF COURSES x 18 HOLES (EVERY COURSE UNIQUE!) ====================
 const golfCourses = [
-  { id: "meadows", name: "🌿 1. Emerald Meadows", desc: "Classic parkland opener • Balanced targets (12–90) & all operators open.", seedBase: 10111, diceCount: 5, minTarget: 12, maxTarget: 90, blockedOps: [] },
-  { id: "links", name: "🌬️ 2. Pebble Links", desc: "Coastal winds block Parentheses ( ) • Clean order-of-operations shots required!", seedBase: 20233, diceCount: 5, minTarget: 15, maxTarget: 105, blockedOps: ["(", ")"] },
-  { id: "canyon", name: "🏜️ 3. Red Rock Canyon", desc: "High-altitude desert • Big targets (80–210) reward smart ^ and ! power shots.", seedBase: 30347, diceCount: 5, minTarget: 80, maxTarget: 210, blockedOps: [] },
-  { id: "glacier", name: "❄️ 4. Frostbite Ridge", desc: "Icy bunkers freeze Multiplication (*) • Use +, −, ÷, and ^ to beat Par.", seedBase: 40459, diceCount: 5, minTarget: 12, maxTarget: 95, blockedOps: ["*"] },
-  { id: "atoll", name: "🏝️ 5. Four-Die Atoll", desc: "Narrow island fairways • Only 4 dice per hole for crisp, low-stroke scores.", seedBase: 50581, diceCount: 4, minTarget: 8, maxTarget: 72, blockedOps: [] },
-  { id: "bayou", name: "🐊 6. Cypress Bayou", desc: "Swamp hazard blocks Addition (+) • Rely on subtraction, products & powers.", seedBase: 60697, diceCount: 5, minTarget: 12, maxTarget: 100, blockedOps: ["+"] },
-  { id: "highlands", name: "⛰️ 7. Highland Heather", desc: "Scottish moorland blocks Subtraction (−) • Build upward with +, *, / and ^.", seedBase: 70713, diceCount: 5, minTarget: 18, maxTarget: 120, blockedOps: ["-"] },
-  { id: "volcano", name: "🌋 8. Caldera Crest", desc: "Magma vents block Division (/) & Factorials (!) • Pure powers & products.", seedBase: 80831, diceCount: 5, minTarget: 20, maxTarget: 140, blockedOps: ["/", "!"] },
-  { id: "zen", name: "🎋 9. Bamboo Gardens", desc: "Pure Arithmetic sanctuary • No ^, !, or ( ) allowed—just +, −, *, /.", seedBase: 90947, diceCount: 5, minTarget: 10, maxTarget: 85, blockedOps: ["^", "!", "(", ")"] },
-  { id: "skyline", name: "🏙️ 10. Metro Skyline", desc: "Urban rooftop course • Mid-high targets (50–160) with full bag unlocked.", seedBase: 11059, diceCount: 5, minTarget: 50, maxTarget: 160, blockedOps: [] },
-  { id: "savanna", name: "🦁 11. Serengeti Plains", desc: "Wide open 6-die safari • Extra die opens creative low-stroke shortcuts.", seedBase: 12163, diceCount: 6, minTarget: 35, maxTarget: 180, blockedOps: [] },
-  { id: "fjord", name: "🚢 12. Nordic Fjord", desc: "Deep-water cliffs • 4 dice with no Multiplication (*) allowed.", seedBase: 13291, diceCount: 4, minTarget: 6, maxTarget: 65, blockedOps: ["*"] },
-  { id: "dunes", name: "🐪 13. Sahara Dunes", desc: "Scorching targets (110–260) • Master exponent & factorial combinations.", seedBase: 14387, diceCount: 5, minTarget: 110, maxTarget: 260, blockedOps: [] },
-  { id: "redwood", name: "🌲 14. Sequoia Grove", desc: "Towering timber blocks + and − • Multiplicative & exponential golf only!", seedBase: 15493, diceCount: 5, minTarget: 12, maxTarget: 120, blockedOps: ["+", "-"] },
-  { id: "oasis", name: "🌴 15. Mirage Oasis", desc: "No Division (/) & No Parentheses ( ) • Clean linear expressions win.", seedBase: 16579, diceCount: 5, minTarget: 15, maxTarget: 110, blockedOps: ["/", "(", ")"] },
-  { id: "tundra", name: "🧊 16. Permafrost Peak", desc: "Sub-zero wind freezes Exponents (^) • Lean on factorials (!) and grouping.", seedBase: 17681, diceCount: 5, minTarget: 20, maxTarget: 150, blockedOps: ["^"] },
-  { id: "harbor", name: "⚓ 17. Ironclad Harbor", desc: "6 dice & No Parentheses ( ) • Navigate order of operations across 6 dice.", seedBase: 18797, diceCount: 6, minTarget: 40, maxTarget: 200, blockedOps: ["(", ")"] },
-  { id: "cosmos", name: "🪐 18. Astral Observatory", desc: "Orbital gravity • 4 dice with giant targets (45–180) requiring ^ or !.", seedBase: 19889, diceCount: 4, minTarget: 45, maxTarget: 180, blockedOps: [] },
-  { id: "citadel", name: "🏰 19. Obsidian Citadel", desc: "Fortress gauntlet • No *, No ^, No ( ) — pure +, −, /, ! mastery.", seedBase: 20983, diceCount: 5, minTarget: 10, maxTarget: 90, blockedOps: ["*", "^", "(", ")"] },
-  { id: "championship", name: "👑 20. Qu0x! National Championship", desc: "Tour Grand Finale • 6 dice, massive targets (90–300), and deep tournament lines.", seedBase: 22111, diceCount: 6, minTarget: 90, maxTarget: 300, blockedOps: [] }
+  { id: "meadows", name: "🌿 1. Emerald Meadows", desc: "Classic Parkland • 5 dice, balanced targets (12–90) & full bag unlocked.", ruleTag: "Standard 5-Die • Full Bag", seedBase: 10111, diceCount: 5, minTarget: 12, maxTarget: 90, blockedOps: [], requiredOps: [], maxOps: {}, parOffset: 3 },
+  { id: "links", name: "🌬️ 2. Pebble Links", desc: "Coastal Winds • No Parentheses ( ) allowed — pure order-of-operations shots.", ruleTag: "🚫 No ( )", seedBase: 20233, diceCount: 5, minTarget: 15, maxTarget: 105, blockedOps: ["(", ")"], requiredOps: [], maxOps: {}, parOffset: 3 },
+  { id: "canyon", name: "🏜️ 3. Red Rock Canyon", desc: "Power Shot Mesa • Must Use Exponent (^) on every hole (targets 60–210).", ruleTag: "⭐ Must Use ^", seedBase: 30347, diceCount: 5, minTarget: 60, maxTarget: 210, blockedOps: [], requiredOps: ["^"], maxOps: {}, parOffset: 3 },
+  { id: "glacier", name: "❄️ 4. Frostbite Ridge", desc: "Frozen Bunker • Multiplication (*) is blocked — rely on +, −, /, and ^.", ruleTag: "🚫 No *", seedBase: 40459, diceCount: 5, minTarget: 12, maxTarget: 95, blockedOps: ["*"], requiredOps: [], maxOps: {}, parOffset: 3 },
+  { id: "atoll", name: "🏝️ 5. Four-Die Atoll", desc: "Island Sprint • Only 4 dice per hole for crisp, low-stroke precision.", ruleTag: "🎲 4 Dice Only", seedBase: 50581, diceCount: 4, minTarget: 8, maxTarget: 72, blockedOps: [], requiredOps: [], maxOps: {}, parOffset: 3 },
+  { id: "bayou", name: "🐊 6. Cypress Bayou", desc: "Swamp Hazard • Addition (+) is blocked — build with −, *, /, ^, and !.", ruleTag: "🚫 No +", seedBase: 60697, diceCount: 5, minTarget: 12, maxTarget: 100, blockedOps: ["+"], requiredOps: [], maxOps: {}, parOffset: 3 },
+  { id: "highlands", name: "⛰️ 7. Highland Heather", desc: "Upward Moorland • Subtraction (−) is blocked — climb cleanly to target.", ruleTag: "🚫 No −", seedBase: 70713, diceCount: 5, minTarget: 18, maxTarget: 120, blockedOps: ["-"], requiredOps: [], maxOps: {}, parOffset: 3 },
+  { id: "volcano", name: "🌋 8. Caldera Crest", desc: "Magma Vents • Must Use Factorial (!) on every hole (targets 24–160).", ruleTag: "⭐ Must Use !", seedBase: 80831, diceCount: 5, minTarget: 24, maxTarget: 160, blockedOps: [], requiredOps: ["!"], maxOps: {}, parOffset: 3 },
+  { id: "zen", name: "🎋 9. Bamboo Gardens", desc: "Pure Arithmetic • No ^, !, or ( ) allowed — just +, −, *, and /.", ruleTag: "🚫 No ^ ! ( )", seedBase: 90947, diceCount: 5, minTarget: 10, maxTarget: 85, blockedOps: ["^", "!", "(", ")"], requiredOps: [], maxOps: {}, parOffset: 3 },
+  { id: "skyline", name: "🏙️ 10. Metro Skyline", desc: "Addition Ration • Max 1 Addition (+) per hole (targets 35–140).", ruleTag: "⚠️ Max 1 +", seedBase: 11059, diceCount: 5, minTarget: 35, maxTarget: 140, blockedOps: [], requiredOps: [], maxOps: { "+": 1 }, parOffset: 3 },
+  { id: "savanna", name: "🦁 11. Serengeti Plains", desc: "6-Die Safari • Six dice per hole with wide targets (40–190) & deep lines.", ruleTag: "🎲 6 Dice", seedBase: 12163, diceCount: 6, minTarget: 40, maxTarget: 190, blockedOps: [], requiredOps: [], maxOps: {}, parOffset: 3 },
+  { id: "fjord", name: "🚢 12. Nordic Fjord", desc: "Arctic Cliff • 4 dice with No Multiplication (*) — surgical shots only.", ruleTag: "🎲 4 Dice • 🚫 No *", seedBase: 13291, diceCount: 4, minTarget: 6, maxTarget: 65, blockedOps: ["*"], requiredOps: [], maxOps: {}, parOffset: 3 },
+  { id: "dunes", name: "🐪 13. Sahara Dunes", desc: "Product Quota • Max 1 Multiplication (*) on giant desert targets (80–240).", ruleTag: "⚠️ Max 1 *", seedBase: 14387, diceCount: 5, minTarget: 80, maxTarget: 240, blockedOps: [], requiredOps: [], maxOps: { "*": 1 }, parOffset: 3 },
+  { id: "redwood", name: "🌲 14. Sequoia Grove", desc: "Timber Canopy • Both + and − are blocked — multiplicative & power golf only!", ruleTag: "🚫 No + or −", seedBase: 15493, diceCount: 5, minTarget: 12, maxTarget: 120, blockedOps: ["+", "-"], requiredOps: [], maxOps: {}, parOffset: 3 },
+  { id: "oasis", name: "🌴 15. Mirage Oasis", desc: "Exact Ratios • Must Use Division (/) on every hole (targets 10–95).", ruleTag: "⭐ Must Use /", seedBase: 16579, diceCount: 5, minTarget: 10, maxTarget: 95, blockedOps: [], requiredOps: ["/"], maxOps: {}, parOffset: 3 },
+  { id: "tundra", name: "🧊 16. Permafrost Peak", desc: "Sub-Zero Grouping • No Exponents (^) & Max 1 Parentheses Pair ( ).", ruleTag: "🚫 No ^ • ⚠️ Max 1 ( )", seedBase: 17681, diceCount: 5, minTarget: 20, maxTarget: 145, blockedOps: ["^"], requiredOps: [], maxOps: { "(": 1, ")": 1 }, parOffset: 3 },
+  { id: "harbor", name: "⚓ 17. Ironclad Harbor", desc: "6-Die Gauntlet • 6 dice with No Parentheses ( ) allowed.", ruleTag: "🎲 6 Dice • 🚫 No ( )", seedBase: 18797, diceCount: 6, minTarget: 45, maxTarget: 210, blockedOps: ["(", ")"], requiredOps: [], maxOps: {}, parOffset: 3 },
+  { id: "cosmos", name: "🪐 18. Astral Observatory", desc: "Orbital Launch • 4 dice & Must Use Exponent (^) on targets 36–180.", ruleTag: "🎲 4 Dice • ⭐ Must Use ^", seedBase: 19889, diceCount: 4, minTarget: 36, maxTarget: 180, blockedOps: [], requiredOps: ["^"], maxOps: {}, parOffset: 3 },
+  { id: "citadel", name: "🏰 19. Obsidian Citadel", desc: "Strict Rationing • Max 1 Addition (+), Max 1 Multiplication (*) & No ( ).", ruleTag: "🚫 No ( ) • ⚠️ Max 1 + & *", seedBase: 20983, diceCount: 5, minTarget: 15, maxTarget: 110, blockedOps: ["(", ")"], requiredOps: [], maxOps: { "+": 1, "*": 1 }, parOffset: 3 },
+  { id: "championship", name: "👑 20. Qu0x! National Championship", desc: "Tour Major Finale • 6 dice, No ( ), Must Use ^, Max 1 +, Tight Major Par (+1) & targets 140–340!", ruleTag: "👑 6 Dice • 🚫 No ( ) • ⭐ Must ^ • ⚠️ Max 1 + • Tight Par", seedBase: 22111, diceCount: 6, minTarget: 140, maxTarget: 340, blockedOps: ["(", ")"], requiredOps: ["^"], maxOps: { "+": 1 }, parOffset: 1 }
 ];
 
 let golfStats = JSON.parse(
@@ -946,43 +946,84 @@ function getCampaignLevelConfig(levelIdx) {
   return { levelIdx, worldIdx, worldName, stageInWorld, isBoss, rule };
 }
 
-// ==================== GOLF COURSE HOLE GENERATOR (WITH EXACT DP PAR) ====================
+// ==================== GOLF COURSE HOLE GENERATOR (WITH EXACT DP PAR & COURSE RULES) ====================
 function getGolfHolePuzzle(courseIdx, holeIdx) {
   const cacheKey = `${courseIdx}-${holeIdx}`;
   if (golfHoleCache.has(cacheKey)) return golfHoleCache.get(cacheKey);
 
   const course = golfCourses[courseIdx];
+  const parOffset = typeof course.parOffset === "number" ? course.parOffset : 3;
+  const reqOps = course.requiredOps || [];
+  const maxOps = course.maxOps || {};
+  const hasExtraConstraints = reqOps.length > 0 || Object.keys(maxOps).length > 0;
+
+  // Avoid repeating targets already generated on the same 18-hole course
+  const usedTargets = new Set();
+  for (let h = 0; h < 18; h++) {
+    if (h !== holeIdx && golfHoleCache.has(`${courseIdx}-${h}`)) {
+      usedTargets.add(golfHoleCache.get(`${courseIdx}-${h}`).target);
+    }
+  }
+
   const holeSeed = course.seedBase + (holeIdx + 1) * 1999;
   const rand = mulberry32(holeSeed);
 
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const rolledDice = Array.from({ length: course.diceCount }, () => Math.floor(rand() * 6) + 1);
-    const exactMap = computeExactGolfReachableMap(
-      rolledDice,
-      course.blockedOps,
-      course.minTarget,
-      course.maxTarget
-    );
+  if (hasExtraConstraints) {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const puz = generateSolvablePuzzle({
+        seed: holeSeed + attempt * 7919,
+        diceCount: course.diceCount,
+        minTarget: course.minTarget,
+        maxTarget: course.maxTarget,
+        blockedOps: course.blockedOps || [],
+        requiredOps: reqOps,
+        maxOps: maxOps
+      });
+      if (puz && puz.dice && puz.target !== undefined) {
+        if (usedTargets.has(puz.target) && attempt < 4) continue;
+        const sampleStrokes = puz.sampleExpr ? calculateGolfStrokes(puz.sampleExpr) : (course.diceCount + 2);
+        const result = {
+          course,
+          dice: puz.dice,
+          target: puz.target,
+          par: Math.max(course.diceCount, sampleStrokes + Math.max(1, parOffset - 1))
+        };
+        golfHoleCache.set(cacheKey, result);
+        return result;
+      }
+    }
+  } else {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const rolledDice = Array.from({ length: course.diceCount }, () => Math.floor(rand() * 6) + 1);
+      const exactMap = computeExactGolfReachableMap(
+        rolledDice,
+        course.blockedOps || [],
+        course.minTarget,
+        course.maxTarget
+      );
 
-    if (exactMap.size > 0) {
-      const entries = Array.from(exactMap.entries());
-      const [chosenTarget, exactMinStrokes] = entries[Math.floor(rand() * entries.length)];
-      const result = {
-        course,
-        dice: rolledDice,
-        target: chosenTarget,
-        par: exactMinStrokes + 3
-      };
-      golfHoleCache.set(cacheKey, result);
-      return result;
+      if (exactMap.size > 0) {
+        const entries = Array.from(exactMap.entries());
+        const freshEntries = entries.filter(([t]) => !usedTargets.has(t));
+        const pool = freshEntries.length > 0 ? freshEntries : entries;
+        const [chosenTarget, exactMinStrokes] = pool[Math.floor(rand() * pool.length)];
+        const result = {
+          course,
+          dice: rolledDice,
+          target: chosenTarget,
+          par: exactMinStrokes + parOffset
+        };
+        golfHoleCache.set(cacheKey, result);
+        return result;
+      }
     }
   }
 
   const fallback = {
     course,
     dice: [2, 3, 4, 5, 6, 1].slice(0, course.diceCount),
-    target: 14,
-    par: (course.diceCount - 1) + 3
+    target: Math.max(course.minTarget, 14),
+    par: (course.diceCount - 1) + parOffset
   };
   golfHoleCache.set(cacheKey, fallback);
   return fallback;
@@ -1278,8 +1319,8 @@ function generatePuzzle(day) {
     requiredDiceCount = holeData.course.diceCount;
     activeConstraints = {
       blockedOps: holeData.course.blockedOps || [],
-      requiredOps: [],
-      maxOps: {}
+      requiredOps: holeData.course.requiredOps || [],
+      maxOps: holeData.course.maxOps || {}
     };
     diceValues = holeData.dice;
     target = holeData.target;
@@ -2542,7 +2583,8 @@ function buildNineHoleTableHTML(startHole, endHole, label) {
 
 function renderGolfUI() {
   const course = golfCourses[activeGolfCourseIdx];
-  document.getElementById("golfCourseDesc").innerText = course.desc;
+  const rulePrefix = course.ruleTag ? `[${course.ruleTag}] ` : "";
+  document.getElementById("golfCourseDesc").innerText = `${rulePrefix}${course.desc}`;
   document.getElementById("golfHoleTitle").innerText = `⛳ Hole ${activeGolfHoleIdx + 1} / 18`;
   document.getElementById("golfParBadge").innerText = `⛳ Par: ${golfHolePar}`;
   document.getElementById("golfStrokeBadge").innerText = `Current: 0 strokes`;
