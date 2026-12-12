@@ -833,7 +833,24 @@ function generateSolvablePuzzle(options = {}) {
         return raw;
       }
 
-      const expr = buildNode(pool);
+      let expr;
+      if (!canUseParens && rand() < 0.65) {
+        const parts = [];
+        for (let idx = 0; idx < pool.length; idx++) {
+          let val = pool[idx];
+          let tok = String(val);
+          if (canUseFact && (val === 3 || val === 4) && rand() < 0.22) {
+            tok = `${val}!`;
+          }
+          parts.push(tok);
+          if (idx < pool.length - 1) {
+            parts.push(binaryOps[Math.floor(rand() * binaryOps.length)]);
+          }
+        }
+        expr = parts.join("");
+      } else {
+        expr = buildNode(pool);
+      }
 
       if (requiredOps.some(req => !expr.includes(req))) continue;
 
@@ -969,54 +986,42 @@ function getGolfHolePuzzle(courseIdx, holeIdx) {
   const holeSeed = course.seedBase + (holeIdx + 1) * 1999;
   const rand = mulberry32(holeSeed);
 
-  if (hasExtraConstraints) {
-    for (let attempt = 0; attempt < 24; attempt++) {
-      const puz = generateSolvablePuzzle({
-        seed: holeSeed + attempt * 7919,
-        diceCount: course.diceCount,
-        minTarget: course.minTarget,
-        maxTarget: course.maxTarget,
-        blockedOps: course.blockedOps || [],
-        requiredOps: reqOps,
-        maxOps: maxOps
-      });
-      if (puz && puz.dice && puz.target !== undefined && !puz.isFallback) {
-        if (usedTargets.has(puz.target) && attempt < 20) continue;
+  for (let attempt = 0; attempt < 32; attempt++) {
+    const puz = generateSolvablePuzzle({
+      seed: holeSeed + attempt * 7919,
+      diceCount: course.diceCount,
+      minTarget: course.minTarget,
+      maxTarget: course.maxTarget,
+      blockedOps: course.blockedOps || [],
+      requiredOps: reqOps,
+      maxOps: maxOps
+    });
+    if (puz && puz.dice && puz.target !== undefined && !puz.isFallback) {
+      if (usedTargets.has(puz.target) && attempt < 26) continue;
+      let computedPar = null;
+      if (!hasExtraConstraints && course.diceCount <= 5) {
+        const exactMap = computeExactGolfReachableMap(
+          puz.dice,
+          course.blockedOps || [],
+          puz.target,
+          puz.target
+        );
+        if (exactMap.has(puz.target)) {
+          computedPar = exactMap.get(puz.target) + parOffset;
+        }
+      }
+      if (computedPar === null) {
         const sampleStrokes = puz.sampleExpr ? calculateGolfStrokes(puz.sampleExpr) : (course.diceCount + 2);
-        const result = {
-          course,
-          dice: puz.dice,
-          target: puz.target,
-          par: Math.max(course.diceCount, sampleStrokes + Math.max(1, parOffset - 1))
-        };
-        golfHoleCache.set(cacheKey, result);
-        return result;
+        computedPar = Math.max(course.diceCount, sampleStrokes + Math.max(1, parOffset - 1));
       }
-    }
-  } else {
-    for (let attempt = 0; attempt < 32; attempt++) {
-      const rolledDice = Array.from({ length: course.diceCount }, () => Math.floor(rand() * 6) + 1);
-      const exactMap = computeExactGolfReachableMap(
-        rolledDice,
-        course.blockedOps || [],
-        course.minTarget,
-        course.maxTarget
-      );
-
-      if (exactMap.size > 0) {
-        const entries = Array.from(exactMap.entries());
-        const freshEntries = entries.filter(([t]) => !usedTargets.has(t));
-        const pool = freshEntries.length > 0 ? freshEntries : entries;
-        const [chosenTarget, exactMinStrokes] = pool[Math.floor(rand() * pool.length)];
-        const result = {
-          course,
-          dice: rolledDice,
-          target: chosenTarget,
-          par: exactMinStrokes + parOffset
-        };
-        golfHoleCache.set(cacheKey, result);
-        return result;
-      }
+      const result = {
+        course,
+        dice: puz.dice,
+        target: puz.target,
+        par: computedPar
+      };
+      golfHoleCache.set(cacheKey, result);
+      return result;
     }
   }
 
@@ -1904,12 +1909,32 @@ function submit() {
     return;
   }
 
-  if (activeConstraints && activeConstraints.requiredOps) {
-    for (const req of activeConstraints.requiredOps) {
-      if (!expressionBox.innerText.includes(req)) {
-        const reqLabel = req === "(" ? "parentheses ( )" : `'${req}'`;
-        alert(`Rule Violation: Your expression must include ${reqLabel}!`);
-        return;
+  if (activeConstraints) {
+    const rawExpr = expressionBox.innerText;
+    if (activeConstraints.blockedOps) {
+      for (const blk of activeConstraints.blockedOps) {
+        if (rawExpr.includes(blk)) {
+          alert(`Rule Violation: '${blk}' is blocked on this course/level!`);
+          return;
+        }
+      }
+    }
+    if (activeConstraints.maxOps) {
+      for (const [op, limit] of Object.entries(activeConstraints.maxOps)) {
+        const used = rawExpr.split(op).length - 1;
+        if (used > limit) {
+          alert(`Rule Violation: You may use '${op}' at most ${limit} time(s)!`);
+          return;
+        }
+      }
+    }
+    if (activeConstraints.requiredOps) {
+      for (const req of activeConstraints.requiredOps) {
+        if (!rawExpr.includes(req)) {
+          const reqLabel = req === "(" ? "parentheses ( )" : `'${req}'`;
+          alert(`Rule Violation: Your expression must include ${reqLabel}!`);
+          return;
+        }
       }
     }
   }

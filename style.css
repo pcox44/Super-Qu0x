@@ -2398,3 +2398,15 @@ body.theme-dark .golf-affix-badge {
   color: #d8f3dc;
   border-color: #40916c;
 }
+
+/* High-visibility blocked & required operator styling */
+#buttonGrid button.op-blocked,
+#buttonGrid button:disabled.op-blocked {
+  opacity: 0.28 !important;
+  background: #3a1c1c !important;
+  color: #ff8a8a !important;
+  border-color: #a33b3b !important;
+  text-decoration: line-through;
+  cursor: not-allowed !important;
+  pointer-events: none;
+}
