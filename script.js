@@ -233,120 +233,216 @@ function playSoundFX(type) {
       osc.start(now);
       osc.stop(now + 0.16);
     } else if (type === "win_daily" || type === "win") {
-      // 🔥 FIRE & TRIUMPHANT FANFARE (Daily Qu0x! & Arcade)
-      const fireLen = Math.floor(audioCtx.sampleRate * 0.45);
-      const fireBuf = audioCtx.createBuffer(1, fireLen, audioCtx.sampleRate);
-      const fireData = fireBuf.getChannelData(0);
-      for (let i = 0; i < fireLen; i++) {
-        fireData[i] = (Math.random() * 2 - 1) * (Math.random() > 0.92 ? 1.0 : 0.25);
-      }
-      const fireNoise = audioCtx.createBufferSource();
-      fireNoise.buffer = fireBuf;
-      const fireFilter = audioCtx.createBiquadFilter();
-      fireFilter.type = "bandpass";
-      fireFilter.frequency.setValueAtTime(480, now);
-      fireFilter.frequency.exponentialRampToValueAtTime(1250, now + 0.42);
-      const fireGain = audioCtx.createGain();
-      fireGain.gain.setValueAtTime(0.09, now);
-      fireGain.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
-      fireNoise.connect(fireFilter);
-      fireFilter.connect(fireGain);
-      fireGain.connect(audioCtx.destination);
-      fireNoise.start(now);
-      fireNoise.stop(now + 0.45);
+      // 🔥 REALISTIC ROARING CAMPFIRE & SHARP WOOD CRACKLES (Daily Qu0x!)
+      const dur = 2.2;
+      const sr = audioCtx.sampleRate;
+      const buf = audioCtx.createBuffer(1, Math.floor(sr * dur), sr);
+      const data = buf.getChannelData(0);
 
-      const notes = [523.25, 659.25, 783.99, 1046.5];
-      notes.forEach((freq, idx) => {
-        const o = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        o.type = "triangle";
-        o.frequency.setValueAtTime(freq, now + idx * 0.08);
-        g.gain.setValueAtTime(0.14, now + idx * 0.08);
-        g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.38);
-        o.connect(g);
-        g.connect(audioCtx.destination);
-        o.start(now + idx * 0.08);
-        o.stop(now + idx * 0.08 + 0.4);
-      });
+      let lastOut = 0;
+      let crackleEnv = 0;
+      for (let i = 0; i < data.length; i++) {
+        const white = Math.random() * 2 - 1;
+        // Warm low-mid fire roar (Brownian-ish filtered noise)
+        lastOut = (lastOut + 0.04 * white) / 1.04;
+        const roar = lastOut * 3.2;
+
+        // Sharp organic wood pops & crackles
+        if (Math.random() < 0.0045) {
+          crackleEnv = 0.7 + Math.random() * 0.5;
+        }
+        const snap = white * crackleEnv;
+        crackleEnv *= 0.94;
+
+        // Overall fade-in and natural die-down envelope
+        const t = i / sr;
+        const env = t < 0.15 ? t / 0.15 : Math.max(0, 1 - (t - 0.15) / (dur - 0.15));
+        data[i] = (roar * 0.55 + snap * 0.85) * env;
+      }
+
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+
+      const hp = audioCtx.createBiquadFilter();
+      hp.type = "highpass";
+      hp.frequency.setValueAtTime(140, now);
+
+      const masterGain = audioCtx.createGain();
+      masterGain.gain.setValueAtTime(0.42, now);
+
+      src.connect(hp);
+      hp.connect(masterGain);
+      masterGain.connect(audioCtx.destination);
+      src.start(now);
+      src.stop(now + dur);
     } else if (type === "win_reverse") {
-      // ❄️ CRYSTALLINE ICE CHIMES (!x0uQ)
-      const iceNotes = [1318.5, 1174.66, 987.77, 1567.98, 2093.0];
-      iceNotes.forEach((freq, idx) => {
-        const o = audioCtx.createOscillator();
+      // ❄️ ICE CRACKING, SHATTERING & FROSTY SHIMMER (!x0uQ)
+      const dur = 2.0;
+      const sr = audioCtx.sampleRate;
+      const buf = audioCtx.createBuffer(1, Math.floor(sr * dur), sr);
+      const data = buf.getChannelData(0);
+
+      // Fracture impulse timestamps (glacier stress cracks + ice shard tinkle)
+      const crackTimes = [0.02, 0.14, 0.23, 0.41, 0.58, 0.79, 1.05, 1.32];
+      let env = 0;
+      for (let i = 0; i < data.length; i++) {
+        const t = i / sr;
+        for (let c = 0; c < crackTimes.length; c++) {
+          if (Math.abs(t - crackTimes[c]) < 0.0005) {
+            env = 1.0 - c * 0.08;
+          }
+        }
+        const white = Math.random() * 2 - 1;
+        data[i] = white * env;
+        env *= 0.965;
+      }
+
+      const noiseSrc = audioCtx.createBufferSource();
+      noiseSrc.buffer = buf;
+
+      const bp = audioCtx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.setValueAtTime(3400, now);
+      bp.Q.setValueAtTime(2.8, now);
+
+      const iceGain = audioCtx.createGain();
+      iceGain.gain.setValueAtTime(0.48, now);
+
+      noiseSrc.connect(bp);
+      bp.connect(iceGain);
+      iceGain.connect(audioCtx.destination);
+      noiseSrc.start(now);
+      noiseSrc.stop(now + dur);
+
+      // High-frequency brittle crystalline stress pings (ice sheet snapping)
+      [2850, 3620, 4180, 3190, 4690].forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
         const g = audioCtx.createGain();
-        o.type = "sine";
-        const t0 = now + idx * 0.075;
-        o.frequency.setValueAtTime(freq, t0);
+        const t0 = now + idx * 0.16 + 0.03;
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, t0);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.72, t0 + 0.09);
         g.gain.setValueAtTime(0.11, t0);
-        g.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.55);
-        o.connect(g);
+        g.gain.exponentialRampToValueAtTime(0.0005, t0 + 0.11);
+        osc.connect(g);
         g.connect(audioCtx.destination);
-        o.start(t0);
-        o.stop(t0 + 0.58);
+        osc.start(t0);
+        osc.stop(t0 + 0.12);
       });
     } else if (type === "win_elite") {
-      // ☣️ TOXIC SLUDGE BUBBLES & RADIOACTIVE SYNTH (Mutator)
-      const bubbleFreqs = [190, 280, 220, 390, 310, 560];
-      bubbleFreqs.forEach((freq, idx) => {
-        const o = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        o.type = "sawtooth";
-        const t0 = now + idx * 0.065;
-        o.frequency.setValueAtTime(freq, t0);
-        o.frequency.exponentialRampToValueAtTime(freq * 1.48, t0 + 0.085);
-        g.gain.setValueAtTime(0.09, t0);
-        g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.14);
-        o.connect(g);
-        g.connect(audioCtx.destination);
-        o.start(t0);
-        o.stop(t0 + 0.15);
+      // ☢️ RADIOACTIVE WARNING: GEIGER COUNTER CLICKS + NUCLEAR HAZARD SIREN (Mutator)
+      // 1. Rapid Geiger counter radiation clicks
+      const clickTimes = [0.02, 0.06, 0.09, 0.15, 0.18, 0.21, 0.27, 0.31, 0.39, 0.45, 0.54, 0.68, 0.85, 1.08, 1.35, 1.65];
+      clickTimes.forEach(offset => {
+        const clickOsc = audioCtx.createOscillator();
+        const clickGain = audioCtx.createGain();
+        clickOsc.type = "square";
+        clickOsc.frequency.setValueAtTime(2200, now + offset);
+        clickOsc.frequency.exponentialRampToValueAtTime(420, now + offset + 0.012);
+        clickGain.gain.setValueAtTime(0.18, now + offset);
+        clickGain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.015);
+        clickOsc.connect(clickGain);
+        clickGain.connect(audioCtx.destination);
+        clickOsc.start(now + offset);
+        clickOsc.stop(now + offset + 0.018);
+      });
+
+      // 2. Two-pulse nuclear containment warning alarm ("WEE-OOH  WEE-OOH")
+      [0.12, 0.98].forEach(startOffset => {
+        const siren = audioCtx.createOscillator();
+        const filter = audioCtx.createBiquadFilter();
+        const sGain = audioCtx.createGain();
+
+        siren.type = "sawtooth";
+        siren.frequency.setValueAtTime(580, now + startOffset);
+        siren.frequency.exponentialRampToValueAtTime(940, now + startOffset + 0.32);
+        siren.frequency.exponentialRampToValueAtTime(540, now + startOffset + 0.72);
+
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(1800, now + startOffset);
+
+        sGain.gain.setValueAtTime(0.001, now + startOffset);
+        sGain.gain.linearRampToValueAtTime(0.16, now + startOffset + 0.06);
+        sGain.gain.setValueAtTime(0.16, now + startOffset + 0.62);
+        sGain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + 0.76);
+
+        siren.connect(filter);
+        filter.connect(sGain);
+        sGain.connect(audioCtx.destination);
+
+        siren.start(now + startOffset);
+        siren.stop(now + startOffset + 0.78);
       });
     } else if (type === "win_golf" || type === "golfwin") {
-      // ⛳ BALL IN CUP + POLITE GOLF CLAP (Golf & Daily Golf)
-      [340, 260].forEach((f, idx) => {
+      // ⛳ BALL DROPPING INTO CUP + REALISTIC GALLERY HAND CLAPPING (Golf & Daily Golf)
+      // 1. Hollow golf cup drop ("plunk-rattle")
+      [330, 245].forEach((f, idx) => {
         const cupOsc = audioCtx.createOscillator();
         const cupGain = audioCtx.createGain();
         cupOsc.type = "sine";
-        cupOsc.frequency.setValueAtTime(f, now + idx * 0.065);
-        cupOsc.frequency.exponentialRampToValueAtTime(f * 0.65, now + idx * 0.065 + 0.07);
-        cupGain.gain.setValueAtTime(0.16, now + idx * 0.065);
-        cupGain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.065 + 0.08);
+        cupOsc.frequency.setValueAtTime(f, now + idx * 0.07);
+        cupOsc.frequency.exponentialRampToValueAtTime(f * 0.62, now + idx * 0.07 + 0.075);
+        cupGain.gain.setValueAtTime(0.18, now + idx * 0.07);
+        cupGain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.085);
         cupOsc.connect(cupGain);
         cupGain.connect(audioCtx.destination);
-        cupOsc.start(now + idx * 0.065);
-        cupOsc.stop(now + idx * 0.065 + 0.09);
+        cupOsc.start(now + idx * 0.07);
+        cupOsc.stop(now + idx * 0.07 + 0.09);
       });
 
-      const bufferSize = Math.floor(audioCtx.sampleRate * 1.6);
-      const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-      const output = noiseBuffer.getChannelData(0);
-      for (let i = 0; i < bufferSize; i++) {
-        output[i] = Math.random() * 2 - 1;
+      // 2. Realistic multi-person hand clapping (slap transient + palm cavity resonance)
+      const sr = audioCtx.sampleRate;
+      const clapLen = Math.floor(sr * 0.14);
+      const clapBuf = audioCtx.createBuffer(1, clapLen, sr);
+      const clapData = clapBuf.getChannelData(0);
+      for (let i = 0; i < clapLen; i++) {
+        const t = i / sr;
+        // Sharp initial palm-slap transient + quick decay + tiny secondary bounce
+        const primary = Math.exp(-t * 58);
+        const bounce = t > 0.014 ? 0.42 * Math.exp(-(t - 0.014) * 52) : 0;
+        clapData[i] = (Math.random() * 2 - 1) * (primary + bounce);
       }
 
-      const clapStart = now + 0.22;
-      const clapOffsets = [0, 0.11, 0.21, 0.32, 0.42, 0.53, 0.64, 0.76, 0.89, 1.03, 1.18];
-      clapOffsets.forEach((offset, idx) => {
-        const noise = audioCtx.createBufferSource();
-        noise.buffer = noiseBuffer;
+      // 24 overlapping claps from a polite golf gallery fading out naturally
+      const clapStart = now + 0.24;
+      const totalClaps = 24;
+      for (let c = 0; c < totalClaps; c++) {
+        // Staggered timing: builds quickly, steady polite rhythm, then trails off
+        const progress = c / totalClaps;
+        const offset = progress * 1.65 + (Math.sin(c * 19.7) * 0.025);
+        const t0 = Math.max(clapStart, clapStart + offset);
 
-        const filter = audioCtx.createBiquadFilter();
-        filter.type = "bandpass";
-        filter.frequency.setValueAtTime(1100 + (idx % 3) * 240, clapStart + offset);
-        filter.Q.setValueAtTime(1.4, clapStart + offset);
+        const src = audioCtx.createBufferSource();
+        src.buffer = clapBuf;
+        // Slight pitch/speed variation per pair of hands
+        src.playbackRate.setValueAtTime(0.88 + (c % 5) * 0.06, t0);
 
-        const env = audioCtx.createGain();
-        const peak = idx < 7 ? 0.14 : 0.14 * (1 - (idx - 6) / 6);
-        env.gain.setValueAtTime(0.0001, clapStart + offset);
-        env.gain.linearRampToValueAtTime(Math.max(0.02, peak), clapStart + offset + 0.015);
-        env.gain.exponentialRampToValueAtTime(0.0008, clapStart + offset + 0.11);
+        // Palm-cup resonance filter (~950Hz - 1450Hz)
+        const palmFilter = audioCtx.createBiquadFilter();
+        palmFilter.type = "bandpass";
+        palmFilter.frequency.setValueAtTime(980 + (c % 4) * 140, t0);
+        palmFilter.Q.setValueAtTime(1.8, t0);
 
-        noise.connect(filter);
-        filter.connect(env);
-        env.connect(audioCtx.destination);
-        noise.start(clapStart + offset);
-        noise.stop(clapStart + offset + 0.12);
-      });
+        // High-frequency skin slap presence
+        const slapFilter = audioCtx.createBiquadFilter();
+        slapFilter.type = "highshelf";
+        slapFilter.frequency.setValueAtTime(2400, t0);
+        slapFilter.gain.setValueAtTime(4.5, t0);
+
+        const gain = audioCtx.createGain();
+        const crowdFade = progress < 0.15
+          ? (0.4 + 0.6 * (progress / 0.15))
+          : (progress > 0.65 ? Math.max(0.12, 1 - (progress - 0.65) / 0.35) : 1.0);
+        gain.gain.setValueAtTime(0.28 * crowdFade, t0);
+
+        src.connect(palmFilter);
+        palmFilter.connect(slapFilter);
+        slapFilter.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        src.start(t0);
+        src.stop(t0 + 0.14);
+      }
     }
   } catch (e) {}
 }
@@ -3364,21 +3460,44 @@ if (pendingSharedSandbox) {
 }
 
 
-// ==================== USER LOGIN, ACCOUNT SWITCHER & SYNC CODE ====================
-function encodeProfileSyncCode() {
-  const payload = {
+// ==================== USER LOGIN, ACCOUNT SWITCHER & OFFLINE QR SYNC ====================
+function buildCompactSyncPayload() {
+  const raw = captureCurrentProgressSnapshot();
+  const compact = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (v && v !== "{}" && v !== "0" && v !== '{"5":null,"10":null,"15":null,"25":null,"50":null}') {
+      compact[k] = v;
+    }
+  }
+  return {
     v: 1,
-    u: currentUserProfile ? currentUserProfile.username : "Guest",
+    u: currentUserProfile ? currentUserProfile.username : "Player",
     p: currentUserProfile ? (currentUserProfile.pin || "") : "",
-    d: captureCurrentProgressSnapshot()
+    d: compact
   };
+}
+
+function encodeProfileSyncCode() {
+  const payload = buildCompactSyncPayload();
   const jsonStr = JSON.stringify(payload);
   const b64 = btoa(unescape(encodeURIComponent(jsonStr)));
   return `QU0X-SYNC-${b64}`;
 }
 
-function decodeProfileSyncCode(codeStr) {
-  const trimmed = (codeStr || "").trim();
+function buildSyncShareUrl() {
+  const code = encodeProfileSyncCode();
+  const baseUrl = `${window.location.origin}${window.location.pathname}`;
+  return `${baseUrl}#sync=${encodeURIComponent(code)}`;
+}
+
+function decodeProfileSyncCode(inputStr) {
+  let trimmed = (inputStr || "").trim();
+  // Support pasting a full URL containing #sync=... or ?sync=...
+  if (trimmed.includes("#sync=")) {
+    trimmed = decodeURIComponent(trimmed.split("#sync=")[1].split("&")[0]);
+  } else if (trimmed.includes("?sync=")) {
+    trimmed = decodeURIComponent(trimmed.split("?sync=")[1].split("&")[0]);
+  }
   if (!trimmed.startsWith("QU0X-SYNC-")) throw new Error("Invalid Sync Code format.");
   const b64 = trimmed.slice("QU0X-SYNC-".length);
   const jsonStr = decodeURIComponent(escape(atob(b64)));
@@ -3387,17 +3506,93 @@ function decodeProfileSyncCode(codeStr) {
   return parsed;
 }
 
+function renderSyncQrCode(containerId, statusNoteId) {
+  const container = document.getElementById(containerId);
+  const noteEl = statusNoteId ? document.getElementById(statusNoteId) : null;
+  if (!container) return;
+  container.innerHTML = "";
+
+  const syncUrl = buildSyncShareUrl();
+  const rawCode = encodeProfileSyncCode();
+  // Use full clickable URL if under QR capacity (~2200 chars), otherwise fall back to raw sync code
+  const qrPayload = syncUrl.length <= 2200 ? syncUrl : rawCode;
+
+  if (typeof QRCode === "function") {
+    try {
+      new QRCode(container, {
+        text: qrPayload,
+        width: 210,
+        height: 210,
+        colorDark: "#161622",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.L
+      });
+      if (noteEl) {
+        noteEl.innerText = syncUrl.length <= 2200
+          ? "📱 Point your phone or tablet camera here to open & sync!"
+          : "📱 Scan QR code with a QR reader, then paste into Transfer tab!";
+      }
+    } catch (err) {
+      container.innerHTML = `<div style="padding:12px;color:#b00020;font-size:0.85rem;">Save file too large for single QR — use Copy Code below!</div>`;
+    }
+  } else {
+    container.innerHTML = `<div style="padding:12px;color:#555;font-size:0.85rem;">QR library unavailable offline — use Copy Code below.</div>`;
+  }
+}
+
+function checkIncomingUrlSync() {
+  try {
+    const hash = window.location.hash || "";
+    const search = window.location.search || "";
+    let syncParam = "";
+    if (hash.includes("sync=")) {
+      syncParam = decodeURIComponent(hash.split("sync=")[1].split("&")[0]);
+    } else if (search.includes("sync=")) {
+      syncParam = decodeURIComponent(search.split("sync=")[1].split("&")[0]);
+    }
+    if (!syncParam) return;
+
+    const decoded = decodeProfileSyncCode(syncParam);
+    const uname = (decoded.u && decoded.u !== "Guest") ? decoded.u : "SyncedPlayer";
+    if (confirm(`📱 QR Sync Detected!
+
+Load progress for "${uname}" onto this device?`)) {
+      if (currentUserProfile) syncActiveProfileToStorage();
+      const key = uname.toLowerCase();
+      allUserAccounts[key] = {
+        username: uname,
+        pin: decoded.p || "",
+        updatedAt: Date.now(),
+        data: decoded.d
+      };
+      currentUserProfile = { username: uname, pin: decoded.p || "" };
+      _origSetItem("qu0xUserAccounts", JSON.stringify(allUserAccounts));
+      _origSetItem("qu0xCurrentUser", JSON.stringify(currentUserProfile));
+      applyProgressSnapshot(decoded.d);
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState({}, "", window.location.pathname);
+      }
+      alert(`✅ Synced "${uname}"! Reloading your stats and saved rounds...`);
+      location.reload();
+    } else if (window.history && window.history.replaceState) {
+      window.history.replaceState({}, "", window.location.pathname);
+    }
+  } catch (e) {
+    console.warn("QR sync URL check failed:", e);
+  }
+}
+
 function updateHeaderAuthButton() {
   const btn = document.getElementById("openAuthBtn");
   if (!btn) return;
   if (currentUserProfile && currentUserProfile.username) {
     btn.innerText = `👤 ${currentUserProfile.username}`;
     btn.classList.add("logged-in");
-    btn.title = `Signed in as ${currentUserProfile.username} (Click for Account & Sync)`;
+    btn.title = `Signed in as ${currentUserProfile.username} (Click for QR & Account Sync)`;
   } else {
-    btn.innerText = "👤 Sign In";
+    btn.innerText = "👤 Sign In / QR";
     btn.classList.remove("logged-in");
-    btn.title = "Sign In or Transfer Progress";
+    btn.title = "Sign In or Transfer Progress via QR Code";
   }
 }
 
@@ -3443,10 +3638,12 @@ function openAuthModal(forceSwitchView = false) {
       ? "PIN-Protected Profile • Auto-saving all modes & Golf rounds"
       : "Local Profile • Auto-saving all modes & Golf rounds";
     document.getElementById("exportSyncTextarea").value = encodeProfileSyncCode();
+    renderSyncQrCode("syncQrCodeContainer", "syncQrStatusNote");
   } else {
     inView.classList.add("hidden");
     outView.classList.remove("hidden");
     renderSavedProfilesChips();
+    renderSyncQrCode("guestQrCodeContainer", null);
   }
 
   modal.classList.remove("hidden");
@@ -3474,7 +3671,16 @@ document.getElementById("tabSyncCodeBtn").addEventListener("click", () => {
   document.getElementById("tabSignInBtn").classList.remove("active");
   document.getElementById("syncCodeImportView").classList.remove("hidden");
   document.getElementById("localAuthForm").classList.add("hidden");
+  renderSyncQrCode("guestQrCodeContainer", null);
 });
+
+const toggleQrBtn = document.getElementById("toggleQrBtn");
+if (toggleQrBtn) {
+  toggleQrBtn.addEventListener("click", () => {
+    const wrap = document.getElementById("syncQrCodeWrapper");
+    if (wrap) wrap.classList.toggle("hidden");
+  });
+}
 
 document.getElementById("localAuthForm").addEventListener("submit", (e) => {
   e.preventDefault();
@@ -3488,7 +3694,6 @@ document.getElementById("localAuthForm").addEventListener("submit", (e) => {
     return;
   }
 
-  // Persist current signed-in user's progress before switching
   if (currentUserProfile) {
     syncActiveProfileToStorage();
   }
@@ -3507,7 +3712,6 @@ document.getElementById("localAuthForm").addEventListener("submit", (e) => {
     applyProgressSnapshot(existing.data || {});
     location.reload();
   } else {
-    // Carry over current progress only if creating from Guest Mode; otherwise start fresh
     const snapshot = currentUserProfile ? {} : captureCurrentProgressSnapshot();
     allUserAccounts[key] = {
       username: rawName,
@@ -3545,7 +3749,7 @@ document.getElementById("applySyncCodeBtn").addEventListener("click", () => {
     alert(`✅ Loaded profile "${uname}"! Reloading your stats and saved rounds...`);
     location.reload();
   } catch (err) {
-    alert("❌ Invalid Sync Code. Make sure you copied the entire QU0X-SYNC-... string.");
+    alert("❌ Invalid Sync Code. Make sure you copied the entire QU0X-SYNC-... string or link.");
   }
 });
 
@@ -3562,6 +3766,7 @@ document.getElementById("copySyncCodeBtn").addEventListener("click", () => {
 
 document.getElementById("refreshSyncCodeBtn").addEventListener("click", () => {
   document.getElementById("exportSyncTextarea").value = encodeProfileSyncCode();
+  renderSyncQrCode("syncQrCodeContainer", "syncQrStatusNote");
 });
 
 document.getElementById("switchAccountBtn").addEventListener("click", () => {
@@ -3578,3 +3783,4 @@ document.getElementById("logoutBtn").addEventListener("click", () => {
 });
 
 updateHeaderAuthButton();
+checkIncomingUrlSync();
