@@ -137,7 +137,7 @@ let sandboxSolvedCount = Number(localStorage.getItem("qu0xSandboxSolved") || 0);
 
 // ==================== 20 GOLF COURSES x 18 HOLES (EVERY COURSE HAS AN AFFIX!) ====================
 const golfCourses = [
-  { id: "meadows", name: "🌿 1. Emerald Meadows", desc: "Parkland Opener • Must Use Addition (+) on every hole (targets 15–90).", ruleTag: "⭐ Must Use +", seedBase: 10111, diceCount: 5, minTarget: 15, maxTarget: 90, blockedOps: [], requiredOps: ["+"], maxOps: {}, parOffset: 3 },
+  { id: "meadows", name: "🌿 1. Emerald Meadows", desc: "Two-Club Challenge • Use at most 2 distinct operator types (+, −, *, /, ^, !, ( )) per hole (targets 15–95).", ruleTag: "🏌️ Two-Club (Max 2 Distinct Ops)", seedBase: 10177, diceCount: 5, minTarget: 15, maxTarget: 95, blockedOps: [], requiredOps: [], maxOps: {}, maxDistinctOps: 2, parOffset: 3 },
   { id: "links", name: "🌬️ 2. Pebble Links", desc: "Coastal Winds • Must Use Parentheses ( ) on every hole — grouped shots required!", ruleTag: "⭐ Must Use ( )", seedBase: 20233, diceCount: 5, minTarget: 15, maxTarget: 105, blockedOps: [], requiredOps: ["("], maxOps: {}, parOffset: 3 },
   { id: "canyon", name: "🏜️ 3. Red Rock Canyon", desc: "Power Shot Mesa • Must Use Exponent (^) on every hole (targets 60–210).", ruleTag: "⭐ Must Use ^", seedBase: 30347, diceCount: 5, minTarget: 60, maxTarget: 210, blockedOps: [], requiredOps: ["^"], maxOps: {}, parOffset: 3 },
   { id: "glacier", name: "❄️ 4. Frostbite Ridge", desc: "Frozen Bunker • Multiplication (*) is blocked — rely on +, −, /, and ^.", ruleTag: "🚫 No *", seedBase: 40459, diceCount: 5, minTarget: 12, maxTarget: 95, blockedOps: ["*"], requiredOps: [], maxOps: {}, parOffset: 3 },
@@ -146,15 +146,15 @@ const golfCourses = [
   { id: "highlands", name: "⛰️ 7. Highland Heather", desc: "Upward Moorland • Subtraction (−) is blocked — climb cleanly to target.", ruleTag: "🚫 No −", seedBase: 70713, diceCount: 5, minTarget: 18, maxTarget: 120, blockedOps: ["-"], requiredOps: [], maxOps: {}, parOffset: 3 },
   { id: "volcano", name: "🌋 8. Caldera Crest", desc: "Magma Vents • Must Use Factorial (!) on every hole (targets 24–160).", ruleTag: "⭐ Must Use !", seedBase: 80831, diceCount: 5, minTarget: 24, maxTarget: 160, blockedOps: [], requiredOps: ["!"], maxOps: {}, parOffset: 3 },
   { id: "zen", name: "🎋 9. Bamboo Gardens", desc: "Pure Arithmetic • No ^, !, or ( ) allowed — just +, −, *, and /.", ruleTag: "🚫 No ^ ! ( )", seedBase: 90947, diceCount: 5, minTarget: 10, maxTarget: 85, blockedOps: ["^", "!", "(", ")"], requiredOps: [], maxOps: {}, parOffset: 3 },
-  { id: "skyline", name: "🏙️ 10. Metro Skyline", desc: "Addition Ration • Max 1 Addition (+) per hole (targets 35–140).", ruleTag: "⚠️ Max 1 +", seedBase: 11059, diceCount: 5, minTarget: 35, maxTarget: 140, blockedOps: [], requiredOps: [], maxOps: { "+": 1 }, parOffset: 3 },
+  { id: "skyline", name: "🏙️ 10. Metro Skyline", desc: "Double-Tap Towers • Must repeat at least one operator 2+ times per hole (targets 20–135).", ruleTag: "🔁 Double-Tap (Repeat an Op)", seedBase: 11131, diceCount: 5, minTarget: 20, maxTarget: 135, blockedOps: [], requiredOps: [], maxOps: {}, mustRepeatOp: true, parOffset: 3 },
   { id: "savanna", name: "🦁 11. Serengeti Plains", desc: "6-Die Safari • Six dice per hole with Max 1 Division (/) & wide targets (40–190).", ruleTag: "🎲 6 Dice • ⚠️ Max 1 /", seedBase: 12163, diceCount: 6, minTarget: 40, maxTarget: 190, blockedOps: [], requiredOps: [], maxOps: { "/": 1 }, parOffset: 3 },
-  { id: "fjord", name: "🚢 12. Nordic Fjord", desc: "Arctic Cliff • 4 dice with No Multiplication (*) — surgical shots only.", ruleTag: "🎲 4 Dice • 🚫 No *", seedBase: 13291, diceCount: 4, minTarget: 6, maxTarget: 65, blockedOps: ["*"], requiredOps: [], maxOps: {}, parOffset: 3 },
+  { id: "fjord", name: "🚢 12. Nordic Fjord", desc: "Minimalist Fjord • 5 dice with Max 4 Total Operator Tokens — repeats allowed (targets 15–115).", ruleTag: "⚡ Max 4 Total Ops", seedBase: 13367, diceCount: 5, minTarget: 15, maxTarget: 115, blockedOps: [], requiredOps: [], maxOps: {}, maxTotalOps: 4, parOffset: 3 },
   { id: "dunes", name: "🐪 13. Sahara Dunes", desc: "Product Quota • Max 1 Multiplication (*) on giant desert targets (80–240).", ruleTag: "⚠️ Max 1 *", seedBase: 14387, diceCount: 5, minTarget: 80, maxTarget: 240, blockedOps: [], requiredOps: [], maxOps: { "*": 1 }, parOffset: 3 },
   { id: "redwood", name: "🌲 14. Sequoia Grove", desc: "Timber Trail • Left-to-Right Dice Order Lock: play all 5 dice in exact left-to-right order (targets 12–110).", ruleTag: "🔒 Left-to-Right Dice Order", seedBase: 15601, diceCount: 5, minTarget: 12, maxTarget: 110, blockedOps: [], requiredOps: [], maxOps: {}, diceOrderLocked: true, parOffset: 3 },
   { id: "oasis", name: "🌴 15. Mirage Oasis", desc: "Exact Ratios • Must Use Division (/) on every hole (targets 10–95).", ruleTag: "⭐ Must Use /", seedBase: 16579, diceCount: 5, minTarget: 10, maxTarget: 95, blockedOps: [], requiredOps: ["/"], maxOps: {}, parOffset: 3 },
   { id: "tundra", name: "🧊 16. Permafrost Peak", desc: "Sub-Zero Grouping • No Exponents (^) & Max 1 Multiplication (*).", ruleTag: "🚫 No ^ • ⚠️ Max 1 *", seedBase: 17681, diceCount: 5, minTarget: 20, maxTarget: 145, blockedOps: ["^"], requiredOps: [], maxOps: { "*": 1 }, parOffset: 3 },
   { id: "harbor", name: "⚓ 17. Ironclad Harbor", desc: "6-Die Gauntlet • 6 dice with No Parentheses ( ) allowed.", ruleTag: "🎲 6 Dice • 🚫 No ( )", seedBase: 18797, diceCount: 6, minTarget: 30, maxTarget: 210, blockedOps: ["(", ")"], requiredOps: [], maxOps: {}, parOffset: 3 },
-  { id: "cosmos", name: "🪐 18. Astral Observatory", desc: "Orbital Launch • 4 dice & Must Use Exponent (^) on targets 36–180.", ruleTag: "🎲 4 Dice • ⭐ Must Use ^", seedBase: 19889, diceCount: 4, minTarget: 36, maxTarget: 180, blockedOps: [], requiredOps: ["^"], maxOps: {}, parOffset: 3 },
+  { id: "cosmos", name: "🪐 18. Astral Observatory", desc: "Dual-Op Orbit • 5 dice & Must Use BOTH Multiplication (*) and Division (/) on every hole (targets 20–135).", ruleTag: "⚖️ Must Use Both * & /", seedBase: 19961, diceCount: 5, minTarget: 20, maxTarget: 135, blockedOps: [], requiredOps: ["*", "/"], maxOps: {}, parOffset: 3 },
   { id: "citadel", name: "🏰 19. Obsidian Citadel", desc: "Strict Rationing • Max 1 Addition (+), Max 1 Multiplication (*) & No ( ).", ruleTag: "🚫 No ( ) • ⚠️ Max 1 + & *", seedBase: 20983, diceCount: 5, minTarget: 15, maxTarget: 110, blockedOps: ["(", ")"], requiredOps: [], maxOps: { "+": 1, "*": 1 }, parOffset: 3 },
   { id: "championship", name: "👑 20. Qu0x! National Championship", desc: "Tour Major Finale • 6 dice, No ( ), Must Use ^, Max 3 +, Tight Major Par (+1) & targets 140–340!", ruleTag: "👑 6 Dice • 🚫 No ( ) • ⭐ Must ^ • ⚠️ Max 3 + • Tight Par", seedBase: 22111, diceCount: 6, minTarget: 140, maxTarget: 340, blockedOps: ["(", ")"], requiredOps: ["^"], maxOps: { "+": 3 }, parOffset: 1 }
 ];
@@ -793,6 +793,9 @@ function generateSolvablePuzzle(options = {}) {
     requiredOps = [],
     maxOps = {},
     diceOrderLocked = false,
+    maxDistinctOps = null,
+    mustRepeatOp = false,
+    maxTotalOps = null,
     allowFact = true,
     allowPow = true
   } = options;
@@ -866,6 +869,13 @@ function generateSolvablePuzzle(options = {}) {
         }
       }
       if (violatesMax) continue;
+
+      if (maxDistinctOps !== null || mustRepeatOp || maxTotalOps !== null) {
+        const opStats = analyzeExpressionOps(expr);
+        if (maxDistinctOps !== null && opStats.distinctOps.length > maxDistinctOps) continue;
+        if (mustRepeatOp && !opStats.hasRepeatedOp) continue;
+        if (maxTotalOps !== null && opStats.totalOps > maxTotalOps) continue;
+      }
 
       // Reject chained/nested exponents (more than one '^') so generated targets stay human-solvable
       const powCount = (expr.match(/\^/g) || []).length;
@@ -971,6 +981,18 @@ function getCampaignLevelConfig(levelIdx) {
   return { levelIdx, worldIdx, worldName, stageInWorld, isBoss, rule };
 }
 
+function analyzeExpressionOps(expr) {
+  const opMatches = (expr || "").match(/[+\-*/^!()]/g) || [];
+  const counts = {};
+  for (const ch of opMatches) {
+    counts[ch] = (counts[ch] || 0) + 1;
+  }
+  const distinctOps = Object.keys(counts);
+  const totalOps = opMatches.length;
+  const hasRepeatedOp = Object.values(counts).some(c => c >= 2);
+  return { counts, distinctOps, totalOps, hasRepeatedOp };
+}
+
 function hasCleanIntegerSolution(dice, targetVal, blockedOps = []) {
   const allowAdd = !blockedOps.includes("+");
   const allowSub = !blockedOps.includes("-");
@@ -1030,7 +1052,13 @@ function getGolfHolePuzzle(courseIdx, holeIdx) {
   const parOffset = typeof course.parOffset === "number" ? course.parOffset : 3;
   const reqOps = course.requiredOps || [];
   const maxOps = course.maxOps || {};
-  const hasExtraConstraints = reqOps.length > 0 || Object.keys(maxOps).length > 0;
+  const hasExtraConstraints =
+    reqOps.length > 0 ||
+    Object.keys(maxOps).length > 0 ||
+    Boolean(course.diceOrderLocked) ||
+    typeof course.maxDistinctOps === "number" ||
+    Boolean(course.mustRepeatOp) ||
+    typeof course.maxTotalOps === "number";
 
   // Avoid repeating targets already generated on the same 18-hole course
   const usedTargets = new Set();
@@ -1052,7 +1080,10 @@ function getGolfHolePuzzle(courseIdx, holeIdx) {
       blockedOps: course.blockedOps || [],
       requiredOps: reqOps,
       maxOps: maxOps,
-      diceOrderLocked: Boolean(course.diceOrderLocked)
+      diceOrderLocked: Boolean(course.diceOrderLocked),
+      maxDistinctOps: typeof course.maxDistinctOps === "number" ? course.maxDistinctOps : null,
+      mustRepeatOp: Boolean(course.mustRepeatOp),
+      maxTotalOps: typeof course.maxTotalOps === "number" ? course.maxTotalOps : null
     });
     if (puz && puz.dice && puz.target !== undefined && !puz.isFallback) {
       if (usedTargets.has(puz.target) && attempt < 26) continue;
@@ -1096,7 +1127,10 @@ function getGolfHolePuzzle(courseIdx, holeIdx) {
     blockedOps: course.blockedOps || [],
     requiredOps: reqOps,
     maxOps: maxOps,
-    diceOrderLocked: Boolean(course.diceOrderLocked)
+    diceOrderLocked: Boolean(course.diceOrderLocked),
+    maxDistinctOps: typeof course.maxDistinctOps === "number" ? course.maxDistinctOps : null,
+    mustRepeatOp: Boolean(course.mustRepeatOp),
+    maxTotalOps: typeof course.maxTotalOps === "number" ? course.maxTotalOps : null
   });
   const fallback = {
     course,
@@ -1400,7 +1434,10 @@ function generatePuzzle(day) {
       blockedOps: holeData.course.blockedOps || [],
       requiredOps: holeData.course.requiredOps || [],
       maxOps: holeData.course.maxOps || {},
-      diceOrderLocked: Boolean(holeData.course.diceOrderLocked)
+      diceOrderLocked: Boolean(holeData.course.diceOrderLocked),
+      maxDistinctOps: typeof holeData.course.maxDistinctOps === "number" ? holeData.course.maxDistinctOps : null,
+      mustRepeatOp: Boolean(holeData.course.mustRepeatOp),
+      maxTotalOps: typeof holeData.course.maxTotalOps === "number" ? holeData.course.maxTotalOps : null
     };
     diceValues = holeData.dice;
     target = holeData.target;
@@ -1633,6 +1670,20 @@ function addToExpression(char) {
     if (activeConstraints.maxOps && char in activeConstraints.maxOps) {
       const currentCount = expressionBox.innerText.split(char).length - 1;
       if (currentCount >= activeConstraints.maxOps[char]) return;
+    }
+    const isOpChar = ["+", "-", "*", "/", "^", "!", "(", ")"].includes(char);
+    if (isOpChar) {
+      const opStats = analyzeExpressionOps(expressionBox.innerText);
+      if (typeof activeConstraints.maxTotalOps === "number" && opStats.totalOps >= activeConstraints.maxTotalOps) {
+        return;
+      }
+      if (
+        typeof activeConstraints.maxDistinctOps === "number" &&
+        !opStats.distinctOps.includes(char) &&
+        opStats.distinctOps.length >= activeConstraints.maxDistinctOps
+      ) {
+        return;
+      }
     }
   }
 
@@ -1959,6 +2010,9 @@ function updateConstraintButtonStates() {
     }
 
     if (activeConstraints) {
+      const isOpBtn = ["+", "-", "*", "/", "^", "!", "(", ")"].includes(op);
+      const opStats = isOpBtn ? analyzeExpressionOps(expr) : null;
+
       if (activeConstraints.blockedOps && activeConstraints.blockedOps.includes(op)) {
         btn.disabled = true;
         btn.classList.add("op-blocked");
@@ -1979,6 +2033,20 @@ function updateConstraintButtonStates() {
         badge.innerText = remaining;
         btn.appendChild(badge);
         if (remaining === 0) btn.disabled = true;
+      }
+      if (isOpBtn && typeof activeConstraints.maxTotalOps === "number") {
+        const remTotal = Math.max(0, activeConstraints.maxTotalOps - opStats.totalOps);
+        if (remTotal === 0) {
+          btn.disabled = true;
+        }
+      }
+      if (isOpBtn && typeof activeConstraints.maxDistinctOps === "number") {
+        if (!opStats.distinctOps.includes(op) && opStats.distinctOps.length >= activeConstraints.maxDistinctOps) {
+          btn.disabled = true;
+        }
+      }
+      if (isOpBtn && activeConstraints.mustRepeatOp && !opStats.hasRepeatedOp && (opStats.counts[op] || 0) === 1) {
+        btn.classList.add("op-required");
       }
     }
   });
@@ -2038,6 +2106,25 @@ function submit() {
           alert(`Rule Violation: Your expression must include ${reqLabel}!`);
           return;
         }
+      }
+    }
+    if (
+      typeof activeConstraints.maxDistinctOps === "number" ||
+      activeConstraints.mustRepeatOp ||
+      typeof activeConstraints.maxTotalOps === "number"
+    ) {
+      const opStats = analyzeExpressionOps(rawExpr);
+      if (typeof activeConstraints.maxDistinctOps === "number" && opStats.distinctOps.length > activeConstraints.maxDistinctOps) {
+        alert(`Rule Violation: Two-Club Challenge — use at most ${activeConstraints.maxDistinctOps} distinct operator types!`);
+        return;
+      }
+      if (activeConstraints.mustRepeatOp && !opStats.hasRepeatedOp) {
+        alert("Rule Violation: Double-Tap — you must repeat at least one operator 2+ times!");
+        return;
+      }
+      if (typeof activeConstraints.maxTotalOps === "number" && opStats.totalOps > activeConstraints.maxTotalOps) {
+        alert(`Rule Violation: You may use at most ${activeConstraints.maxTotalOps} total operator tokens!`);
+        return;
       }
     }
   }
@@ -2730,7 +2817,10 @@ function renderGolfUI() {
       blockedOps: (course.blockedOps || []).slice(),
       requiredOps: (course.requiredOps || []).slice(),
       maxOps: Object.assign({}, course.maxOps || {}),
-      diceOrderLocked: Boolean(course.diceOrderLocked)
+      diceOrderLocked: Boolean(course.diceOrderLocked),
+      maxDistinctOps: typeof course.maxDistinctOps === "number" ? course.maxDistinctOps : null,
+      mustRepeatOp: Boolean(course.mustRepeatOp),
+      maxTotalOps: typeof course.maxTotalOps === "number" ? course.maxTotalOps : null
     };
   }
   const affixBadge = document.getElementById("golfCourseAffixBadge");
@@ -2805,7 +2895,10 @@ document.getElementById("golfCourseSelect").addEventListener("change", (e) => {
       blockedOps: (chosenCourse.blockedOps || []).slice(),
       requiredOps: (chosenCourse.requiredOps || []).slice(),
       maxOps: Object.assign({}, chosenCourse.maxOps || {}),
-      diceOrderLocked: Boolean(chosenCourse.diceOrderLocked)
+      diceOrderLocked: Boolean(chosenCourse.diceOrderLocked),
+      maxDistinctOps: typeof chosenCourse.maxDistinctOps === "number" ? chosenCourse.maxDistinctOps : null,
+      mustRepeatOp: Boolean(chosenCourse.mustRepeatOp),
+      maxTotalOps: typeof chosenCourse.maxTotalOps === "number" ? chosenCourse.maxTotalOps : null
     };
   }
   initGolfCourseRound(newCourseIdx);
