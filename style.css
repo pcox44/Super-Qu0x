@@ -1746,3 +1746,585 @@ body.theme-fantasy #buttonGrid button {
   color: #ffe9a9;
   border: 2px solid #c89b3c;
 }
+
+
+/* ==================== DISTINCT GOLF BADGE & SCORECARD COLORS ==================== */
+.golf-badge-par {
+  display: inline-block;
+  background: #e9ecef;
+  color: #212529;
+  border: 2px solid #6c757d;
+  padding: 0.28em 0.65em;
+  border-radius: 8px;
+  font-weight: 800;
+  font-size: 0.88em;
+}
+
+.golf-badge-strokes {
+  display: inline-block;
+  background: #fff3cd;
+  color: #664d03;
+  border: 2px solid #ffca2c;
+  padding: 0.28em 0.7em;
+  border-radius: 8px;
+  font-weight: 800;
+  font-size: 0.88em;
+}
+
+.golf-badge-round {
+  display: inline-block;
+  background: #e0f2fe;
+  color: #075985;
+  border: 2px solid #38bdf8;
+  padding: 0.28em 0.65em;
+  border-radius: 8px;
+  font-weight: 800;
+  font-size: 0.88em;
+}
+
+.scorecard-hint {
+  font-size: 0.78em;
+  font-weight: 700;
+  color: #2d6a4f;
+  margin-bottom: 5px;
+}
+
+.golf-table th.clickable-hole {
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.golf-table th.clickable-hole:hover {
+  background: #2d6a4f;
+}
+
+.golf-table td.score-albatross {
+  background: #d1c4e9;
+  color: #311b92;
+  font-weight: 900;
+}
+
+.golf-table td.score-eagle {
+  background: #ffe082;
+  color: #5d4037;
+  font-weight: 900;
+}
+
+.golf-table td.score-birdie {
+  background: #a5d6a7;
+  color: #1b5e20;
+  font-weight: 900;
+}
+
+.golf-table td.score-par {
+  background: #e9ecef;
+  color: #212529;
+  font-weight: 800;
+}
+
+.golf-table td.score-bogey {
+  background: #ffcdd2;
+  color: #b71c1c;
+  font-weight: 800;
+}
+
+/* ==================== IN-GAME GOLF HOLE TOAST BANNER ==================== */
+.golf-hole-toast {
+  max-width: 610px;
+  margin: 0.45em auto;
+  padding: 0.6em 1em;
+  background: linear-gradient(135deg, #1b4332, #2d6a4f);
+  color: #fff;
+  border: 2.5px solid #95d5b2;
+  border-radius: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+
+.golf-hole-toast .toast-text {
+  font-weight: 800;
+  font-size: 0.96em;
+}
+
+.golf-hole-toast .toast-actions {
+  display: flex;
+  gap: 6px;
+}
+
+/* ==================== HEADER STREAK PILL & CALENDAR HEATMAP ==================== */
+.header-streak-pill {
+  font-size: 0.78em;
+  font-weight: 900;
+  background: rgba(255, 111, 0, 0.24);
+  border: 1.5px solid #ff9e00;
+  color: #ffd166;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.heatmap-section {
+  background: #f8f9fc;
+  border: 2px solid #dce1ec;
+  border-radius: 12px;
+  padding: 0.75em;
+  margin-bottom: 1em;
+}
+
+.heatmap-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 0.5em;
+}
+
+.heatmap-header-row h3 {
+  margin: 0;
+  font-size: 1.02em;
+}
+
+.heatmap-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.heatmap-month-title {
+  font-weight: 800;
+  font-size: 0.88em;
+  min-width: 112px;
+  text-align: center;
+}
+
+.heatmap-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  text-align: center;
+  font-size: 0.72em;
+  font-weight: 800;
+  color: #666;
+  margin-bottom: 4px;
+}
+
+.heatmap-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.hm-cell {
+  aspect-ratio: 1 / 1;
+  border-radius: 6px;
+  border: 1.5px solid rgba(0, 0, 0, 0.14);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.74em;
+  font-weight: 800;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.1s ease;
+}
+
+.hm-cell:hover:not(.hm-disabled) {
+  transform: scale(1.08);
+  border-color: #111;
+}
+
+.hm-cell.hm-empty-pad {
+  background: transparent;
+  border: none;
+  cursor: default;
+}
+
+.hm-cell.hm-disabled {
+  opacity: 0.32;
+  cursor: default;
+  background: #e9ecef;
+}
+
+.hm-0 { background: #eef1f6; color: #555; }
+.hm-1 { background: #b7e4c7; color: #1b4332; }
+.hm-2 { background: #74c69d; color: #081c15; }
+.hm-3 { background: #40916c; color: #ffffff; }
+.hm-4 { background: #ffd166; color: #3d2600; border-color: #f77f00; box-shadow: inset 0 0 0 1px #f77f00; }
+
+.heatmap-legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 0.55em;
+  font-size: 0.72em;
+  font-weight: 700;
+  color: #555;
+}
+
+.hm-swatch {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  border-radius: 3px;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+}
+
+body.theme-dark .heatmap-section {
+  background: #1d1d29;
+  border-color: #3a3a4a;
+}
+body.theme-dark .hm-0 {
+  background: #282838;
+  color: #aaa;
+}
+
+/* ==================== MOBILE WIDTH & RESPONSIVE POLISH ==================== */
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+main {
+  width: 100%;
+  max-width: 100vw;
+  padding: 0 8px;
+}
+
+@media (max-width: 640px) {
+  .app-header {
+    padding: 0.5em 0.6em 0.65em;
+    gap: 7px;
+  }
+
+  .header-top-row {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .brand-logo {
+    font-size: 1.45em;
+  }
+
+  .brand-tagline {
+    display: none;
+  }
+
+  .header-icon-btn,
+  .theme-select {
+    padding: 0.36em 0.55em;
+    font-size: 0.78rem;
+  }
+
+  .mode-deck-split {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .mode-section-card {
+    padding: 5px 6px 6px;
+    width: 100%;
+  }
+
+  .mode-section-buttons {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    width: 100%;
+    gap: 4px;
+  }
+
+  .mode-tab {
+    padding: 0.42em 0.25em;
+    font-size: 0.74rem;
+    white-space: normal;
+    line-height: 1.15;
+    text-align: center;
+  }
+
+  .mode-panel,
+  .instructions,
+  .golf-hole-toast {
+    width: 100%;
+    max-width: 100%;
+    padding: 0.55em 0.65em;
+  }
+
+  .day-dropdown {
+    max-width: 185px;
+    font-size: 0.82rem;
+    padding: 0.3em 0.45em;
+  }
+
+  .target-box {
+    font-size: 1.65em;
+    padding: 0.24em 0.6em;
+  }
+
+  #qu0xAnimation {
+    font-size: clamp(1.9em, 7.5vw, 3.2em);
+    max-width: 96vw;
+    gap: 6px;
+    padding: 0.1em 0.35em;
+  }
+
+  #qu0xAnimation .celeb-logo-hero {
+    height: 76px;
+  }
+
+  .expression-section {
+    gap: 6px;
+    padding: 0 4px;
+    font-size: 1.18em;
+  }
+
+  #expressionBox {
+    min-width: 0;
+    flex: 1 1 auto;
+    padding: 0.34em 0.55em;
+    font-size: 0.95em;
+  }
+
+  #evaluationBox {
+    min-width: 58px;
+    padding: 0.34em 0.55em;
+  }
+
+  #buttonGrid {
+    gap: 6px;
+    padding: 0 2px;
+  }
+
+  #buttonGrid button {
+    padding: 0.52em 0.2em;
+    font-size: 1.05em;
+  }
+
+  .scoreboard {
+    width: 100%;
+    max-width: 100%;
+    padding: 0.45em 12px;
+    font-size: 0.92em;
+  }
+
+  .scoreboard p {
+    min-width: 0;
+    width: 100%;
+    gap: 0.75em;
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+
+/* ==================== USER LOGIN & SYNC MODAL ==================== */
+.auth-header-btn {
+  border-color: rgba(6, 214, 160, 0.55);
+  background: rgba(6, 214, 160, 0.16);
+}
+
+.auth-header-btn.logged-in {
+  border-color: #ffd166;
+  background: rgba(255, 209, 102, 0.22);
+  color: #ffd166;
+}
+
+.auth-modal-card {
+  max-width: 470px;
+}
+
+.auth-subtext {
+  font-size: 0.88em;
+  color: #555;
+  margin-top: 0;
+  line-height: 1.4;
+}
+
+.auth-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 0.85em;
+}
+
+.auth-tab-btn {
+  flex: 1;
+  padding: 0.48em 0.6em;
+  border-radius: 8px;
+  border: 2px solid #ccc;
+  background: #f2f3f7;
+  font-weight: 800;
+  font-size: 0.84em;
+  cursor: pointer;
+}
+
+.auth-tab-btn.active {
+  border-color: #a200ff;
+  background: #f3e5f5;
+  color: #5a0099;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.auth-form input,
+.auth-form textarea,
+.sync-box textarea {
+  width: 100%;
+  padding: 0.55em 0.75em;
+  border-radius: 8px;
+  border: 2px solid #333;
+  font-family: inherit;
+  font-size: 0.95em;
+  font-weight: 700;
+}
+
+.sync-box textarea {
+  font-family: 'Courier New', monospace;
+  font-size: 0.78em;
+  background: #f8f9fc;
+  resize: none;
+}
+
+.auth-error {
+  background: #ffe3e3;
+  color: #c92a2a;
+  border: 1.5px solid #ffa8a8;
+  padding: 0.45em 0.7em;
+  border-radius: 8px;
+  font-size: 0.85em;
+  font-weight: 800;
+}
+
+.auth-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.saved-profiles-section {
+  margin-top: 1em;
+  padding-top: 0.75em;
+  border-top: 1.5px dashed #ccc;
+}
+
+.saved-profiles-title {
+  font-size: 0.84em;
+  margin-bottom: 6px;
+  color: #444;
+}
+
+.saved-profiles-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.profile-chip-btn {
+  padding: 0.35em 0.75em;
+  border-radius: 999px;
+  border: 1.5px solid #a200ff;
+  background: #f8f0fc;
+  color: #5a0099;
+  font-weight: 800;
+  font-size: 0.82em;
+  cursor: pointer;
+}
+
+.profile-chip-btn:hover {
+  background: #e5dbff;
+}
+
+.profile-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: linear-gradient(135deg, #262038, #161622);
+  color: #fff;
+  padding: 0.8em 1em;
+  border-radius: 12px;
+  margin-bottom: 0.9em;
+}
+
+.profile-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ff6ec7, #ffd166);
+  color: #161622;
+  font-weight: 900;
+  font-size: 1.35em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.profile-name {
+  font-weight: 900;
+  font-size: 1.1em;
+}
+
+.profile-meta {
+  font-size: 0.8em;
+  color: #b8b8d0;
+}
+
+.sync-box {
+  background: #f6f7fb;
+  border: 2px solid #dce1ec;
+  border-radius: 10px;
+  padding: 0.75em;
+}
+
+.sync-hint {
+  font-size: 0.8em;
+  color: #555;
+  margin: 4px 0 6px;
+}
+
+.auth-footer-split {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.golf-save-status-row {
+  font-size: 0.8em;
+  font-weight: 800;
+  color: #1b4332;
+  background: #d8f3dc;
+  border: 1px solid #95d5b2;
+  border-radius: 6px;
+  padding: 2px 8px;
+  margin-bottom: 0.35em;
+  display: inline-block;
+}
+
+body.theme-dark .auth-subtext,
+body.theme-dark .sync-hint,
+body.theme-dark .saved-profiles-title {
+  color: #bbb;
+}
+
+body.theme-dark .sync-box {
+  background: #1e1e2a;
+  border-color: #3a3a4a;
+}
+
+body.theme-dark .sync-box textarea,
+body.theme-dark .auth-form input,
+body.theme-dark .auth-form textarea {
+  background: #14141d;
+  color: #fff;
+  border-color: #555;
+}

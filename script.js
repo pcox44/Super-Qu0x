@@ -1,3 +1,71 @@
+// ==================== USER ACCOUNT & PROFILE STORAGE ENGINE ====================
+const QU0X_DATA_KEYS = [
+  "lockedDays",
+  "bestScores",
+  "QjuiceLevels",
+  "qu0xLockedReverseDays",
+  "qu0xLockedEliteDays",
+  "qu0xBestEliteScores",
+  "qu0xLockedDailyGolfDays",
+  "qu0xTimedRecords",
+  "qu0xCampaignStars",
+  "qu0xSandboxSolved",
+  "qu0xGolfStats",
+  "qu0xGolfInProgress"
+];
+
+let currentUserProfile = JSON.parse(localStorage.getItem("qu0xCurrentUser") || "null");
+let allUserAccounts = JSON.parse(localStorage.getItem("qu0xUserAccounts") || "{}");
+
+function captureCurrentProgressSnapshot() {
+  const snapshot = {};
+  QU0X_DATA_KEYS.forEach(k => {
+    const val = localStorage.getItem(k);
+    if (val !== null) snapshot[k] = val;
+  });
+  return snapshot;
+}
+
+function applyProgressSnapshot(snapshot) {
+  QU0X_DATA_KEYS.forEach(k => {
+    if (snapshot && snapshot[k] !== undefined && snapshot[k] !== null) {
+      localStorage.setItem(k, snapshot[k]);
+    } else {
+      localStorage.removeItem(k);
+    }
+  });
+}
+
+function syncActiveProfileToStorage() {
+  if (!currentUserProfile || !currentUserProfile.username) return;
+  const unameKey = currentUserProfile.username.toLowerCase();
+  if (!allUserAccounts[unameKey]) {
+    allUserAccounts[unameKey] = {
+      username: currentUserProfile.username,
+      pin: currentUserProfile.pin || "",
+      updatedAt: Date.now(),
+      data: {}
+    };
+  }
+  allUserAccounts[unameKey].data = captureCurrentProgressSnapshot();
+  allUserAccounts[unameKey].updatedAt = Date.now();
+  localStorage.setItem("qu0xUserAccounts", JSON.stringify(allUserAccounts));
+}
+
+// Intercept localStorage.setItem for game progress keys so every save automatically syncs to the logged-in user's account
+const _origSetItem = localStorage.setItem.bind(localStorage);
+localStorage.setItem = function(key, value) {
+  _origSetItem(key, value);
+  if (QU0X_DATA_KEYS.includes(key) && currentUserProfile) {
+    const unameKey = currentUserProfile.username.toLowerCase();
+    if (allUserAccounts[unameKey]) {
+      allUserAccounts[unameKey].data[key] = value;
+      allUserAccounts[unameKey].updatedAt = Date.now();
+      _origSetItem("qu0xUserAccounts", JSON.stringify(allUserAccounts));
+    }
+  }
+};
+
 const expressionBox = document.getElementById("expressionBox");
 const evaluationBox = document.getElementById("evaluationBox");
 const buttonGrid = document.getElementById("buttonGrid");
@@ -92,15 +160,134 @@ const golfCourses = [
 ];
 
 let golfStats = JSON.parse(
-  localStorage.getItem("qu0xGolfStats") || '{"rounds":0,"underPar":0,"courseBests":{}}'
+  localStorage.getItem("qu0xGolfStats") || '{"rounds":0,"underPar":0,"albatrosses":0,"eagles":0,"birdies":0,"courseBests":{}}'
 );
 if (!golfStats.courseBests) golfStats.courseBests = {};
+if (golfStats.albatrosses === undefined) golfStats.albatrosses = 0;
+if (golfStats.eagles === undefined) golfStats.eagles = 0;
+if (golfStats.birdies === undefined) golfStats.birdies = 0;
+let golfHoleScoredThisRound = Array(18).fill(false);
+
+// Sound FX Toggle (Web Audio API)
+let soundEnabled = localStorage.getItem("qu0xSoundEnabled") !== "false";
+let audioCtx = null;
+
+function playSoundFX(type) {
+  if (!soundEnabled) return;
+  try {
+    if (!audioCtx) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      audioCtx = new AudioContextClass();
+    }
+    if (audioCtx.state === "suspended") audioCtx.resume();
+
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    if (type === "die") {
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(420, now);
+      osc.frequency.exponentialRampToValueAtTime(640, now + 0.065);
+      gain.gain.setValueAtTime(0.11, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+      osc.start(now);
+      osc.stop(now + 0.08);
+    } else if (type === "op") {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(390, now + 0.05);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+      osc.start(now);
+      osc.stop(now + 0.065);
+    } else if (type === "back") {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(310, now);
+      osc.frequency.exponentialRampToValueAtTime(210, now + 0.07);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+      osc.start(now);
+      osc.stop(now + 0.085);
+    } else if (type === "error") {
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(165, now);
+      osc.frequency.linearRampToValueAtTime(135, now + 0.14);
+      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      osc.start(now);
+      osc.stop(now + 0.16);
+    } else if (type === "win" || type === "golfwin") {
+      const notes = type === "golfwin" ? [523.25, 659.25, 783.99, 1046.5] : [440, 554.37, 659.25, 880];
+      osc.disconnect();
+      notes.forEach((freq, idx) => {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = type === "golfwin" ? "sine" : "triangle";
+        o.frequency.setValueAtTime(freq, now + idx * 0.075);
+        g.gain.setValueAtTime(0.11, now + idx * 0.075);
+        g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.075 + 0.28);
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.start(now + idx * 0.075);
+        o.stop(now + idx * 0.075 + 0.3);
+      });
+    }
+  } catch (e) {}
+}
+
+// Heatmap Month Navigation State
+let heatmapViewYear = currentDate.getFullYear();
+let heatmapViewMonth = currentDate.getMonth();
 let activeGolfCourseIdx = 0;
 let activeGolfHoleIdx = 0; // 0..17
 let golfRoundStrokes = Array(18).fill(null);
 let golfRoundPars = Array(18).fill(5);
 let golfHolePar = 5;
 const golfHoleCache = new Map();
+
+// Mid-Round 18-Hole Golf Persistence
+let savedGolfRounds = JSON.parse(localStorage.getItem("qu0xGolfInProgress") || '{"activeCourseIdx":0,"courses":{}}');
+if (!savedGolfRounds.courses) savedGolfRounds.courses = {};
+
+function saveGolfRoundProgress() {
+  const course = golfCourses[activeGolfCourseIdx];
+  if (!course) return;
+  savedGolfRounds.activeCourseIdx = activeGolfCourseIdx;
+  savedGolfRounds.courses[course.id] = {
+    activeHoleIdx: activeGolfHoleIdx,
+    strokes: golfRoundStrokes.slice(),
+    pars: golfRoundPars.slice(),
+    scoredFlags: golfHoleScoredThisRound.slice(),
+    updatedAt: Date.now()
+  };
+  localStorage.setItem("qu0xGolfInProgress", JSON.stringify(savedGolfRounds));
+  updateGolfSaveBadge();
+}
+
+function clearSavedGolfCourseProgress(courseIdx) {
+  const course = golfCourses[courseIdx];
+  if (!course) return;
+  delete savedGolfRounds.courses[course.id];
+  localStorage.setItem("qu0xGolfInProgress", JSON.stringify(savedGolfRounds));
+  updateGolfSaveBadge();
+}
+
+function updateGolfSaveBadge() {
+  const row = document.getElementById("golfSaveStatusRow");
+  const txt = document.getElementById("golfSaveStatusText");
+  if (!row || !txt) return;
+  const completedHoles = golfRoundStrokes.filter(s => s !== null).length;
+  if (completedHoles > 0 && completedHoles < 18) {
+    row.classList.remove("hidden");
+    txt.innerText = `💾 Progress Saved (${completedHoles}/18 holes played — safe to leave & resume anytime)`;
+  } else {
+    row.classList.add("hidden");
+  }
+}
 
 const colorBoxes = {
   "1": "🟥",
@@ -271,6 +458,9 @@ function computeExactGolfReachableMap(dice, blockedOps = [], minTarget = 1, maxT
     if (allowFact && (prec === 0 || prec === 1) && Number.isInteger(val) && val >= 3 && val <= 6) {
       const fVal = val === 3 ? 6 : (val === 4 ? 24 : (val === 5 ? 120 : 720));
       recordState(map, fVal, 1, cost + 3);
+      // Double factorial (!!) costs 6 strokes (two '!' at 3 strokes each)
+      const dfVal = val === 3 ? 3 : (val === 4 ? 8 : (val === 5 ? 15 : 48));
+      recordState(map, dfVal, 1, cost + 6);
     }
   }
 
@@ -553,11 +743,32 @@ function getGolfHolePuzzle(courseIdx, holeIdx) {
   return fallback;
 }
 
-function initGolfCourseRound(courseIdx) {
+function initGolfCourseRound(courseIdx, forceReset = false) {
   activeGolfCourseIdx = courseIdx;
-  activeGolfHoleIdx = 0;
-  golfRoundStrokes = Array(18).fill(null);
-  golfRoundPars = Array(18).fill(null);
+  const course = golfCourses[courseIdx];
+  const saved = !forceReset && course ? savedGolfRounds.courses[course.id] : null;
+
+  if (saved && Array.isArray(saved.strokes) && saved.strokes.length === 18) {
+    activeGolfHoleIdx = typeof saved.activeHoleIdx === "number" ? saved.activeHoleIdx : 0;
+    golfRoundStrokes = saved.strokes.slice();
+    golfRoundPars = Array.isArray(saved.pars) && saved.pars.length === 18 ? saved.pars.slice() : Array(18).fill(null);
+    golfHoleScoredThisRound = Array.isArray(saved.scoredFlags) && saved.scoredFlags.length === 18
+      ? saved.scoredFlags.slice()
+      : saved.strokes.map(s => s !== null);
+  } else {
+    activeGolfHoleIdx = 0;
+    golfRoundStrokes = Array(18).fill(null);
+    golfRoundPars = Array(18).fill(null);
+    golfHoleScoredThisRound = Array(18).fill(false);
+    if (forceReset) clearSavedGolfCourseProgress(courseIdx);
+  }
+
+  savedGolfRounds.activeCourseIdx = activeGolfCourseIdx;
+  localStorage.setItem("qu0xGolfInProgress", JSON.stringify(savedGolfRounds));
+  updateGolfSaveBadge();
+
+  const toast = document.getElementById("golfHoleToast");
+  if (toast) toast.classList.add("hidden");
 }
 
 // ==================== SANDBOX BOARD GENERATOR ====================
@@ -832,7 +1043,7 @@ function isCurrentPuzzleLocked() {
   if (currentMode === "daily") return lockedDays[currentDay]?.score === 0;
   if (currentMode === "reverse") return lockedReverseDays[currentDay]?.score === 0;
   if (currentMode === "elite") return lockedEliteDays[currentDay]?.score === 0;
-  if (currentMode === "dailygolf") return lockedDailyGolfDays[currentDay]?.score === 0;
+  // Daily Golf remains unlocked so players can retry for a better stroke tier!
   return false;
 }
 
@@ -1002,11 +1213,13 @@ function handleDieClick(idx, dieElement) {
   }
 
   if (currentMode === "reverse") {
+    playSoundFX("die");
     fillActiveSlot(diceValues[idx]);
     return;
   }
 
   if (!usedDice.includes(idx)) {
+    playSoundFX("die");
     usedDice.push(idx);
     dieElement.classList.add("faded");
     addToExpression(diceValues[idx].toString());
@@ -1040,6 +1253,7 @@ function addToExpression(char) {
       expressionBox.innerText += char;
     }
   } else {
+    playSoundFX("op");
     expressionBox.innerText += char;
   }
 
@@ -1189,6 +1403,7 @@ function evaluateExpression() {
 // ==================== BUTTON GRID & KEYBOARD SUPPORT ====================
 function handleBackspace() {
   if (isCurrentPuzzleLocked()) return;
+  playSoundFX("back");
 
   if (isSlotMode()) {
     if (activeSlotIdx >= 0 && reverseTokens[activeSlotIdx]?.type === "blank" && reverseTokens[activeSlotIdx].userVal !== null) {
@@ -1225,6 +1440,7 @@ function handleBackspace() {
 
 function handleClear() {
   if (isCurrentPuzzleLocked()) return;
+  playSoundFX("back");
 
   if (isSlotMode()) {
     reverseTokens.forEach(t => {
@@ -1511,25 +1727,42 @@ function submit() {
   if (currentMode === "golf") {
     const strokes = calculateGolfStrokes(expressionBox.innerText);
     const diff = strokes - golfHolePar;
-    golfRoundStrokes[activeGolfHoleIdx] = strokes;
+    const prevHoleStrokes = golfRoundStrokes[activeGolfHoleIdx];
+    const isImprovement = prevHoleStrokes === null || strokes < prevHoleStrokes;
 
-    if (diff < 0) {
-      golfStats.underPar++;
-      localStorage.setItem("qu0xGolfStats", JSON.stringify(golfStats));
+    if (isImprovement) {
+      golfRoundStrokes[activeGolfHoleIdx] = strokes;
     }
 
     const tier = getGolfScoreTier(strokes, golfHolePar);
-    const term = `${tier.label.toUpperCase()}!`;
+    if (!golfHoleScoredThisRound[activeGolfHoleIdx]) {
+      golfHoleScoredThisRound[activeGolfHoleIdx] = true;
+      if (diff < 0) golfStats.underPar++;
+      if (tier.key === "albatross") golfStats.albatrosses++;
+      else if (tier.key === "eagle") golfStats.eagles++;
+      else if (tier.key === "birdie") golfStats.birdies++;
+      localStorage.setItem("qu0xGolfStats", JSON.stringify(golfStats));
+    }
 
     animateQu0x((activeGolfCourseIdx + 1) * 100 + activeGolfHoleIdx);
     renderGolfUI();
 
-    if (activeGolfHoleIdx < 17) {
-      setTimeout(() => {
-        alert(`⛳ Hole ${activeGolfHoleIdx + 1}: ${term}\n${strokes} strokes (Par ${golfHolePar}). Moving to Hole ${activeGolfHoleIdx + 2}!`);
-        activeGolfHoleIdx++;
-        renderGame(0);
-      }, 500);
+    const all18Done = golfRoundStrokes.every(s => s !== null);
+    if (!all18Done) {
+      // Advance saved cursor to next unplayed hole if player leaves right after finishing this hole
+      const nextUnplayed = golfRoundStrokes.findIndex((s, i) => i > activeGolfHoleIdx && s === null);
+      const fallbackUnplayed = golfRoundStrokes.findIndex(s => s === null);
+      const resumeHole = nextUnplayed !== -1 ? nextUnplayed : (fallbackUnplayed !== -1 ? fallbackUnplayed : activeGolfHoleIdx);
+      const savedIdxBackup = activeGolfHoleIdx;
+      activeGolfHoleIdx = resumeHole;
+      saveGolfRoundProgress();
+      activeGolfHoleIdx = savedIdxBackup;
+
+      const toast = document.getElementById("golfHoleToast");
+      const toastText = document.getElementById("golfHoleToastText");
+      const bestNote = !isImprovement ? ` (Kept best: ${prevHoleStrokes})` : "";
+      toastText.innerText = `⛳ Hole ${activeGolfHoleIdx + 1}: ${tier.label.toUpperCase()}! ${strokes} strokes (Par ${golfHolePar})${bestNote}`;
+      toast.classList.remove("hidden");
     } else {
       const totalStrokes = golfRoundStrokes.reduce((a, b) => a + b, 0);
       const totalPar = golfRoundPars.reduce((a, b) => a + b, 0);
@@ -1544,6 +1777,7 @@ function submit() {
         newBestFlag = true;
       }
       localStorage.setItem("qu0xGolfStats", JSON.stringify(golfStats));
+      clearSavedGolfCourseProgress(activeGolfCourseIdx);
       renderGolfUI();
 
       const relText = roundRel === 0 ? "Even Par (E)" : (roundRel > 0 ? `+${roundRel}` : `${roundRel}`);
@@ -1554,7 +1788,7 @@ function submit() {
           `Final Score: ${totalStrokes} strokes (${relText} vs Par ${totalPar})` +
           (newBestFlag ? `\n🌟 NEW PERMANENT COURSE RECORD!` : "")
         );
-        initGolfCourseRound(activeGolfCourseIdx);
+        initGolfCourseRound(activeGolfCourseIdx, true);
         renderGame(0);
       }, 600);
     }
@@ -1669,9 +1903,16 @@ document.getElementById("skipTimedBtn").addEventListener("click", () => {
 });
 
 // ==================== CAMPAIGN UI (1 / 2 / 3 STARS) ====================
+function isCampaignLevelUnlocked(idx) {
+  if (idx < 0 || idx >= TOTAL_CAMPAIGN_LEVELS) return false;
+  if (idx === 0 || idx % LEVELS_PER_WORLD === 0) return true;
+  if (campaignStars[idx]) return true;
+  return Boolean(campaignStars[idx - 1]);
+}
+
 function getHighestUnlockedCampaignIdx() {
   for (let i = 0; i < TOTAL_CAMPAIGN_LEVELS; i++) {
-    if (!campaignStars[i]) return i;
+    if (isCampaignLevelUnlocked(i) && !campaignStars[i]) return i;
   }
   return TOTAL_CAMPAIGN_LEVELS - 1;
 }
@@ -1712,9 +1953,8 @@ function renderCampaignUI() {
   document.getElementById("campaignCurrentStars").innerText =
     thisStars > 0 ? "⭐".repeat(thisStars) : "Unsolved";
 
-  const maxUnlocked = getHighestUnlockedCampaignIdx();
   document.getElementById("prevLevelBtn").disabled = currentCampaignIdx === 0;
-  document.getElementById("nextLevelBtn").disabled = currentCampaignIdx >= maxUnlocked;
+  document.getElementById("nextLevelBtn").disabled = !isCampaignLevelUnlocked(currentCampaignIdx + 1);
 
   const worldSelect = document.getElementById("campaignWorldSelect");
   if (worldSelect.options.length === 0) populateWorldSelector();
@@ -1728,7 +1968,7 @@ function renderCampaignUI() {
   for (let idx = startIdx; idx < endIdx; idx++) {
     const cell = document.createElement("button");
     cell.className = "level-cell";
-    const unlocked = idx <= maxUnlocked;
+    const unlocked = isCampaignLevelUnlocked(idx);
     const stars = campaignStars[idx] || 0;
     if (stars > 0) cell.classList.add("solved");
     if (idx === currentCampaignIdx) cell.classList.add("current");
@@ -1756,7 +1996,7 @@ document.getElementById("prevLevelBtn").onclick = () => {
 };
 
 document.getElementById("nextLevelBtn").onclick = () => {
-  if (currentCampaignIdx < getHighestUnlockedCampaignIdx()) {
+  if (isCampaignLevelUnlocked(currentCampaignIdx + 1)) {
     currentCampaignIdx++;
     browserWorldIdx = Math.floor(currentCampaignIdx / LEVELS_PER_WORLD);
     renderGame(0);
@@ -1781,6 +2021,171 @@ document.getElementById("jumpLatestBtn").onclick = () => {
   renderGame(0);
 };
 
+
+// ==================== GOLF HOLE JUMP / RETRY & TOAST CONTROLS ====================
+window.jumpToGolfHole = function(holeIdx) {
+  if (holeIdx < 0 || holeIdx > 17) return;
+  activeGolfHoleIdx = holeIdx;
+  saveGolfRoundProgress();
+  const toast = document.getElementById("golfHoleToast");
+  if (toast) toast.classList.add("hidden");
+  renderGame(0);
+};
+
+document.getElementById("retryHoleBtn").addEventListener("click", () => {
+  const toast = document.getElementById("golfHoleToast");
+  if (toast) toast.classList.add("hidden");
+  renderGame(0);
+});
+
+document.getElementById("toastRetryHoleBtn").addEventListener("click", () => {
+  document.getElementById("golfHoleToast").classList.add("hidden");
+  renderGame(0);
+});
+
+document.getElementById("toastNextHoleBtn").addEventListener("click", () => {
+  document.getElementById("golfHoleToast").classList.add("hidden");
+  if (activeGolfHoleIdx < 17) {
+    activeGolfHoleIdx++;
+    saveGolfRoundProgress();
+    renderGame(0);
+  }
+});
+
+// ==================== DAILY STREAK & CALENDAR HEATMAP ENGINE ====================
+function getValidDailyCount(mapObj, checkZeroScore = false) {
+  let count = 0;
+  for (let d = 0; d <= maxDay; d++) {
+    if (checkZeroScore) {
+      if (mapObj[d] === 0) count++;
+    } else {
+      if (mapObj[d] && mapObj[d].score === 0) count++;
+    }
+  }
+  return count;
+}
+
+function getDailyModesCompletedForDay(d) {
+  if (d < 0 || d > maxDay) return 0;
+  let count = 0;
+  if (bestScores[d] === 0) count++;
+  if (lockedReverseDays[d]?.score === 0) count++;
+  if (bestEliteScores[d] === 0) count++;
+  if (lockedDailyGolfDays[d]?.score === 0) count++;
+  return count;
+}
+
+function computeDailyStreaks() {
+  let currentStreak = 0;
+  let cursor = maxDay;
+  if (getDailyModesCompletedForDay(cursor) === 0 && cursor > 0) {
+    cursor--;
+  }
+  while (cursor >= 0 && getDailyModesCompletedForDay(cursor) > 0) {
+    currentStreak++;
+    cursor--;
+  }
+
+  let bestStreak = 0;
+  let run = 0;
+  for (let d = 0; d <= maxDay; d++) {
+    if (getDailyModesCompletedForDay(d) > 0) {
+      run++;
+      if (run > bestStreak) bestStreak = run;
+    } else {
+      run = 0;
+    }
+  }
+  return { currentStreak, bestStreak };
+}
+
+function getGlobalTotalQu0xSolved() {
+  const dailyCleared = getValidDailyCount(bestScores, true);
+  const reverseCleared = getValidDailyCount(lockedReverseDays, false);
+  const eliteCleared = getValidDailyCount(bestEliteScores, true);
+  const dailyGolfCleared = getValidDailyCount(lockedDailyGolfDays, false);
+  const campCleared = Object.keys(campaignStars).length;
+  return dailyCleared + reverseCleared + eliteCleared + dailyGolfCleared + campCleared + sandboxSolvedCount;
+}
+
+function renderDailyHeatmap() {
+  const grid = document.getElementById("dailyHeatmapGrid");
+  const label = document.getElementById("heatmapMonthLabel");
+  if (!grid || !label) return;
+
+  const monthNames = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December"
+  ];
+  label.innerText = `${monthNames[heatmapViewMonth]} ${heatmapViewYear}`;
+  grid.innerHTML = "";
+
+  const firstDayOfWeek = new Date(heatmapViewYear, heatmapViewMonth, 1).getDay();
+  const daysInMonth = new Date(heatmapViewYear, heatmapViewMonth + 1, 0).getDate();
+
+  for (let pad = 0; pad < firstDayOfWeek; pad++) {
+    const empty = document.createElement("div");
+    empty.className = "hm-cell hm-empty-pad";
+    grid.appendChild(empty);
+  }
+
+  const startEpoch = new Date("2026-12-01T00:00:00");
+  for (let dayNum = 1; dayNum <= daysInMonth; dayNum++) {
+    const cellDate = new Date(heatmapViewYear, heatmapViewMonth, dayNum);
+    const diffDays = Math.floor((cellDate - startEpoch) / 86400000);
+    const cell = document.createElement("div");
+
+    if (diffDays < 0 || diffDays > maxDay) {
+      cell.className = "hm-cell hm-disabled";
+      cell.innerText = dayNum;
+    } else {
+      const doneCount = getDailyModesCompletedForDay(diffDays);
+      cell.className = `hm-cell hm-${doneCount}`;
+      cell.innerText = dayNum;
+      cell.title = `Game #${diffDays + 1} (${monthNames[heatmapViewMonth]} ${dayNum}): ${doneCount}/4 Daily Modes Solved`;
+      cell.onclick = () => {
+        toggleStatsModal(false);
+        if (!["daily", "reverse", "elite", "dailygolf"].includes(currentMode)) {
+          switchMode("daily");
+        }
+        renderGame(diffDays);
+        populateDropdown();
+      };
+    }
+    grid.appendChild(cell);
+  }
+}
+
+document.getElementById("heatmapPrevMonth").addEventListener("click", () => {
+  heatmapViewMonth--;
+  if (heatmapViewMonth < 0) {
+    heatmapViewMonth = 11;
+    heatmapViewYear--;
+  }
+  renderDailyHeatmap();
+});
+
+document.getElementById("heatmapNextMonth").addEventListener("click", () => {
+  heatmapViewMonth++;
+  if (heatmapViewMonth > 11) {
+    heatmapViewMonth = 0;
+    heatmapViewYear++;
+  }
+  renderDailyHeatmap();
+});
+
+// Sound Toggle Button
+const soundBtn = document.getElementById("soundToggleBtn");
+if (soundBtn) {
+  soundBtn.innerText = soundEnabled ? "🔊" : "🔇";
+  soundBtn.addEventListener("click", () => {
+    soundEnabled = !soundEnabled;
+    localStorage.setItem("qu0xSoundEnabled", String(soundEnabled));
+    soundBtn.innerText = soundEnabled ? "🔊" : "🔇";
+    if (soundEnabled) playSoundFX("die");
+  });
+}
+
 // ==================== GOLF 20-COURSE UI & SCORECARD ====================
 function populateGolfCourseSelector() {
   const select = document.getElementById("golfCourseSelect");
@@ -1789,7 +2194,12 @@ function populateGolfCourseSelector() {
     const opt = document.createElement("option");
     opt.value = idx;
     const best = golfStats.courseBests[c.id];
-    opt.text = best !== undefined ? `${c.name} ★ Best: ${best}` : c.name;
+    const inProg = savedGolfRounds.courses[c.id];
+    const playedCount = inProg && Array.isArray(inProg.strokes) ? inProg.strokes.filter(s => s !== null).length : 0;
+    let label = c.name;
+    if (playedCount > 0 && playedCount < 18) label += ` [💾 ${playedCount}/18]`;
+    if (best !== undefined) label += ` ★ Best: ${best}`;
+    opt.text = label;
     select.appendChild(opt);
   });
   select.value = activeGolfCourseIdx;
@@ -1833,7 +2243,7 @@ function buildNineHoleTableHTML(startHole, endHole, label) {
       cls += ` ${tier.cls}`;
     }
 
-    headerRow += `<th>${h + 1}</th>`;
+    headerRow += `<th class="clickable-hole" onclick="jumpToGolfHole(${h})" title="Play / Retry Hole ${h + 1}">${h + 1}</th>`;
     parRow += `<td>${par !== null ? par : "-"}</td>`;
     scoreRow += `<td class="${cls.trim()}">${st !== null ? st : "-"}</td>`;
   }
@@ -1888,7 +2298,6 @@ function renderGolfUI() {
   const clearedCoursesCount = Object.keys(golfStats.courseBests).length;
   document.getElementById("golfCoursesCleared").innerText = `${clearedCoursesCount} / 20`;
   document.getElementById("golfRoundsCompleted").innerText = golfStats.rounds;
-  document.getElementById("golfUnderParCount").innerText = golfStats.underPar;
   populateGolfCourseSelector();
 }
 
@@ -1907,8 +2316,8 @@ document.getElementById("toggleScorecardBtn").addEventListener("click", () => {
 });
 
 document.getElementById("restartRoundBtn").addEventListener("click", () => {
-  if (confirm("Restart this 18-hole round from Hole 1?")) {
-    initGolfCourseRound(activeGolfCourseIdx);
+  if (confirm("Restart this 18-hole round from Hole 1? (Your saved mid-round progress for this course will be cleared)")) {
+    initGolfCourseRound(activeGolfCourseIdx, true);
     renderGame(0);
   }
 });
@@ -1933,15 +2342,15 @@ document.getElementById("sbShareBoardBtn").addEventListener("click", () => {
 
 // ==================== 150+ ACHIEVEMENTS SYSTEM ====================
 function buildAllAchievements() {
-  const dailyCleared = Object.values(bestScores).filter(s => s === 0).length;
-  const reverseCleared = Object.keys(lockedReverseDays).length;
-  const eliteCleared = Object.values(bestEliteScores).filter(s => s === 0).length;
-  const dailyGolfCleared = Object.keys(lockedDailyGolfDays).length;
+  const dailyCleared = getValidDailyCount(bestScores, true);
+  const reverseCleared = getValidDailyCount(lockedReverseDays, false);
+  const eliteCleared = getValidDailyCount(bestEliteScores, true);
+  const dailyGolfCleared = getValidDailyCount(lockedDailyGolfDays, false);
   const campCleared = Object.keys(campaignStars).length;
   const totalStars = getTotalCampaignStars();
   const threeStarLevels = Object.values(campaignStars).filter(s => s === 3).length;
   const golfCoursesCleared = Object.keys(golfStats.courseBests).length;
-  const totalQu0x = dailyCleared + reverseCleared + eliteCleared + dailyGolfCleared + campCleared + sandboxSolvedCount;
+  const totalQu0x = getGlobalTotalQu0xSolved();
 
   let trifectaDays = 0;
   for (let d = 0; d <= maxDay; d++) {
@@ -2115,25 +2524,27 @@ function buildAllAchievements() {
 }
 
 function updateStatsModal() {
-  const dailyCleared = Object.values(bestScores).filter(s => s === 0).length;
-  const reverseCleared = Object.keys(lockedReverseDays).length;
-  const eliteCleared = Object.values(bestEliteScores).filter(s => s === 0).length;
-  const dailyGolfCleared = Object.keys(lockedDailyGolfDays).length;
+  const dailyCleared = getValidDailyCount(bestScores, true);
+  const reverseCleared = getValidDailyCount(lockedReverseDays, false);
+  const eliteCleared = getValidDailyCount(bestEliteScores, true);
+  const dailyGolfCleared = getValidDailyCount(lockedDailyGolfDays, false);
   const campCleared = Object.keys(campaignStars).length;
   const totalStars = getTotalCampaignStars();
   const golfCoursesCleared = Object.keys(golfStats.courseBests).length;
-  const totalQu0x = dailyCleared + reverseCleared + eliteCleared + dailyGolfCleared + campCleared + sandboxSolvedCount;
+  const totalQu0x = getGlobalTotalQu0xSolved();
+  const { currentStreak, bestStreak } = computeDailyStreaks();
 
   document.getElementById("statTotalQu0x").innerText = totalQu0x;
+  document.getElementById("statDailyStreak").innerText = `🔥 ${currentStreak}`;
+  document.getElementById("statBestStreak").innerText = `🏆 ${bestStreak}`;
   document.getElementById("statDailySolved").innerText = dailyCleared;
   document.getElementById("statReverseSolved").innerText = reverseCleared;
   document.getElementById("statEliteSolved").innerText = eliteCleared;
   document.getElementById("statDailyGolfSolved").innerText = dailyGolfCleared;
-  document.getElementById("statCampaignLvl").innerText = `${getHighestUnlockedCampaignIdx() + 1} / 1000`;
+  document.getElementById("statCampaignLvl").innerText = `${campCleared} / 1000`;
   document.getElementById("statCampaignStars").innerText = `${totalStars} ⭐`;
   document.getElementById("statGolfCourses").innerText = `${golfCoursesCleared} / 20`;
-  document.getElementById("statGolfRounds").innerText = golfStats.rounds;
-  document.getElementById("statGolfBirdies").innerText = golfStats.underPar;
+  renderDailyHeatmap();
 
   const allAchs = buildAllAchievements();
   const unlockedCount = allAchs.filter(a => a.unlocked).length;
@@ -2522,6 +2933,7 @@ function applyQu0xBannerStyle(seedVal) {
 function animateQu0x(seedVal) {
   applyQu0xBannerStyle(seedVal);
   qu0xAnimation.classList.remove("hidden");
+  playSoundFX(currentMode === "golf" || currentMode === "dailygolf" ? "golfwin" : "win");
 
   launchCelebrationFX(currentMode);
 
@@ -2571,16 +2983,16 @@ function renderGame(day) {
 
   document.getElementById("dailyBestScore").innerText =
     bestScores[day] !== undefined ? `${bestScores[day]}` : "N/A";
-  const dailyDone = Object.values(bestScores).filter(s => s === 0).length;
+  const dailyDone = getValidDailyCount(bestScores, true);
   document.getElementById("completionRatio").innerText = `${dailyDone}/${maxDay + 1}`;
 
-  const reverseDoneCount = Object.keys(lockedReverseDays).length;
+  const reverseDoneCount = getValidDailyCount(lockedReverseDays, false);
   document.getElementById("reverseStatusText").innerText = lockedReverseDays[day] ? "⭐ Solved" : "Unsolved";
   document.getElementById("reverseCompletionRatio").innerText = `${reverseDoneCount}/${maxDay + 1}`;
 
   document.getElementById("eliteBestScore").innerText =
     bestEliteScores[day] !== undefined ? `${bestEliteScores[day]}` : "N/A";
-  const eliteDone = Object.values(bestEliteScores).filter(s => s === 0).length;
+  const eliteDone = getValidDailyCount(bestEliteScores, true);
   document.getElementById("eliteCompletionRatio").innerText = `${eliteDone}/${maxDay + 1}`;
 
   const dgEntry = lockedDailyGolfDays[day];
@@ -2590,18 +3002,37 @@ function renderGame(day) {
   } else {
     document.getElementById("dailyGolfTodayBest").innerText = "Unsolved";
   }
-  const dgEntries = Object.values(lockedDailyGolfDays);
-  const dgParOrBetter = dgEntries.filter(e => e.strokes <= e.par).length;
-  document.getElementById("dailyGolfCompletionRatio").innerText = `${dgEntries.length}/${maxDay + 1}`;
+  const dgDone = getValidDailyCount(lockedDailyGolfDays, false);
+  let dgParOrBetter = 0;
+  for (let d = 0; d <= maxDay; d++) {
+    if (lockedDailyGolfDays[d] && lockedDailyGolfDays[d].strokes <= lockedDailyGolfDays[d].par) {
+      dgParOrBetter++;
+    }
+  }
+  document.getElementById("dailyGolfCompletionRatio").innerText = `${dgDone}/${maxDay + 1}`;
   document.getElementById("dailyGolfParClears").innerText = `${dgParOrBetter}`;
+
+  const { currentStreak } = computeDailyStreaks();
+  document.getElementById("headerStreakBadge").innerText = `🔥 ${currentStreak}`;
+  document.getElementById("dailyStreakText").innerText = `🔥 ${currentStreak} Day${currentStreak === 1 ? "" : "s"}`;
+  document.getElementById("reverseStreakText").innerText = `🔥 ${currentStreak} Day${currentStreak === 1 ? "" : "s"}`;
+  document.getElementById("eliteStreakText").innerText = `🔥 ${currentStreak} Day${currentStreak === 1 ? "" : "s"}`;
+
+  const globalTotal = getGlobalTotalQu0xSolved();
+  document.querySelectorAll(".global-total-qu0x").forEach(el => {
+    el.innerText = globalTotal;
+  });
 
   document.getElementById("sbSolvedCount").innerText = sandboxSolvedCount;
 
   expressionBox.style.pointerEvents = locked ? "none" : "auto";
 
   if (locked) {
-    const seedOffset = currentMode === "elite" ? 9999 : (currentMode === "reverse" ? 4444 : (currentMode === "dailygolf" ? 7777 : 0));
+    const seedOffset = currentMode === "elite" ? 9999 : (currentMode === "reverse" ? 4444 : 0);
     showQu0xBanner(day + seedOffset);
+    document.getElementById("shareBtn").classList.remove("hidden");
+  } else if (currentMode === "dailygolf" && lockedDailyGolfDays[day]) {
+    qu0xAnimation.classList.add("hidden");
     document.getElementById("shareBtn").classList.remove("hidden");
   } else {
     qu0xAnimation.classList.add("hidden");
@@ -2636,11 +3067,14 @@ function switchMode(newMode) {
   document.getElementById("dailyGolfRow").classList.toggle("hidden", newMode !== "dailygolf");
   document.getElementById("dailyGolfTierStrip").classList.toggle("hidden", newMode !== "dailygolf");
 
+  const toast = document.getElementById("golfHoleToast");
+  if (toast) toast.classList.add("hidden");
+
   const titles = {
     daily: "🎲 Daily Qu0x! Puzzle (Target 1–100)",
     reverse: "🔄 Daily !x0uQ Puzzle (Target 1–100)",
     elite: "☣️ Daily Mutator Challenge",
-    dailygolf: "⛳ Daily Golf Hole (Beat Par!)"
+    dailygolf: "⛳ Daily Golf Hole (Replay to Beat Par!)"
   };
   if (titles[newMode]) {
     document.getElementById("modeBannerTitle").innerText = titles[newMode];
@@ -2751,7 +3185,7 @@ document.getElementById("shareBtn").addEventListener("click", () => {
     const dg = lockedDailyGolfDays[currentDay];
     const tier = dg ? getGolfScoreTier(dg.strokes, dg.par) : null;
     const scoreInfo = dg ? ` — ${tier.short} (${dg.strokes}/${dg.par} strokes)` : "";
-    tag = ` ⛳ DAILY GOLF${scoreInfo}`;
+    tag = ` ⛳ GOLF${scoreInfo}`;
   }
   const shareText = `Qu0x! #${gameNumber}${tag}: ${shareableExpr}`;
   navigator.clipboard.writeText(shareText).then(() => {
@@ -2780,7 +3214,8 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 // ==================== BOOTSTRAP ====================
-initGolfCourseRound(0);
+const initialGolfCourse = typeof savedGolfRounds.activeCourseIdx === "number" ? savedGolfRounds.activeCourseIdx : 0;
+initGolfCourseRound(initialGolfCourse);
 buildButtons();
 populateWorldSelector();
 populateGolfCourseSelector();
@@ -2792,3 +3227,212 @@ if (pendingSharedSandbox) {
 } else {
   renderGame(currentDay);
 }
+
+
+// ==================== USER LOGIN, ACCOUNT SWITCHER & SYNC CODE ====================
+function encodeProfileSyncCode() {
+  const payload = {
+    v: 1,
+    u: currentUserProfile ? currentUserProfile.username : "Guest",
+    p: currentUserProfile ? (currentUserProfile.pin || "") : "",
+    d: captureCurrentProgressSnapshot()
+  };
+  const jsonStr = JSON.stringify(payload);
+  const b64 = btoa(unescape(encodeURIComponent(jsonStr)));
+  return `QU0X-SYNC-${b64}`;
+}
+
+function decodeProfileSyncCode(codeStr) {
+  const trimmed = (codeStr || "").trim();
+  if (!trimmed.startsWith("QU0X-SYNC-")) throw new Error("Invalid Sync Code format.");
+  const b64 = trimmed.slice("QU0X-SYNC-".length);
+  const jsonStr = decodeURIComponent(escape(atob(b64)));
+  const parsed = JSON.parse(jsonStr);
+  if (!parsed || typeof parsed.d !== "object") throw new Error("Corrupted Sync Code data.");
+  return parsed;
+}
+
+function updateHeaderAuthButton() {
+  const btn = document.getElementById("openAuthBtn");
+  if (!btn) return;
+  if (currentUserProfile && currentUserProfile.username) {
+    btn.innerText = `👤 ${currentUserProfile.username}`;
+    btn.classList.add("logged-in");
+    btn.title = `Signed in as ${currentUserProfile.username} (Click for Account & Sync)`;
+  } else {
+    btn.innerText = "👤 Sign In";
+    btn.classList.remove("logged-in");
+    btn.title = "Sign In or Transfer Progress";
+  }
+}
+
+function renderSavedProfilesChips() {
+  const section = document.getElementById("savedProfilesSection");
+  const list = document.getElementById("savedProfilesList");
+  if (!section || !list) return;
+
+  const accounts = Object.values(allUserAccounts);
+  if (accounts.length === 0) {
+    section.classList.add("hidden");
+    return;
+  }
+
+  section.classList.remove("hidden");
+  list.innerHTML = "";
+  accounts.forEach(acc => {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "profile-chip-btn";
+    chip.innerText = `${acc.pin ? "🔒 " : "👤 "}${acc.username}`;
+    chip.onclick = () => {
+      document.getElementById("authUsernameInput").value = acc.username;
+      document.getElementById("authPinInput").focus();
+    };
+    list.appendChild(chip);
+  });
+}
+
+function openAuthModal(forceSwitchView = false) {
+  const modal = document.getElementById("authModal");
+  const outView = document.getElementById("authLoggedOutView");
+  const inView = document.getElementById("authLoggedInView");
+  const errBox = document.getElementById("authErrorMsg");
+  if (errBox) errBox.classList.add("hidden");
+
+  if (currentUserProfile && !forceSwitchView) {
+    outView.classList.add("hidden");
+    inView.classList.remove("hidden");
+    document.getElementById("loggedInUsername").innerText = currentUserProfile.username;
+    document.getElementById("profileAvatarLetter").innerText = currentUserProfile.username.charAt(0).toUpperCase();
+    document.getElementById("loggedInMeta").innerText = currentUserProfile.pin
+      ? "PIN-Protected Profile • Auto-saving all modes & Golf rounds"
+      : "Local Profile • Auto-saving all modes & Golf rounds";
+    document.getElementById("exportSyncTextarea").value = encodeProfileSyncCode();
+  } else {
+    inView.classList.add("hidden");
+    outView.classList.remove("hidden");
+    renderSavedProfilesChips();
+  }
+
+  modal.classList.remove("hidden");
+}
+
+function closeAuthModal() {
+  document.getElementById("authModal").classList.add("hidden");
+}
+
+document.getElementById("openAuthBtn").addEventListener("click", () => openAuthModal(false));
+document.getElementById("closeAuthBtn").addEventListener("click", closeAuthModal);
+document.getElementById("authModal").addEventListener("click", (e) => {
+  if (e.target.id === "authModal") closeAuthModal();
+});
+
+document.getElementById("tabSignInBtn").addEventListener("click", () => {
+  document.getElementById("tabSignInBtn").classList.add("active");
+  document.getElementById("tabSyncCodeBtn").classList.remove("active");
+  document.getElementById("localAuthForm").classList.remove("hidden");
+  document.getElementById("syncCodeImportView").classList.add("hidden");
+});
+
+document.getElementById("tabSyncCodeBtn").addEventListener("click", () => {
+  document.getElementById("tabSyncCodeBtn").classList.add("active");
+  document.getElementById("tabSignInBtn").classList.remove("active");
+  document.getElementById("syncCodeImportView").classList.remove("hidden");
+  document.getElementById("localAuthForm").classList.add("hidden");
+});
+
+document.getElementById("localAuthForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const rawName = document.getElementById("authUsernameInput").value.trim();
+  const pin = document.getElementById("authPinInput").value.trim();
+  const errBox = document.getElementById("authErrorMsg");
+
+  if (!rawName) {
+    errBox.innerText = "Please enter a username.";
+    errBox.classList.remove("hidden");
+    return;
+  }
+
+  const key = rawName.toLowerCase();
+  const existing = allUserAccounts[key];
+
+  if (existing) {
+    if (existing.pin && existing.pin !== pin) {
+      errBox.innerText = "Incorrect PIN for this profile.";
+      errBox.classList.remove("hidden");
+      return;
+    }
+    // Save current guest progress if switching from guest to an empty account, otherwise load existing account
+    currentUserProfile = { username: existing.username, pin: existing.pin || "" };
+    _origSetItem("qu0xCurrentUser", JSON.stringify(currentUserProfile));
+    applyProgressSnapshot(existing.data || {});
+    location.reload();
+  } else {
+    // Create new profile and carry over current device progress into it!
+    const snapshot = captureCurrentProgressSnapshot();
+    allUserAccounts[key] = {
+      username: rawName,
+      pin,
+      updatedAt: Date.now(),
+      data: snapshot
+    };
+    currentUserProfile = { username: rawName, pin };
+    _origSetItem("qu0xUserAccounts", JSON.stringify(allUserAccounts));
+    _origSetItem("qu0xCurrentUser", JSON.stringify(currentUserProfile));
+    updateHeaderAuthButton();
+    openAuthModal(false);
+  }
+});
+
+document.getElementById("applySyncCodeBtn").addEventListener("click", () => {
+  const code = document.getElementById("importSyncTextarea").value;
+  try {
+    const decoded = decodeProfileSyncCode(code);
+    const uname = (decoded.u && decoded.u !== "Guest") ? decoded.u : "SyncedPlayer";
+    const key = uname.toLowerCase();
+    allUserAccounts[key] = {
+      username: uname,
+      pin: decoded.p || "",
+      updatedAt: Date.now(),
+      data: decoded.d
+    };
+    currentUserProfile = { username: uname, pin: decoded.p || "" };
+    _origSetItem("qu0xUserAccounts", JSON.stringify(allUserAccounts));
+    _origSetItem("qu0xCurrentUser", JSON.stringify(currentUserProfile));
+    applyProgressSnapshot(decoded.d);
+    alert(`✅ Loaded profile "${uname}"! Reloading your stats and saved rounds...`);
+    location.reload();
+  } catch (err) {
+    alert("❌ Invalid Sync Code. Make sure you copied the entire QU0X-SYNC-... string.");
+  }
+});
+
+document.getElementById("copySyncCodeBtn").addEventListener("click", () => {
+  const box = document.getElementById("exportSyncTextarea");
+  box.select();
+  navigator.clipboard.writeText(box.value).then(() => {
+    alert("📋 Sync Code copied to clipboard!");
+  }).catch(() => {
+    document.execCommand("copy");
+    alert("📋 Sync Code copied!");
+  });
+});
+
+document.getElementById("refreshSyncCodeBtn").addEventListener("click", () => {
+  document.getElementById("exportSyncTextarea").value = encodeProfileSyncCode();
+});
+
+document.getElementById("switchAccountBtn").addEventListener("click", () => {
+  syncActiveProfileToStorage();
+  openAuthModal(true);
+});
+
+document.getElementById("logoutBtn").addEventListener("click", () => {
+  syncActiveProfileToStorage();
+  currentUserProfile = null;
+  localStorage.removeItem("qu0xCurrentUser");
+  updateHeaderAuthButton();
+  closeAuthModal();
+});
+
+updateHeaderAuthButton();
