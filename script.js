@@ -135,24 +135,24 @@ let browserWorldIdx = 0;
 // Sandbox Mode State & Storage
 let sandboxSolvedCount = Number(localStorage.getItem("qu0xSandboxSolved") || 0);
 
-// ==================== 20 GOLF COURSES x 18 HOLES (EVERY COURSE UNIQUE!) ====================
+// ==================== 20 GOLF COURSES x 18 HOLES (EVERY COURSE HAS AN AFFIX!) ====================
 const golfCourses = [
-  { id: "meadows", name: "🌿 1. Emerald Meadows", desc: "Classic Parkland • 5 dice, balanced targets (12–90) & full bag unlocked.", ruleTag: "Standard 5-Die • Full Bag", seedBase: 10111, diceCount: 5, minTarget: 12, maxTarget: 90, blockedOps: [], requiredOps: [], maxOps: {}, parOffset: 3 },
+  { id: "meadows", name: "🌿 1. Emerald Meadows", desc: "Parkland Opener • Must Use Addition (+) on every hole (targets 15–90).", ruleTag: "⭐ Must Use +", seedBase: 10111, diceCount: 5, minTarget: 15, maxTarget: 90, blockedOps: [], requiredOps: ["+"], maxOps: {}, parOffset: 3 },
   { id: "links", name: "🌬️ 2. Pebble Links", desc: "Coastal Winds • No Parentheses ( ) allowed — pure order-of-operations shots.", ruleTag: "🚫 No ( )", seedBase: 20233, diceCount: 5, minTarget: 15, maxTarget: 105, blockedOps: ["(", ")"], requiredOps: [], maxOps: {}, parOffset: 3 },
   { id: "canyon", name: "🏜️ 3. Red Rock Canyon", desc: "Power Shot Mesa • Must Use Exponent (^) on every hole (targets 60–210).", ruleTag: "⭐ Must Use ^", seedBase: 30347, diceCount: 5, minTarget: 60, maxTarget: 210, blockedOps: [], requiredOps: ["^"], maxOps: {}, parOffset: 3 },
   { id: "glacier", name: "❄️ 4. Frostbite Ridge", desc: "Frozen Bunker • Multiplication (*) is blocked — rely on +, −, /, and ^.", ruleTag: "🚫 No *", seedBase: 40459, diceCount: 5, minTarget: 12, maxTarget: 95, blockedOps: ["*"], requiredOps: [], maxOps: {}, parOffset: 3 },
-  { id: "atoll", name: "🏝️ 5. Four-Die Atoll", desc: "Island Sprint • Only 4 dice per hole for crisp, low-stroke precision.", ruleTag: "🎲 4 Dice Only", seedBase: 50581, diceCount: 4, minTarget: 8, maxTarget: 72, blockedOps: [], requiredOps: [], maxOps: {}, parOffset: 3 },
+  { id: "atoll", name: "🏝️ 5. Four-Die Atoll", desc: "Island Sprint • 4 dice per hole & Max 1 Subtraction (−) for crisp precision.", ruleTag: "🎲 4 Dice • ⚠️ Max 1 −", seedBase: 50581, diceCount: 4, minTarget: 8, maxTarget: 72, blockedOps: [], requiredOps: [], maxOps: { "-": 1 }, parOffset: 3 },
   { id: "bayou", name: "🐊 6. Cypress Bayou", desc: "Swamp Hazard • Addition (+) is blocked — build with −, *, /, ^, and !.", ruleTag: "🚫 No +", seedBase: 60697, diceCount: 5, minTarget: 12, maxTarget: 100, blockedOps: ["+"], requiredOps: [], maxOps: {}, parOffset: 3 },
   { id: "highlands", name: "⛰️ 7. Highland Heather", desc: "Upward Moorland • Subtraction (−) is blocked — climb cleanly to target.", ruleTag: "🚫 No −", seedBase: 70713, diceCount: 5, minTarget: 18, maxTarget: 120, blockedOps: ["-"], requiredOps: [], maxOps: {}, parOffset: 3 },
   { id: "volcano", name: "🌋 8. Caldera Crest", desc: "Magma Vents • Must Use Factorial (!) on every hole (targets 24–160).", ruleTag: "⭐ Must Use !", seedBase: 80831, diceCount: 5, minTarget: 24, maxTarget: 160, blockedOps: [], requiredOps: ["!"], maxOps: {}, parOffset: 3 },
   { id: "zen", name: "🎋 9. Bamboo Gardens", desc: "Pure Arithmetic • No ^, !, or ( ) allowed — just +, −, *, and /.", ruleTag: "🚫 No ^ ! ( )", seedBase: 90947, diceCount: 5, minTarget: 10, maxTarget: 85, blockedOps: ["^", "!", "(", ")"], requiredOps: [], maxOps: {}, parOffset: 3 },
   { id: "skyline", name: "🏙️ 10. Metro Skyline", desc: "Addition Ration • Max 1 Addition (+) per hole (targets 35–140).", ruleTag: "⚠️ Max 1 +", seedBase: 11059, diceCount: 5, minTarget: 35, maxTarget: 140, blockedOps: [], requiredOps: [], maxOps: { "+": 1 }, parOffset: 3 },
-  { id: "savanna", name: "🦁 11. Serengeti Plains", desc: "6-Die Safari • Six dice per hole with wide targets (40–190) & deep lines.", ruleTag: "🎲 6 Dice", seedBase: 12163, diceCount: 6, minTarget: 40, maxTarget: 190, blockedOps: [], requiredOps: [], maxOps: {}, parOffset: 3 },
+  { id: "savanna", name: "🦁 11. Serengeti Plains", desc: "6-Die Safari • Six dice per hole with Max 1 Division (/) & wide targets (40–190).", ruleTag: "🎲 6 Dice • ⚠️ Max 1 /", seedBase: 12163, diceCount: 6, minTarget: 40, maxTarget: 190, blockedOps: [], requiredOps: [], maxOps: { "/": 1 }, parOffset: 3 },
   { id: "fjord", name: "🚢 12. Nordic Fjord", desc: "Arctic Cliff • 4 dice with No Multiplication (*) — surgical shots only.", ruleTag: "🎲 4 Dice • 🚫 No *", seedBase: 13291, diceCount: 4, minTarget: 6, maxTarget: 65, blockedOps: ["*"], requiredOps: [], maxOps: {}, parOffset: 3 },
   { id: "dunes", name: "🐪 13. Sahara Dunes", desc: "Product Quota • Max 1 Multiplication (*) on giant desert targets (80–240).", ruleTag: "⚠️ Max 1 *", seedBase: 14387, diceCount: 5, minTarget: 80, maxTarget: 240, blockedOps: [], requiredOps: [], maxOps: { "*": 1 }, parOffset: 3 },
   { id: "redwood", name: "🌲 14. Sequoia Grove", desc: "Timber Canopy • Both + and − are blocked — multiplicative & power golf only!", ruleTag: "🚫 No + or −", seedBase: 15493, diceCount: 5, minTarget: 12, maxTarget: 120, blockedOps: ["+", "-"], requiredOps: [], maxOps: {}, parOffset: 3 },
   { id: "oasis", name: "🌴 15. Mirage Oasis", desc: "Exact Ratios • Must Use Division (/) on every hole (targets 10–95).", ruleTag: "⭐ Must Use /", seedBase: 16579, diceCount: 5, minTarget: 10, maxTarget: 95, blockedOps: [], requiredOps: ["/"], maxOps: {}, parOffset: 3 },
-  { id: "tundra", name: "🧊 16. Permafrost Peak", desc: "Sub-Zero Grouping • No Exponents (^) & Max 1 Parentheses Pair ( ).", ruleTag: "🚫 No ^ • ⚠️ Max 1 ( )", seedBase: 17681, diceCount: 5, minTarget: 20, maxTarget: 145, blockedOps: ["^"], requiredOps: [], maxOps: { "(": 1, ")": 1 }, parOffset: 3 },
+  { id: "tundra", name: "🧊 16. Permafrost Peak", desc: "Sub-Zero Grouping • No Exponents (^) & Max 1 Multiplication (*).", ruleTag: "🚫 No ^ • ⚠️ Max 1 *", seedBase: 17681, diceCount: 5, minTarget: 20, maxTarget: 145, blockedOps: ["^"], requiredOps: [], maxOps: { "*": 1 }, parOffset: 3 },
   { id: "harbor", name: "⚓ 17. Ironclad Harbor", desc: "6-Die Gauntlet • 6 dice with No Parentheses ( ) allowed.", ruleTag: "🎲 6 Dice • 🚫 No ( )", seedBase: 18797, diceCount: 6, minTarget: 45, maxTarget: 210, blockedOps: ["(", ")"], requiredOps: [], maxOps: {}, parOffset: 3 },
   { id: "cosmos", name: "🪐 18. Astral Observatory", desc: "Orbital Launch • 4 dice & Must Use Exponent (^) on targets 36–180.", ruleTag: "🎲 4 Dice • ⭐ Must Use ^", seedBase: 19889, diceCount: 4, minTarget: 36, maxTarget: 180, blockedOps: [], requiredOps: ["^"], maxOps: {}, parOffset: 3 },
   { id: "citadel", name: "🏰 19. Obsidian Citadel", desc: "Strict Rationing • Max 1 Addition (+), Max 1 Multiplication (*) & No ( ).", ruleTag: "🚫 No ( ) • ⚠️ Max 1 + & *", seedBase: 20983, diceCount: 5, minTarget: 15, maxTarget: 110, blockedOps: ["(", ")"], requiredOps: [], maxOps: { "+": 1, "*": 1 }, parOffset: 3 },
@@ -2522,7 +2522,7 @@ function populateGolfCourseSelector() {
     const best = golfStats.courseBests[c.id];
     const inProg = savedGolfRounds.courses[c.id];
     const playedCount = inProg && Array.isArray(inProg.strokes) ? inProg.strokes.filter(s => s !== null).length : 0;
-    let label = c.name;
+    let label = `${c.name} — [${c.ruleTag}]`;
     if (playedCount > 0 && playedCount < 18) label += ` [💾 ${playedCount}/18]`;
     if (best !== undefined) label += ` ★ Best: ${best}`;
     opt.text = label;
@@ -2583,8 +2583,11 @@ function buildNineHoleTableHTML(startHole, endHole, label) {
 
 function renderGolfUI() {
   const course = golfCourses[activeGolfCourseIdx];
-  const rulePrefix = course.ruleTag ? `[${course.ruleTag}] ` : "";
-  document.getElementById("golfCourseDesc").innerText = `${rulePrefix}${course.desc}`;
+  const affixBadge = document.getElementById("golfCourseAffixBadge");
+  if (affixBadge) {
+    affixBadge.innerText = `Course Affix: ${course.ruleTag}`;
+  }
+  document.getElementById("golfCourseDesc").innerText = course.desc;
   document.getElementById("golfHoleTitle").innerText = `⛳ Hole ${activeGolfHoleIdx + 1} / 18`;
   document.getElementById("golfParBadge").innerText = `⛳ Par: ${golfHolePar}`;
   document.getElementById("golfStrokeBadge").innerText = `Current: 0 strokes`;
