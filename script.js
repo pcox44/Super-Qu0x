@@ -1597,16 +1597,23 @@ function generatePuzzle(day) {
     const dgDiceCount = day % 4 === 0 ? 4 : 5;
     requiredDiceCount = dgDiceCount;
 
-    const dgBlockOptions = [[], [], ["("], ["^", "!"], ["*"], ["/"]];
-    const blockedOps = dgBlockOptions[day % dgBlockOptions.length];
-    if (blockedOps.includes("(")) blockedOps.push(")");
+    const dgBlockOptions = [
+      { ops: [], label: "All Ops Unlocked" },
+      { ops: [], label: "All Ops Unlocked" },
+      { ops: ["(", ")"], label: "🚫 No ( )" },
+      { ops: ["^", "!"], label: "🚫 No ^ or !" },
+      { ops: ["*"], label: "🚫 No *" },
+      { ops: ["/"], label: "🚫 No /" }
+    ];
+    const pickedRule = dgBlockOptions[day % dgBlockOptions.length];
+    const blockedOps = pickedRule.ops.slice();
     activeConstraints = { blockedOps, requiredOps: [], maxOps: {} };
 
     let chosenDice = [2, 3, 4, 5, 6].slice(0, dgDiceCount);
     let chosenTarget = 24;
     let chosenPar = 5;
 
-    for (let attempt = 0; attempt < 6; attempt++) {
+    for (let attempt = 0; attempt < 24; attempt++) {
       const rolledDice = Array.from({ length: dgDiceCount }, () => Math.floor(rand() * 6) + 1);
       const exactMap = computeExactGolfReachableMap(rolledDice, blockedOps, 12, 140);
       if (exactMap.size > 0) {
@@ -1624,6 +1631,10 @@ function generatePuzzle(day) {
     dailyGolfPar = chosenPar + 3;
     document.getElementById("dailyGolfParBadge").innerText = `⛳ Par: ${dailyGolfPar}`;
     document.getElementById("dailyGolfStrokeBadge").innerText = `Current: 0 strokes`;
+    const dgRuleEl = document.getElementById("dailyGolfRuleBadge");
+    if (dgRuleEl) {
+      dgRuleEl.innerText = `🎲 ${dgDiceCount} Dice • ${pickedRule.label}`;
+    }
     renderGolfTierStrip("dailyGolfTierStrip", dailyGolfPar, 0);
   } else if (currentMode === "timed") {
     const puzzle = generateSolvablePuzzle({ minTarget: 1, maxTarget: 100 });
@@ -2162,7 +2173,21 @@ document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") toggleStatsModal(false);
     return;
   }
-  if (e.target.tagName === "SELECT" || e.target.tagName === "INPUT") return;
+  if (e.target.tagName === "SELECT" || e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+
+  if (["daily", "reverse", "elite", "dailygolf"].includes(currentMode)) {
+    if (e.key === "[" || (e.altKey && e.key === "ArrowLeft")) {
+      e.preventDefault();
+      document.getElementById("prevDay").click();
+      return;
+    }
+    if (e.key === "]" || (e.altKey && e.key === "ArrowRight")) {
+      e.preventDefault();
+      document.getElementById("nextDay").click();
+      return;
+    }
+  }
+
   if (isCurrentPuzzleLocked()) return;
 
   if (/^[1-6]$/.test(e.key)) {
@@ -2849,19 +2874,32 @@ function getDailyModesCompletedForDay(d) {
 }
 
 function computeStreakForPredicate(predicateFn) {
+  const todayIdx = getDayIndex(new Date());
+  maxDay = todayIdx;
+
   let currentStreak = 0;
-  let cursor = maxDay;
-  if (!predicateFn(cursor) && cursor > 0) {
-    cursor--;
-  }
-  while (cursor >= 0 && predicateFn(cursor)) {
-    currentStreak++;
-    cursor--;
+  let atRiskToday = false;
+
+  if (predicateFn(todayIdx)) {
+    let cursor = todayIdx;
+    while (cursor >= 0 && predicateFn(cursor)) {
+      currentStreak++;
+      cursor--;
+    }
+  } else if (todayIdx > 0 && predicateFn(todayIdx - 1)) {
+    atRiskToday = true;
+    let cursor = todayIdx - 1;
+    while (cursor >= 0 && predicateFn(cursor)) {
+      currentStreak++;
+      cursor--;
+    }
+  } else {
+    currentStreak = 0;
   }
 
   let bestStreak = 0;
   let run = 0;
-  for (let d = 0; d <= maxDay; d++) {
+  for (let d = 0; d <= todayIdx; d++) {
     if (predicateFn(d)) {
       run++;
       if (run > bestStreak) bestStreak = run;
@@ -2869,7 +2907,7 @@ function computeStreakForPredicate(predicateFn) {
       run = 0;
     }
   }
-  return { currentStreak, bestStreak };
+  return { currentStreak, bestStreak, atRiskToday };
 }
 
 function computeDailyStreaks() {
@@ -3780,8 +3818,13 @@ function showQu0xBanner(seedVal) {
 
 // ==================== MASTER GAME RENDERER ====================
 function renderGame(day) {
-  currentDay = day;
-  generatePuzzle(day);
+  maxDay = getDayIndex(new Date());
+  currentDay = Math.max(0, Math.min(day, maxDay));
+  generatePuzzle(currentDay);
+  updateDayNavControls();
+  if (typeof updateConstraintButtonStates === "function") {
+    updateConstraintButtonStates();
+  }
 
   const locked = isCurrentPuzzleLocked();
   if (locked && currentMode === "reverse" && lockedReverseDays[day]?.tokens) {
@@ -3841,13 +3884,24 @@ function renderGame(day) {
   document.getElementById("dailyGolfCompletionRatio").innerText = `${dgDone}/${maxDay + 1}`;
   document.getElementById("dailyGolfParClears").innerText = `${dgParOrBetter}`;
 
-  const { currentStreak } = computeDailyStreaks();
+  const { currentStreak, atRiskToday } = computeDailyStreaks();
   const qu0xStreak = computeStreakForPredicate(d => bestScores[d] === 0).currentStreak;
   const reverseStreak = computeStreakForPredicate(d => lockedReverseDays[d]?.score === 0).currentStreak;
   const eliteStreak = computeStreakForPredicate(d => bestEliteScores[d] === 0).currentStreak;
   const golfDailyStreak = computeStreakForPredicate(d => lockedDailyGolfDays[d]?.score === 0).currentStreak;
 
-  document.getElementById("headerStreakBadge").innerText = `🔥 ${currentStreak}`;
+  const streakBadgeEl = document.getElementById("headerStreakBadge");
+  if (streakBadgeEl) {
+    if (currentStreak > 0 && atRiskToday) {
+      streakBadgeEl.innerText = `⏳ ${currentStreak}`;
+      streakBadgeEl.title = `Streak at risk (${currentStreak} day${currentStreak === 1 ? "" : "s"}) — solve any Daily mode today to keep it alive!`;
+    } else {
+      streakBadgeEl.innerText = `🔥 ${currentStreak}`;
+      streakBadgeEl.title = currentStreak > 0
+        ? `Active Daily Streak: ${currentStreak} day${currentStreak === 1 ? "" : "s"}!`
+        : "Solve any Daily puzzle today to start a streak!";
+    }
+  }
   document.getElementById("dailyStreakText").innerText = `🔥 ${qu0xStreak} Day${qu0xStreak === 1 ? "" : "s"}`;
   document.getElementById("reverseStreakText").innerText = `🔥 ${reverseStreak} Day${reverseStreak === 1 ? "" : "s"}`;
   document.getElementById("eliteStreakText").innerText = `🔥 ${eliteStreak} Day${eliteStreak === 1 ? "" : "s"}`;
@@ -3959,18 +4013,34 @@ document.querySelectorAll(".mode-tab").forEach(tab => {
 });
 
 // ==================== DAILY SUITE NAVIGATION & SHARE ====================
+function updateDayNavControls() {
+  maxDay = getDayIndex(new Date());
+  if (currentDay > maxDay) currentDay = maxDay;
+  if (currentDay < 0) currentDay = 0;
+
+  const prevBtn = document.getElementById("prevDay");
+  const nextBtn = document.getElementById("nextDay");
+  if (prevBtn) prevBtn.disabled = currentDay <= 0;
+  if (nextBtn) nextBtn.disabled = currentDay >= maxDay;
+  if (dropdown && dropdown.options.length > 0) {
+    dropdown.value = String(currentDay);
+  }
+}
+
 document.getElementById("prevDay").onclick = () => {
+  maxDay = getDayIndex(new Date());
   if (currentDay > 0) {
-    currentDay--;
-    renderGame(currentDay);
+    const targetDay = currentDay - 1;
+    renderGame(targetDay);
     populateDropdown();
   }
 };
 
 document.getElementById("nextDay").onclick = () => {
+  maxDay = getDayIndex(new Date());
   if (currentDay < maxDay) {
-    currentDay++;
-    renderGame(currentDay);
+    const targetDay = currentDay + 1;
+    renderGame(targetDay);
     populateDropdown();
   }
 };
