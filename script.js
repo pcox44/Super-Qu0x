@@ -138,7 +138,7 @@ let sandboxSolvedCount = Number(localStorage.getItem("qu0xSandboxSolved") || 0);
 // ==================== 20 GOLF COURSES x 18 HOLES (EVERY COURSE HAS AN AFFIX!) ====================
 const golfCourses = [
   { id: "meadows", name: "🌿 1. Emerald Meadows", desc: "Two-Club Challenge • Use at most 2 distinct operator types (+, −, *, /, ^, !, ( )) per hole (targets 15–95).", ruleTag: "🏌️ Two-Club (Max 2 Distinct Ops)", seedBase: 10177, diceCount: 5, minTarget: 15, maxTarget: 95, blockedOps: [], requiredOps: [], maxOps: {}, maxDistinctOps: 2, parOffset: 3 },
-  { id: "casino", name: "🎰 2. Royal Casino", desc: "Lucky Sevens • Every target is a clean multiple of 7 (14–140) with all operators unlocked!", ruleTag: "🃏 Multiples of 7 Only (14–140)", seedBase: 20297, diceCount: 5, minTarget: 14, maxTarget: 140, blockedOps: [], requiredOps: [], maxOps: {}, targetMultipleOf: 7, parOffset: 3 },
+  { id: "casino", name: "🎰 2. Royal Casino", desc: "High-Stakes Sevens • Every target is a clean multiple of 7 (21–210) AND Addition (+) is blocked — hit sevens without nudging!", ruleTag: "🃏 Multiples of 7 (21–210) • 🚫 No +", seedBase: 20297, diceCount: 5, minTarget: 21, maxTarget: 210, blockedOps: ["+"], requiredOps: [], maxOps: {}, targetMultipleOf: 7, parOffset: 3 },
   { id: "links", name: "🌬️ 3. Pebble Links", desc: "Coastal Winds • Must Use Parentheses ( ) on every hole — grouped shots required!", ruleTag: "⭐ Must Use ( )", seedBase: 20233, diceCount: 5, minTarget: 15, maxTarget: 105, blockedOps: [], requiredOps: ["("], maxOps: {}, parOffset: 3 },
   { id: "highlands", name: "⛰️ 4. Highland Heather", desc: "Upward Moorland • Subtraction (−) is blocked — climb cleanly to target (18–120).", ruleTag: "🚫 No −", seedBase: 70713, diceCount: 5, minTarget: 18, maxTarget: 120, blockedOps: ["-"], requiredOps: [], maxOps: {}, parOffset: 3 },
   { id: "canyon", name: "🏜️ 5. Red Rock Canyon", desc: "Power Shot Mesa • Must Use Exponent (^) on every hole (targets 60–210).", ruleTag: "⭐ Must Use ^", seedBase: 30347, diceCount: 5, minTarget: 60, maxTarget: 210, blockedOps: [], requiredOps: ["^"], maxOps: {}, parOffset: 3 },
@@ -690,7 +690,7 @@ function computeExactGolfReachableMap(dice, blockedOps = [], minTarget = 1, maxT
       val = rounded;
     } else {
       // Only retain simple fractional intermediates needed for exact division/multiplication
-      const scaled = val * 120;
+      const scaled = val * 2520;
       if (Math.abs(scaled - Math.round(scaled)) > 1e-7) return;
       val = Number(val.toFixed(5));
     }
@@ -814,7 +814,7 @@ function generateSolvablePuzzle(options = {}) {
 
   function findReachableTargets(dice) {
     const targetMap = new Map();
-    const isTightRule = binaryOps.length <= 3 || maxTarget <= 15 || requiredOps.length >= 2 || Object.keys(maxOps).length >= 2;
+    const isTightRule = binaryOps.length <= 3 || maxTarget <= 15 || requiredOps.length >= 2 || Object.keys(maxOps).length >= 2 || typeof targetMultipleOf === "number";
     const attempts = diceCount >= 6 ? 3400 : (isTightRule ? 3200 : 950);
     const weightedOps = binaryOps.slice();
     if (maxTarget <= 15 && weightedOps.includes("/")) {
@@ -1071,9 +1071,9 @@ function buildGlacierGorgeHole(course, holeIdx, usedTargets) {
   const rand = mulberry32(holeSeed);
   const parOffset = typeof course.parOffset === "number" ? course.parOffset : 3;
 
-  for (let attempt = 0; attempt < 45; attempt++) {
+  for (let attempt = 0; attempt < 80; attempt++) {
     const dice = Array.from({ length: 5 }, () => Math.floor(rand() * 6) + 1);
-    const exactMap = computeExactGolfReachableMap(dice, ["-"], course.minTarget, course.maxTarget);
+    const exactMap = computeExactGolfReachableMap(dice, ["-"], 1, 12);
     if (exactMap.size === 0) continue;
 
     const allTargets = Array.from(exactMap.keys());
@@ -1090,12 +1090,26 @@ function buildGlacierGorgeHole(course, holeIdx, usedTargets) {
     };
   }
 
-  // Deterministic guaranteed-solvable fallback
+  const verifiedBank = [
+    { dice: [2, 5, 2, 3, 5], target: 12, par: 9 },
+    { dice: [6, 5, 4, 1, 1], target: 7, par: 9 },
+    { dice: [3, 3, 4, 3, 2], target: 4, par: 9 },
+    { dice: [2, 6, 6, 3, 2], target: 1, par: 9 },
+    { dice: [2, 5, 5, 6, 1], target: 11, par: 9 },
+    { dice: [3, 6, 4, 6, 5], target: 2, par: 9 },
+    { dice: [4, 4, 2, 6, 2], target: 5, par: 9 },
+    { dice: [6, 3, 2, 5, 1], target: 8, par: 9 },
+    { dice: [6, 6, 3, 2, 1], target: 3, par: 9 },
+    { dice: [5, 4, 3, 2, 1], target: 6, par: 9 },
+    { dice: [6, 4, 4, 2, 1], target: 9, par: 9 },
+    { dice: [6, 5, 4, 3, 2], target: 10, par: 9 }
+  ];
+  const pick = verifiedBank[holeIdx % verifiedBank.length];
   return {
     course,
-    dice: [2, 5, 2, 3, 5],
-    target: 12,
-    par: 9
+    dice: pick.dice.slice(),
+    target: pick.target,
+    par: pick.par
   };
 }
 
