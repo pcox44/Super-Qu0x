@@ -804,7 +804,7 @@ function generateSolvablePuzzle(options = {}) {
 
   function findReachableTargets(dice) {
     const targetMap = new Map();
-    const attempts = 560;
+    const attempts = diceCount >= 6 ? 2400 : 750;
 
     for (let a = 0; a < attempts; a++) {
       const pool = dice.slice();
@@ -861,7 +861,7 @@ function generateSolvablePuzzle(options = {}) {
     return targetMap;
   }
 
-  for (let rollAttempt = 0; rollAttempt < 28; rollAttempt++) {
+  for (let rollAttempt = 0; rollAttempt < 45; rollAttempt++) {
     const rolledDice = Array.from({ length: diceCount }, () => Math.floor(rand() * 6) + 1);
     const targetMap = findReachableTargets(rolledDice);
     if (targetMap.size > 0) {
@@ -1020,12 +1020,12 @@ function getGolfHolePuzzle(courseIdx, holeIdx) {
     }
   }
 
-  // Verified constraint-safe fallback (respects blockedOps, requiredOps, and maxOps!)
+  // Verified constraint-safe fallback (respects blockedOps, requiredOps, maxOps, and target range!)
   const emergencyPuz = generateSolvablePuzzle({
     seed: holeSeed + 99991,
     diceCount: course.diceCount,
-    minTarget: 1,
-    maxTarget: 500,
+    minTarget: course.minTarget,
+    maxTarget: course.maxTarget,
     blockedOps: course.blockedOps || [],
     requiredOps: reqOps,
     maxOps: maxOps
