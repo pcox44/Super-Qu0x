@@ -2410,3 +2410,14 @@ body.theme-dark .golf-affix-badge {
   cursor: not-allowed !important;
   pointer-events: none;
 }
+
+/* Left-to-Right Dice Order Lock indicators (#14 Sequoia Grove) */
+.die.die-order-next {
+  outline: 3px solid #ffd54f;
+  box-shadow: 0 0 12px rgba(255, 213, 79, 0.85);
+  transform: translateY(-2px);
+}
+.die.die-order-wait {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

@@ -142,7 +142,7 @@ const golfCourses = [
   { id: "canyon", name: "🏜️ 3. Red Rock Canyon", desc: "Power Shot Mesa • Must Use Exponent (^) on every hole (targets 60–210).", ruleTag: "⭐ Must Use ^", seedBase: 30347, diceCount: 5, minTarget: 60, maxTarget: 210, blockedOps: [], requiredOps: ["^"], maxOps: {}, parOffset: 3 },
   { id: "glacier", name: "❄️ 4. Frostbite Ridge", desc: "Frozen Bunker • Multiplication (*) is blocked — rely on +, −, /, and ^.", ruleTag: "🚫 No *", seedBase: 40459, diceCount: 5, minTarget: 12, maxTarget: 95, blockedOps: ["*"], requiredOps: [], maxOps: {}, parOffset: 3 },
   { id: "atoll", name: "🏝️ 5. Four-Die Atoll", desc: "Island Sprint • 4 dice per hole & Max 1 Subtraction (−) for crisp precision.", ruleTag: "🎲 4 Dice • ⚠️ Max 1 −", seedBase: 50581, diceCount: 4, minTarget: 8, maxTarget: 72, blockedOps: [], requiredOps: [], maxOps: { "-": 1 }, parOffset: 3 },
-  { id: "bayou", name: "🐊 6. Cypress Bayou", desc: "Swamp Hazard • Addition (+) is blocked — build with −, *, /, ^, and !.", ruleTag: "🚫 No +", seedBase: 60697, diceCount: 5, minTarget: 8, maxTarget: 120, blockedOps: ["+"], requiredOps: [], maxOps: {}, parOffset: 3 },
+  { id: "bayou", name: "🐊 6. Cypress Bayou", desc: "Swiss-Army Swamp • Unique Ops Only: use +, −, *, /, ^, and ! at most ONCE each per hole (targets 15–115).", ruleTag: "⚠️ Max 1 of Each Op (+ − * / ^ !)", seedBase: 60779, diceCount: 5, minTarget: 15, maxTarget: 115, blockedOps: [], requiredOps: [], maxOps: { "+": 1, "-": 1, "*": 1, "/": 1, "^": 1, "!": 1 }, parOffset: 3 },
   { id: "highlands", name: "⛰️ 7. Highland Heather", desc: "Upward Moorland • Subtraction (−) is blocked — climb cleanly to target.", ruleTag: "🚫 No −", seedBase: 70713, diceCount: 5, minTarget: 18, maxTarget: 120, blockedOps: ["-"], requiredOps: [], maxOps: {}, parOffset: 3 },
   { id: "volcano", name: "🌋 8. Caldera Crest", desc: "Magma Vents • Must Use Factorial (!) on every hole (targets 24–160).", ruleTag: "⭐ Must Use !", seedBase: 80831, diceCount: 5, minTarget: 24, maxTarget: 160, blockedOps: [], requiredOps: ["!"], maxOps: {}, parOffset: 3 },
   { id: "zen", name: "🎋 9. Bamboo Gardens", desc: "Pure Arithmetic • No ^, !, or ( ) allowed — just +, −, *, and /.", ruleTag: "🚫 No ^ ! ( )", seedBase: 90947, diceCount: 5, minTarget: 10, maxTarget: 85, blockedOps: ["^", "!", "(", ")"], requiredOps: [], maxOps: {}, parOffset: 3 },
@@ -150,7 +150,7 @@ const golfCourses = [
   { id: "savanna", name: "🦁 11. Serengeti Plains", desc: "6-Die Safari • Six dice per hole with Max 1 Division (/) & wide targets (40–190).", ruleTag: "🎲 6 Dice • ⚠️ Max 1 /", seedBase: 12163, diceCount: 6, minTarget: 40, maxTarget: 190, blockedOps: [], requiredOps: [], maxOps: { "/": 1 }, parOffset: 3 },
   { id: "fjord", name: "🚢 12. Nordic Fjord", desc: "Arctic Cliff • 4 dice with No Multiplication (*) — surgical shots only.", ruleTag: "🎲 4 Dice • 🚫 No *", seedBase: 13291, diceCount: 4, minTarget: 6, maxTarget: 65, blockedOps: ["*"], requiredOps: [], maxOps: {}, parOffset: 3 },
   { id: "dunes", name: "🐪 13. Sahara Dunes", desc: "Product Quota • Max 1 Multiplication (*) on giant desert targets (80–240).", ruleTag: "⚠️ Max 1 *", seedBase: 14387, diceCount: 5, minTarget: 80, maxTarget: 240, blockedOps: [], requiredOps: [], maxOps: { "*": 1 }, parOffset: 3 },
-  { id: "redwood", name: "🌲 14. Sequoia Grove", desc: "Timber Canopy • Both + and − are blocked — multiplicative & power golf only!", ruleTag: "🚫 No + or −", seedBase: 15493, diceCount: 5, minTarget: 8, maxTarget: 160, blockedOps: ["+", "-"], requiredOps: [], maxOps: {}, parOffset: 4 },
+  { id: "redwood", name: "🌲 14. Sequoia Grove", desc: "Timber Trail • Left-to-Right Dice Order Lock: play all 5 dice in exact left-to-right order (targets 12–110).", ruleTag: "🔒 Left-to-Right Dice Order", seedBase: 15601, diceCount: 5, minTarget: 12, maxTarget: 110, blockedOps: [], requiredOps: [], maxOps: {}, diceOrderLocked: true, parOffset: 3 },
   { id: "oasis", name: "🌴 15. Mirage Oasis", desc: "Exact Ratios • Must Use Division (/) on every hole (targets 10–95).", ruleTag: "⭐ Must Use /", seedBase: 16579, diceCount: 5, minTarget: 10, maxTarget: 95, blockedOps: [], requiredOps: ["/"], maxOps: {}, parOffset: 3 },
   { id: "tundra", name: "🧊 16. Permafrost Peak", desc: "Sub-Zero Grouping • No Exponents (^) & Max 1 Multiplication (*).", ruleTag: "🚫 No ^ • ⚠️ Max 1 *", seedBase: 17681, diceCount: 5, minTarget: 20, maxTarget: 145, blockedOps: ["^"], requiredOps: [], maxOps: { "*": 1 }, parOffset: 3 },
   { id: "harbor", name: "⚓ 17. Ironclad Harbor", desc: "6-Die Gauntlet • 6 dice with No Parentheses ( ) allowed.", ruleTag: "🎲 6 Dice • 🚫 No ( )", seedBase: 18797, diceCount: 6, minTarget: 30, maxTarget: 210, blockedOps: ["(", ")"], requiredOps: [], maxOps: {}, parOffset: 3 },
@@ -792,6 +792,7 @@ function generateSolvablePuzzle(options = {}) {
     blockedOps = [],
     requiredOps = [],
     maxOps = {},
+    diceOrderLocked = false,
     allowFact = true,
     allowPow = true
   } = options;
@@ -808,9 +809,11 @@ function generateSolvablePuzzle(options = {}) {
 
     for (let a = 0; a < attempts; a++) {
       const pool = dice.slice();
-      for (let i = pool.length - 1; i > 0; i--) {
-        const j = Math.floor(rand() * (i + 1));
-        [pool[i], pool[j]] = [pool[j], pool[i]];
+      if (!diceOrderLocked) {
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(rand() * (i + 1));
+          [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
       }
 
       function buildNode(nums) {
@@ -1048,7 +1051,8 @@ function getGolfHolePuzzle(courseIdx, holeIdx) {
       maxTarget: course.maxTarget,
       blockedOps: course.blockedOps || [],
       requiredOps: reqOps,
-      maxOps: maxOps
+      maxOps: maxOps,
+      diceOrderLocked: Boolean(course.diceOrderLocked)
     });
     if (puz && puz.dice && puz.target !== undefined && !puz.isFallback) {
       if (usedTargets.has(puz.target) && attempt < 26) continue;
@@ -1091,7 +1095,8 @@ function getGolfHolePuzzle(courseIdx, holeIdx) {
     maxTarget: course.maxTarget,
     blockedOps: course.blockedOps || [],
     requiredOps: reqOps,
-    maxOps: maxOps
+    maxOps: maxOps,
+    diceOrderLocked: Boolean(course.diceOrderLocked)
   });
   const fallback = {
     course,
@@ -1394,7 +1399,8 @@ function generatePuzzle(day) {
     activeConstraints = {
       blockedOps: holeData.course.blockedOps || [],
       requiredOps: holeData.course.requiredOps || [],
-      maxOps: holeData.course.maxOps || {}
+      maxOps: holeData.course.maxOps || {},
+      diceOrderLocked: Boolean(holeData.course.diceOrderLocked)
     };
     diceValues = holeData.dice;
     target = holeData.target;
@@ -1474,6 +1480,20 @@ function renderDice() {
       diceContainer.appendChild(die);
     });
   }
+}
+
+function updateDiceOrderLockUI() {
+  const diceEls = diceContainer.querySelectorAll(".die");
+  const isOrderLocked = Boolean(activeConstraints && activeConstraints.diceOrderLocked && !isCurrentPuzzleLocked());
+  diceEls.forEach((die, idx) => {
+    die.classList.remove("die-order-next", "die-order-wait");
+    if (!isOrderLocked || usedDice.includes(idx)) return;
+    if (idx === usedDice.length) {
+      die.classList.add("die-order-next");
+    } else {
+      die.classList.add("die-order-wait");
+    }
+  });
 }
 
 function styleDie(die, val) {
@@ -1586,10 +1606,17 @@ function handleDieClick(idx, dieElement) {
   }
 
   if (!usedDice.includes(idx)) {
+    if (activeConstraints && activeConstraints.diceOrderLocked) {
+      const expectedIdx = usedDice.length;
+      if (idx !== expectedIdx) {
+        return;
+      }
+    }
     playSoundFX("die");
     usedDice.push(idx);
     dieElement.classList.add("faded");
     addToExpression(diceValues[idx].toString());
+    updateDiceOrderLockUI();
   }
 }
 
@@ -1803,6 +1830,7 @@ function handleBackspace() {
   expressionBox.innerText = expr.slice(0, -1).trimEnd();
   evaluateExpression();
   updateConstraintButtonStates();
+  updateDiceOrderLockUI();
 }
 
 function handleClear() {
@@ -1865,7 +1893,15 @@ document.addEventListener("keydown", (e) => {
 
   if (/^[1-6]$/.test(e.key)) {
     const digit = Number(e.key);
-    const availableIdx = diceValues.findIndex((val, idx) => val === digit && !usedDice.includes(idx));
+    let availableIdx = -1;
+    if (activeConstraints && activeConstraints.diceOrderLocked) {
+      const nextIdx = usedDice.length;
+      if (nextIdx < diceValues.length && diceValues[nextIdx] === digit) {
+        availableIdx = nextIdx;
+      }
+    } else {
+      availableIdx = diceValues.findIndex((val, idx) => val === digit && !usedDice.includes(idx));
+    }
     if (availableIdx !== -1) {
       const dieEl = document.querySelector(`.die[data-index="${availableIdx}"]`);
       if (dieEl) handleDieClick(availableIdx, dieEl);
@@ -1946,6 +1982,7 @@ function updateConstraintButtonStates() {
       }
     }
   });
+  updateDiceOrderLockUI();
 }
 
 // ==================== SUBMIT LOGIC (ALL 7 MODES) ====================
@@ -1984,6 +2021,14 @@ function submit() {
           alert(`Rule Violation: You may use '${op}' at most ${limit} time(s)!`);
           return;
         }
+      }
+    }
+    if (activeConstraints.diceOrderLocked) {
+      const exprDigits = rawExpr.replace(/[^1-6]/g, "");
+      const expectedDigits = diceValues.join("");
+      if (exprDigits !== expectedDigits) {
+        alert(`Rule Violation: Left-to-Right Dice Order Lock — use the dice in order (${diceValues.join(" → ")})!`);
+        return;
       }
     }
     if (activeConstraints.requiredOps) {
@@ -2684,7 +2729,8 @@ function renderGolfUI() {
     activeConstraints = {
       blockedOps: (course.blockedOps || []).slice(),
       requiredOps: (course.requiredOps || []).slice(),
-      maxOps: Object.assign({}, course.maxOps || {})
+      maxOps: Object.assign({}, course.maxOps || {}),
+      diceOrderLocked: Boolean(course.diceOrderLocked)
     };
   }
   const affixBadge = document.getElementById("golfCourseAffixBadge");
@@ -2758,7 +2804,8 @@ document.getElementById("golfCourseSelect").addEventListener("change", (e) => {
     activeConstraints = {
       blockedOps: (chosenCourse.blockedOps || []).slice(),
       requiredOps: (chosenCourse.requiredOps || []).slice(),
-      maxOps: Object.assign({}, chosenCourse.maxOps || {})
+      maxOps: Object.assign({}, chosenCourse.maxOps || {}),
+      diceOrderLocked: Boolean(chosenCourse.diceOrderLocked)
     };
   }
   initGolfCourseRound(newCourseIdx);
