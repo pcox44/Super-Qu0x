@@ -138,7 +138,7 @@ let sandboxSolvedCount = Number(localStorage.getItem("qu0xSandboxSolved") || 0);
 // ==================== 20 GOLF COURSES x 18 HOLES (EVERY COURSE HAS AN AFFIX!) ====================
 const golfCourses = [
   { id: "meadows", name: "🌿 1. Emerald Meadows", desc: "Parkland Opener • Must Use Addition (+) on every hole (targets 15–90).", ruleTag: "⭐ Must Use +", seedBase: 10111, diceCount: 5, minTarget: 15, maxTarget: 90, blockedOps: [], requiredOps: ["+"], maxOps: {}, parOffset: 3 },
-  { id: "links", name: "🌬️ 2. Pebble Links", desc: "Coastal Winds • No Parentheses ( ) allowed — pure order-of-operations shots.", ruleTag: "🚫 No ( )", seedBase: 20233, diceCount: 5, minTarget: 15, maxTarget: 105, blockedOps: ["(", ")"], requiredOps: [], maxOps: {}, parOffset: 3 },
+  { id: "links", name: "🌬️ 2. Pebble Links", desc: "Coastal Winds • Must Use Parentheses ( ) on every hole — grouped shots required!", ruleTag: "⭐ Must Use ( )", seedBase: 20233, diceCount: 5, minTarget: 15, maxTarget: 105, blockedOps: [], requiredOps: ["("], maxOps: {}, parOffset: 3 },
   { id: "canyon", name: "🏜️ 3. Red Rock Canyon", desc: "Power Shot Mesa • Must Use Exponent (^) on every hole (targets 60–210).", ruleTag: "⭐ Must Use ^", seedBase: 30347, diceCount: 5, minTarget: 60, maxTarget: 210, blockedOps: [], requiredOps: ["^"], maxOps: {}, parOffset: 3 },
   { id: "glacier", name: "❄️ 4. Frostbite Ridge", desc: "Frozen Bunker • Multiplication (*) is blocked — rely on +, −, /, and ^.", ruleTag: "🚫 No *", seedBase: 40459, diceCount: 5, minTarget: 12, maxTarget: 95, blockedOps: ["*"], requiredOps: [], maxOps: {}, parOffset: 3 },
   { id: "atoll", name: "🏝️ 5. Four-Die Atoll", desc: "Island Sprint • 4 dice per hole & Max 1 Subtraction (−) for crisp precision.", ruleTag: "🎲 4 Dice • ⚠️ Max 1 −", seedBase: 50581, diceCount: 4, minTarget: 8, maxTarget: 72, blockedOps: [], requiredOps: [], maxOps: { "-": 1 }, parOffset: 3 },
@@ -1854,8 +1854,9 @@ function updateConstraintButtonStates() {
         btn.classList.add("op-blocked");
         return;
       }
-      if (activeConstraints.requiredOps && activeConstraints.requiredOps.includes(op)) {
-        if (!expr.includes(op)) {
+      if (activeConstraints.requiredOps) {
+        const isReq = activeConstraints.requiredOps.includes(op) || (op === ")" && activeConstraints.requiredOps.includes("("));
+        if (isReq && !expr.includes(op)) {
           btn.classList.add("op-required");
         }
       }
@@ -1895,7 +1896,8 @@ function submit() {
   if (activeConstraints && activeConstraints.requiredOps) {
     for (const req of activeConstraints.requiredOps) {
       if (!expressionBox.innerText.includes(req)) {
-        alert(`Rule Violation: Your expression must include '${req}'!`);
+        const reqLabel = req === "(" ? "parentheses ( )" : `'${req}'`;
+        alert(`Rule Violation: Your expression must include ${reqLabel}!`);
         return;
       }
     }
@@ -2522,7 +2524,7 @@ function populateGolfCourseSelector() {
     const best = golfStats.courseBests[c.id];
     const inProg = savedGolfRounds.courses[c.id];
     const playedCount = inProg && Array.isArray(inProg.strokes) ? inProg.strokes.filter(s => s !== null).length : 0;
-    let label = `${c.name} — [${c.ruleTag}]`;
+    let label = c.name;
     if (playedCount > 0 && playedCount < 18) label += ` [💾 ${playedCount}/18]`;
     if (best !== undefined) label += ` ★ Best: ${best}`;
     opt.text = label;
