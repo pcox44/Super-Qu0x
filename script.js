@@ -148,11 +148,11 @@ const golfCourses = [
   { id: "oasis", name: "🌴 9. Mirage Oasis", desc: "Exact Ratios • Must Use Division (/) on every hole (targets 10–95).", ruleTag: "⭐ Must Use /", seedBase: 16579, diceCount: 5, minTarget: 10, maxTarget: 95, blockedOps: [], requiredOps: ["/"], maxOps: {}, parOffset: 3 },
   { id: "glacier", name: "❄️ 10. Frostbite Ridge", desc: "Frozen Bunker • Multiplication (*) is blocked — rely on +, −, /, and ^ (targets 12–95).", ruleTag: "🚫 No *", seedBase: 40459, diceCount: 5, minTarget: 12, maxTarget: 95, blockedOps: ["*"], requiredOps: [], maxOps: {}, parOffset: 3 },
   { id: "zen", name: "🎋 11. Bamboo Gardens", desc: "Pure Arithmetic • No ^, !, or ( ) allowed — just +, −, *, and / (targets 10–85).", ruleTag: "🚫 No ^ ! ( )", seedBase: 90947, diceCount: 5, minTarget: 10, maxTarget: 85, blockedOps: ["^", "!", "(", ")"], requiredOps: [], maxOps: {}, parOffset: 3 },
-  { id: "savanna", name: "🦁 12. Serengeti Plains", desc: "6-Die Safari • Six dice per hole with Max 1 Division (/) & wide targets (40–190).", ruleTag: "🎲 6 Dice • ⚠️ Max 1 /", seedBase: 12163, diceCount: 6, minTarget: 40, maxTarget: 190, blockedOps: [], requiredOps: [], maxOps: { "/": 1 }, parOffset: 3 },
-  { id: "fjord", name: "🚢 13. Nordic Fjord", desc: "Minimalist Fjord • 5 dice with Max 4 Total Operator Tokens — repeats allowed (targets 15–115).", ruleTag: "⚡ Max 4 Total Ops", seedBase: 13367, diceCount: 5, minTarget: 15, maxTarget: 115, blockedOps: [], requiredOps: [], maxOps: {}, maxTotalOps: 4, parOffset: 3 },
-  { id: "dunes", name: "🐪 14. Sahara Dunes", desc: "Product Quota • Max 1 Multiplication (*) on giant desert targets (80–240).", ruleTag: "⚠️ Max 1 *", seedBase: 14387, diceCount: 5, minTarget: 80, maxTarget: 240, blockedOps: [], requiredOps: [], maxOps: { "*": 1 }, parOffset: 3 },
-  { id: "tundra", name: "🧊 15. Permafrost Peak", desc: "Sub-Zero Grouping • No Exponents (^) & Max 1 Multiplication (*) (targets 20–145).", ruleTag: "🚫 No ^ • ⚠️ Max 1 *", seedBase: 17681, diceCount: 5, minTarget: 20, maxTarget: 145, blockedOps: ["^"], requiredOps: [], maxOps: { "*": 1 }, parOffset: 3 },
-  { id: "gorge", name: "🏔️ 16. Glacier Gorge", desc: "Sub-Zero Precision • Tiny targets (1–12) with Subtraction (−) blocked — shrink big dice via /!", ruleTag: "❄️ Targets 1–12 • 🚫 No −", seedBase: 23417, diceCount: 5, minTarget: 1, maxTarget: 12, blockedOps: ["-"], requiredOps: [], maxOps: {}, parOffset: 3 },
+  { id: "gorge", name: "🏔️ 12. Glacier Gorge", desc: "Sub-Zero Precision • Tiny targets (1–12) with Subtraction (−) blocked — shrink big dice via /!", ruleTag: "❄️ Targets 1–12 • 🚫 No −", seedBase: 23417, diceCount: 5, minTarget: 1, maxTarget: 12, blockedOps: ["-"], requiredOps: [], maxOps: {}, parOffset: 3 },
+  { id: "savanna", name: "🦁 13. Serengeti Plains", desc: "6-Die Safari • Six dice per hole with Max 1 Division (/) & wide targets (40–190).", ruleTag: "🎲 6 Dice • ⚠️ Max 1 /", seedBase: 12163, diceCount: 6, minTarget: 40, maxTarget: 190, blockedOps: [], requiredOps: [], maxOps: { "/": 1 }, parOffset: 3 },
+  { id: "fjord", name: "🚢 14. Nordic Fjord", desc: "Minimalist Fjord • 5 dice with Max 4 Total Operator Tokens — repeats allowed (targets 15–115).", ruleTag: "⚡ Max 4 Total Ops", seedBase: 13367, diceCount: 5, minTarget: 15, maxTarget: 115, blockedOps: [], requiredOps: [], maxOps: {}, maxTotalOps: 4, parOffset: 3 },
+  { id: "dunes", name: "🐪 15. Sahara Dunes", desc: "Product Quota • Max 1 Multiplication (*) on giant desert targets (80–240).", ruleTag: "⚠️ Max 1 *", seedBase: 14387, diceCount: 5, minTarget: 80, maxTarget: 240, blockedOps: [], requiredOps: [], maxOps: { "*": 1 }, parOffset: 3 },
+  { id: "tundra", name: "🧊 16. Permafrost Peak", desc: "Sub-Zero Grouping • No Exponents (^) & Max 1 Multiplication (*) (targets 20–145).", ruleTag: "🚫 No ^ • ⚠️ Max 1 *", seedBase: 17681, diceCount: 5, minTarget: 20, maxTarget: 145, blockedOps: ["^"], requiredOps: [], maxOps: { "*": 1 }, parOffset: 3 },
   { id: "cosmos", name: "🪐 17. Astral Observatory", desc: "Dual-Op Orbit • 5 dice & Must Use BOTH Multiplication (*) and Division (/) on every hole (targets 20–135).", ruleTag: "⚖️ Must Use Both * & /", seedBase: 19961, diceCount: 5, minTarget: 20, maxTarget: 135, blockedOps: [], requiredOps: ["*", "/"], maxOps: {}, parOffset: 3 },
   { id: "bayou", name: "🐊 18. Cypress Bayou", desc: "Swiss-Army Swamp • Unique Ops Only: use +, −, *, /, ^, and ! at most ONCE each per hole (targets 15–115).", ruleTag: "⚠️ Max 1 of Each Op (+ − * / ^ !)", seedBase: 60779, diceCount: 5, minTarget: 15, maxTarget: 115, blockedOps: [], requiredOps: [], maxOps: { "+": 1, "-": 1, "*": 1, "/": 1, "^": 1, "!": 1 }, parOffset: 3 },
   { id: "harbor", name: "⚓ 19. Ironclad Harbor", desc: "6-Die Gauntlet • 6 dice with No Parentheses ( ) allowed (targets 30–210).", ruleTag: "🎲 6 Dice • 🚫 No ( )", seedBase: 18797, diceCount: 6, minTarget: 30, maxTarget: 210, blockedOps: ["(", ")"], requiredOps: [], maxOps: {}, parOffset: 3 },
@@ -1065,6 +1065,179 @@ function hasCleanIntegerSolution(dice, targetVal, blockedOps = []) {
   return false;
 }
 
+// ==================== DEDICATED SOLVERS FOR GLACIER GORGE & SKELETON COVE ====================
+function buildGlacierGorgeHole(course, holeIdx, usedTargets) {
+  const holeSeed = course.seedBase + (holeIdx + 1) * 1999;
+  const rand = mulberry32(holeSeed);
+  const parOffset = typeof course.parOffset === "number" ? course.parOffset : 3;
+
+  for (let attempt = 0; attempt < 45; attempt++) {
+    const dice = Array.from({ length: 5 }, () => Math.floor(rand() * 6) + 1);
+    const exactMap = computeExactGolfReachableMap(dice, ["-"], course.minTarget, course.maxTarget);
+    if (exactMap.size === 0) continue;
+
+    const allTargets = Array.from(exactMap.keys());
+    const freshTargets = allTargets.filter(t => !usedTargets.has(t));
+    const pool = freshTargets.length > 0 ? freshTargets : allTargets;
+    const chosenTarget = pool[Math.floor(rand() * pool.length)];
+    const optimalStrokes = exactMap.get(chosenTarget);
+
+    return {
+      course,
+      dice,
+      target: chosenTarget,
+      par: Math.max(course.diceCount, optimalStrokes + parOffset)
+    };
+  }
+
+  // Deterministic guaranteed-solvable fallback
+  return {
+    course,
+    dice: [2, 5, 2, 3, 5],
+    target: 12,
+    par: 9
+  };
+}
+
+function solveSkeletonCoveReachable(dice, minT, maxT) {
+  // Exhaustive permutation + operator-chain PEMDAS solver for { '-', '/', '^' } with optional single-die '!'
+  const reachable = new Map(); // target -> minStrokes
+  const opsList = ["-", "/", "^"];
+
+  function getPermutations(arr) {
+    const results = [];
+    const seen = new Set();
+    function permute(cur, rem) {
+      if (rem.length === 0) {
+        const k = cur.join(",");
+        if (!seen.has(k)) {
+          seen.add(k);
+          results.push(cur);
+        }
+        return;
+      }
+      for (let i = 0; i < rem.length; i++) {
+        permute([...cur, rem[i]], [...rem.slice(0, i), ...rem.slice(i + 1)]);
+      }
+    }
+    permute([], arr);
+    return results;
+  }
+
+  function evalChain(vals, ops) {
+    // Stage 1: '^' (right-to-left or left-to-right; only allow <= 1 exponent per chain for clean solutions)
+    const n1 = [vals[0]];
+    const o1 = [];
+    let powCount = 0;
+    for (let i = 0; i < ops.length; i++) {
+      if (ops[i] === "^") {
+        powCount++;
+        if (powCount > 1) return null;
+        const base = n1[n1.length - 1];
+        const exp = vals[i + 1];
+        if (!Number.isInteger(exp) || exp < 0 || exp > 6 || Math.abs(base) > 12) return null;
+        n1[n1.length - 1] = Math.pow(base, exp);
+      } else {
+        n1.push(vals[i + 1]);
+        o1.push(ops[i]);
+      }
+    }
+    // Stage 2: '/'
+    const n2 = [n1[0]];
+    const o2 = [];
+    for (let i = 0; i < o1.length; i++) {
+      if (o1[i] === "/") {
+        if (Math.abs(n1[i + 1]) < 1e-9) return null;
+        n2[n2.length - 1] = n2[n2.length - 1] / n1[i + 1];
+      } else {
+        n2.push(n1[i + 1]);
+        o2.push(o1[i]);
+      }
+    }
+    // Stage 3: '-'
+    let res = n2[0];
+    for (let i = 0; i < o2.length; i++) {
+      res = res - n2[i + 1];
+    }
+    if (!Number.isFinite(res)) return null;
+    const rounded = Math.round(res);
+    if (Math.abs(res - rounded) < 1e-9 && rounded >= minT && rounded <= maxT) {
+      return rounded;
+    }
+    return null;
+  }
+
+  const perms = getPermutations(dice);
+  for (const p of perms) {
+    const variants = [{ vals: p, extraStrokes: 0 }];
+    for (let idx = 0; idx < p.length; idx++) {
+      if (p[idx] === 3 || p[idx] === 4 || p[idx] === 5) {
+        const copy = p.slice();
+        copy[idx] = p[idx] === 3 ? 6 : (p[idx] === 4 ? 24 : 120);
+        variants.push({ vals: copy, extraStrokes: 3 });
+      }
+    }
+
+    for (const v of variants) {
+      for (let a = 0; a < 3; a++) {
+        for (let b = 0; b < 3; b++) {
+          for (let c = 0; c < 3; c++) {
+            for (let d = 0; d < 3; d++) {
+              const ops = [opsList[a], opsList[b], opsList[c], opsList[d]];
+              const val = evalChain(v.vals, ops);
+              if (val !== null) {
+                const strokes =
+                  v.extraStrokes +
+                  getOpStrokeCost(ops[0]) +
+                  getOpStrokeCost(ops[1]) +
+                  getOpStrokeCost(ops[2]) +
+                  getOpStrokeCost(ops[3]);
+                const prev = reachable.get(val);
+                if (prev === undefined || strokes < prev) {
+                  reachable.set(val, strokes);
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  return reachable;
+}
+
+function buildSkeletonCoveHole(course, holeIdx, usedTargets) {
+  const holeSeed = course.seedBase + (holeIdx + 1) * 1999;
+  const rand = mulberry32(holeSeed);
+  const parOffset = typeof course.parOffset === "number" ? course.parOffset : 3;
+
+  for (let attempt = 0; attempt < 45; attempt++) {
+    const dice = Array.from({ length: 5 }, () => Math.floor(rand() * 6) + 1);
+    const reachable = solveSkeletonCoveReachable(dice, course.minTarget, course.maxTarget);
+    if (reachable.size === 0) continue;
+
+    const allTargets = Array.from(reachable.keys());
+    const freshTargets = allTargets.filter(t => !usedTargets.has(t));
+    const pool = freshTargets.length > 0 ? freshTargets : allTargets;
+    const chosenTarget = pool[Math.floor(rand() * pool.length)];
+    const optimalStrokes = reachable.get(chosenTarget);
+
+    return {
+      course,
+      dice,
+      target: chosenTarget,
+      par: Math.max(course.diceCount, optimalStrokes + parOffset)
+    };
+  }
+
+  return {
+    course,
+    dice: [3, 2, 2, 2, 2],
+    target: 34,
+    par: 10
+  };
+}
+
 // ==================== GOLF COURSE HOLE GENERATOR (WITH EXACT DP PAR & COURSE RULES) ====================
 function getGolfHolePuzzle(courseIdx, holeIdx) {
   const cacheKey = `${courseIdx}-${holeIdx}`;
@@ -1089,6 +1262,17 @@ function getGolfHolePuzzle(courseIdx, holeIdx) {
     if (h !== holeIdx && golfHoleCache.has(`${courseIdx}-${h}`)) {
       usedTargets.add(golfHoleCache.get(`${courseIdx}-${h}`).target);
     }
+  }
+
+  if (course.id === "gorge") {
+    const result = buildGlacierGorgeHole(course, holeIdx, usedTargets);
+    golfHoleCache.set(cacheKey, result);
+    return result;
+  }
+  if (course.id === "skeleton") {
+    const result = buildSkeletonCoveHole(course, holeIdx, usedTargets);
+    golfHoleCache.set(cacheKey, result);
+    return result;
   }
 
   const holeSeed = course.seedBase + (holeIdx + 1) * 1999;
