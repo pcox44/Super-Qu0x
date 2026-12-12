@@ -912,46 +912,93 @@ function getCampaignLevelConfig(levelIdx) {
   return { levelIdx, worldIdx, worldName, stageInWorld, isBoss, rule };
 }
 
-// ==================== GOLF COURSE HOLE GENERATOR (WITH EXACT DP PAR) ====================
-function getGolfHolePuzzle(courseIdx, holeIdx) {
-  const cacheKey = `${courseIdx}-${holeIdx}`;
-  if (golfHoleCache.has(cacheKey)) return golfHoleCache.get(cacheKey);
-
+// ==================== GOLF COURSE HOLE GENERATOR (WITH EXACT DP PAR & 18-HOLE UNIQUENESS) ====================
+function getGolfCourseHoles(courseIdx) {
   const course = golfCourses[courseIdx];
-  const holeSeed = course.seedBase + (holeIdx + 1) * 1999;
-  const rand = mulberry32(holeSeed);
+  const holes = [];
+  const usedSignatures = new Set();
+  const usedTargets = new Set();
 
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const rolledDice = Array.from({ length: course.diceCount }, () => Math.floor(rand() * 6) + 1);
-    const exactMap = computeExactGolfReachableMap(
-      rolledDice,
-      course.blockedOps,
-      course.minTarget,
-      course.maxTarget
-    );
+  for (let holeIdx = 0; holeIdx < 18; holeIdx++) {
+    const holeSeed = course.seedBase + (holeIdx + 1) * 1999;
+    const rand = mulberry32(holeSeed);
+    let selectedHole = null;
 
-    if (exactMap.size > 0) {
-      const entries = Array.from(exactMap.entries());
-      const [chosenTarget, exactMinStrokes] = entries[Math.floor(rand() * entries.length)];
-      const result = {
-        course,
-        dice: rolledDice,
-        target: chosenTarget,
-        par: exactMinStrokes + 3
-      };
-      golfHoleCache.set(cacheKey, result);
-      return result;
+    // Try up to 40 deterministic rolls per hole so even restrictive courses find unique boards
+    for (let attempt = 0; attempt < 40; attempt++) {
+      const rolledDice = Array.from({ length: course.diceCount }, () => Math.floor(rand() * 6) + 1);
+      const diceSig = [...rolledDice].sort((a, b) => a - b).join(",");
+
+      const exactMap = computeExactGolfReachableMap(
+        rolledDice,
+        course.blockedOps,
+        course.minTarget,
+        course.maxTarget
+      );
+
+      if (exactMap.size > 0) {
+        const entries = Array.from(exactMap.entries());
+        for (let i = entries.length - 1; i > 0; i--) {
+          const j = Math.floor(rand() * (i + 1));
+          [entries[i], entries[j]] = [entries[j], entries[i]];
+        }
+
+        // Prefer a target & dice combo that haven't appeared on this course yet
+        let chosen = entries.find(([t]) => !usedTargets.has(t) && !usedSignatures.has(`${diceSig}|${t}`));
+        if (!chosen) {
+          chosen = entries.find(([t]) => !usedSignatures.has(`${diceSig}|${t}`));
+        }
+
+        if (chosen) {
+          const [chosenTarget, exactMinStrokes] = chosen;
+          usedSignatures.add(`${diceSig}|${chosenTarget}`);
+          usedTargets.add(chosenTarget);
+          selectedHole = {
+            course,
+            dice: rolledDice,
+            target: chosenTarget,
+            par: exactMinStrokes + 3
+          };
+          break;
+        }
+      }
     }
+
+    // Guaranteed unique deterministic fallback if all 40 attempts miss
+    if (!selectedHole) {
+      const basePool = [1, 2, 3, 4, 5, 6];
+      const fallbackDice = Array.from(
+        { length: course.diceCount },
+        (_, i) => basePool[(holeIdx + i) % 6]
+      );
+      let fallbackTarget = Math.min(course.maxTarget, course.minTarget + holeIdx * 3);
+      while (usedTargets.has(fallbackTarget)) {
+        fallbackTarget++;
+      }
+      const fallbackSig = `${[...fallbackDice].sort((a, b) => a - b).join(",")}|${fallbackTarget}`;
+      usedSignatures.add(fallbackSig);
+      usedTargets.add(fallbackTarget);
+      selectedHole = {
+        course,
+        dice: fallbackDice,
+        target: fallbackTarget,
+        par: (course.diceCount - 1) + 3
+      };
+    }
+
+    holes.push(selectedHole);
+    golfHoleCache.set(`${courseIdx}-${holeIdx}`, selectedHole);
   }
 
-  const fallback = {
-    course,
-    dice: [2, 3, 4, 5, 6, 1].slice(0, course.diceCount),
-    target: 14,
-    par: (course.diceCount - 1) + 3
-  };
-  golfHoleCache.set(cacheKey, fallback);
-  return fallback;
+  return holes;
+}
+
+function getGolfHolePuzzle(courseIdx, holeIdx) {
+  const cacheKey = `${courseIdx}-${holeIdx}`;
+  if (!golfHoleCache.has(cacheKey)) {
+    getGolfCourseHoles(courseIdx);
+  }
+  return golfHoleCache.get(cacheKey);
 }
 
 function initGolfCourseRound(courseIdx, forceReset = false) {
