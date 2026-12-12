@@ -161,7 +161,7 @@ const golfCourses = [
   { id: "redwood", name: "🌲 22. Sequoia Grove", desc: "Timber Trail • Left-to-Right Dice Order Lock: play all 5 dice in exact left-to-right order (targets 12–110).", ruleTag: "🔒 Left-to-Right Dice Order", seedBase: 15601, diceCount: 5, minTarget: 12, maxTarget: 110, blockedOps: [], requiredOps: [], maxOps: {}, diceOrderLocked: true, parOffset: 3 },
   { id: "alchemist", name: "🧪 23. Alchemist Lab", desc: "Potion Synthesis • Only !, /, and + allowed (No *, −, ^, or ( )) on targets 10–110!", ruleTag: "⚗️ Only !, /, + Allowed", seedBase: 25693, diceCount: 5, minTarget: 10, maxTarget: 110, blockedOps: ["*", "-", "^", "(", ")"], requiredOps: [], maxOps: {}, parOffset: 3 },
   { id: "skeleton", name: "🏴‍☠️ 24. Skeleton Cove", desc: "Cursed Waters • No +, *, or ( ) allowed — survive using only −, /, ^, and ! (targets 15–120).", ruleTag: "☠️ No +, *, or ( )", seedBase: 26813, diceCount: 5, minTarget: 15, maxTarget: 120, blockedOps: ["+", "*", "(", ")"], requiredOps: [], maxOps: {}, parOffset: 3 },
-  { id: "championship", name: "👑 25. Qu0x! National Championship", desc: "Tour Major Finale • 6 dice, No ( ), Must Use ^, Max 3 +, Tight Major Par (+1) & targets 140–340!", ruleTag: "👑 6 Dice • 🚫 No ( ) • ⭐ Must ^ • ⚠️ Max 3 + • Tight Par", seedBase: 22111, diceCount: 6, minTarget: 140, maxTarget: 340, blockedOps: ["(", ")"], requiredOps: ["^"], maxOps: { "+": 3 }, parOffset: 1 }
+  { id: "championship", name: "👑 25. Qu0x! National Championship", desc: "Tour Major Finale • 6 dice, No ( ), Must Use BOTH ^ & /, Max 2 +, Max 1 *, Tight Major Par (+1) & targets 150–380!", ruleTag: "👑 6 Dice • 🚫 No ( ) • ⭐ Must ^ & / • ⚠️ Max 2 + & 1 * • Tight Par", seedBase: 22307, diceCount: 6, minTarget: 150, maxTarget: 380, blockedOps: ["(", ")"], requiredOps: ["^", "/"], maxOps: { "+": 2, "*": 1 }, parOffset: 1 }
 ];
 
 let golfStats = JSON.parse(
@@ -814,7 +814,12 @@ function generateSolvablePuzzle(options = {}) {
 
   function findReachableTargets(dice) {
     const targetMap = new Map();
-    const attempts = diceCount >= 6 ? 2400 : 750;
+    const isTightRule = binaryOps.length <= 3 || maxTarget <= 15 || requiredOps.length >= 2 || Object.keys(maxOps).length >= 2;
+    const attempts = diceCount >= 6 ? 3400 : (isTightRule ? 3200 : 950);
+    const weightedOps = binaryOps.slice();
+    if (maxTarget <= 15 && weightedOps.includes("/")) {
+      weightedOps.push("/", "/");
+    }
 
     for (let a = 0; a < attempts; a++) {
       const pool = dice.slice();
@@ -829,7 +834,7 @@ function generateSolvablePuzzle(options = {}) {
         if (nums.length === 1) {
           let val = nums[0];
           let str = String(val);
-          if (canUseFact && (val === 3 || val === 4) && rand() < 0.22) {
+          if (canUseFact && (val === 3 || val === 4 || val === 5) && rand() < (val === 5 ? 0.14 : 0.24)) {
             str = `${val}!`;
           }
           return str;
@@ -837,7 +842,7 @@ function generateSolvablePuzzle(options = {}) {
         const split = 1 + Math.floor(rand() * (nums.length - 1));
         const leftStr = buildNode(nums.slice(0, split));
         const rightStr = buildNode(nums.slice(split));
-        const op = binaryOps[Math.floor(rand() * binaryOps.length)];
+        const op = weightedOps[Math.floor(rand() * weightedOps.length)];
         const raw = `${leftStr}${op}${rightStr}`;
         if (canUseParens && nums.length < dice.length && rand() < 0.48) {
           return `(${raw})`;
@@ -851,12 +856,12 @@ function generateSolvablePuzzle(options = {}) {
         for (let idx = 0; idx < pool.length; idx++) {
           let val = pool[idx];
           let tok = String(val);
-          if (canUseFact && (val === 3 || val === 4) && rand() < 0.22) {
+          if (canUseFact && (val === 3 || val === 4 || val === 5) && rand() < (val === 5 ? 0.14 : 0.24)) {
             tok = `${val}!`;
           }
           parts.push(tok);
           if (idx < pool.length - 1) {
-            parts.push(binaryOps[Math.floor(rand() * binaryOps.length)]);
+            parts.push(weightedOps[Math.floor(rand() * weightedOps.length)]);
           }
         }
         expr = parts.join("");
@@ -901,7 +906,7 @@ function generateSolvablePuzzle(options = {}) {
     return targetMap;
   }
 
-  for (let rollAttempt = 0; rollAttempt < 45; rollAttempt++) {
+  for (let rollAttempt = 0; rollAttempt < 90; rollAttempt++) {
     const rolledDice = Array.from({ length: diceCount }, () => Math.floor(rand() * 6) + 1);
     const targetMap = findReachableTargets(rolledDice);
     if (targetMap.size > 0) {
@@ -916,11 +921,12 @@ function generateSolvablePuzzle(options = {}) {
     }
   }
 
+  const safeMid = Math.max(minTarget, Math.min(maxTarget, Math.round((minTarget + maxTarget) / 2)));
   return {
     dice: [2, 3, 4, 5, 6, 1].slice(0, diceCount),
-    target: 14,
-    sampleExpr: "2+3+4+5",
-    parLength: 9,
+    target: safeMid,
+    sampleExpr: "",
+    parLength: diceCount + 3,
     isFallback: true
   };
 }
@@ -1005,6 +1011,7 @@ function hasCleanIntegerSolution(dice, targetVal, blockedOps = []) {
   const allowMul = !blockedOps.includes("*");
   const allowDiv = !blockedOps.includes("/");
   const allowPow = !blockedOps.includes("^");
+  const allowFact = !blockedOps.includes("!");
   const allowParens = !blockedOps.includes("(") && !blockedOps.includes(")");
 
   const seen = new Set();
@@ -1044,9 +1051,18 @@ function hasCleanIntegerSolution(dice, targetVal, blockedOps = []) {
     return false;
   }
 
-  // If parentheses are blocked, also verify via generateSolvablePuzzle without '!'
   if (!allowParens) return true;
-  return search(dice);
+  if (search(dice)) return true;
+  if (allowFact) {
+    for (let i = 0; i < dice.length; i++) {
+      if (dice[i] === 3 || dice[i] === 4) {
+        const copy = dice.slice();
+        copy[i] = dice[i] === 3 ? 6 : 24;
+        if (search(copy)) return true;
+      }
+    }
+  }
+  return false;
 }
 
 // ==================== GOLF COURSE HOLE GENERATOR (WITH EXACT DP PAR & COURSE RULES) ====================
