@@ -454,6 +454,7 @@ let activeGolfCourseIdx = 0;
 let activeGolfHoleIdx = 0; // 0..17
 let golfRoundStrokes = Array(18).fill(null);
 let golfRoundPars = Array(18).fill(5);
+let golfRoundExpressions = Array(18).fill(null);
 let golfHolePar = 5;
 const golfHoleCache = new Map();
 
@@ -461,17 +462,31 @@ const golfHoleCache = new Map();
 let savedGolfRounds = JSON.parse(localStorage.getItem("qu0xGolfInProgress") || '{"activeCourseIdx":0,"courses":{}}');
 if (!savedGolfRounds.courses) savedGolfRounds.courses = {};
 
+function getNextUnplayedGolfHole(fromIdx = activeGolfHoleIdx) {
+  const after = golfRoundStrokes.findIndex((s, i) => i > fromIdx && s === null);
+  if (after !== -1) return after;
+  const anyUnplayed = golfRoundStrokes.findIndex(s => s === null);
+  return anyUnplayed; // -1 if all 18 played
+}
+
 function saveGolfRoundProgress() {
   const course = golfCourses[activeGolfCourseIdx];
   if (!course) return;
+  const completedHoles = golfRoundStrokes.filter(s => s !== null).length;
   savedGolfRounds.activeCourseIdx = activeGolfCourseIdx;
-  savedGolfRounds.courses[course.id] = {
-    activeHoleIdx: activeGolfHoleIdx,
-    strokes: golfRoundStrokes.slice(),
-    pars: golfRoundPars.slice(),
-    scoredFlags: golfHoleScoredThisRound.slice(),
-    updatedAt: Date.now()
-  };
+  if (completedHoles > 0 && completedHoles < 18) {
+    const resumeTarget = getNextUnplayedGolfHole(activeGolfHoleIdx);
+    savedGolfRounds.courses[course.id] = {
+      activeHoleIdx: resumeTarget !== -1 ? resumeTarget : activeGolfHoleIdx,
+      strokes: golfRoundStrokes.slice(),
+      pars: golfRoundPars.slice(),
+      expressions: golfRoundExpressions.slice(),
+      scoredFlags: golfHoleScoredThisRound.slice(),
+      updatedAt: Date.now()
+    };
+  } else {
+    delete savedGolfRounds.courses[course.id];
+  }
   localStorage.setItem("qu0xGolfInProgress", JSON.stringify(savedGolfRounds));
   updateGolfSaveBadge();
 }
@@ -487,13 +502,25 @@ function clearSavedGolfCourseProgress(courseIdx) {
 function updateGolfSaveBadge() {
   const row = document.getElementById("golfSaveStatusRow");
   const txt = document.getElementById("golfSaveStatusText");
+  const resumeBtn = document.getElementById("golfResumeSavedBtn");
   if (!row || !txt) return;
   const completedHoles = golfRoundStrokes.filter(s => s !== null).length;
   if (completedHoles > 0 && completedHoles < 18) {
     row.classList.remove("hidden");
-    txt.innerText = `💾 Progress Saved (${completedHoles}/18 holes played — safe to leave & resume anytime)`;
+    const nextHole = getNextUnplayedGolfHole(-1);
+    txt.innerText = `💾 Saved Round: ${completedHoles}/18 holes played`;
+    if (resumeBtn) {
+      if (nextHole !== -1 && nextHole !== activeGolfHoleIdx) {
+        resumeBtn.innerText = `▶ Jump to Hole ${nextHole + 1}`;
+        resumeBtn.dataset.targetHole = String(nextHole);
+        resumeBtn.classList.remove("hidden");
+      } else {
+        resumeBtn.classList.add("hidden");
+      }
+    }
   } else {
     row.classList.add("hidden");
+    if (resumeBtn) resumeBtn.classList.add("hidden");
   }
 }
 
@@ -1001,24 +1028,33 @@ function getGolfHolePuzzle(courseIdx, holeIdx) {
   return golfHoleCache.get(cacheKey);
 }
 
-function initGolfCourseRound(courseIdx, forceReset = false) {
+function initGolfCourseRound(courseIdx, forceReset = false, startAtHoleZero = true) {
   activeGolfCourseIdx = courseIdx;
   const course = golfCourses[courseIdx];
+  const courseHoles = getGolfCourseHoles(courseIdx);
+  const precomputedPars = courseHoles.map(h => h.par);
   const saved = !forceReset && course ? savedGolfRounds.courses[course.id] : null;
+  const hasRealProgress = saved && Array.isArray(saved.strokes) && saved.strokes.length === 18 && saved.strokes.some(s => s !== null);
 
-  if (saved && Array.isArray(saved.strokes) && saved.strokes.length === 18) {
-    activeGolfHoleIdx = typeof saved.activeHoleIdx === "number" ? saved.activeHoleIdx : 0;
+  if (hasRealProgress) {
     golfRoundStrokes = saved.strokes.slice();
-    golfRoundPars = Array.isArray(saved.pars) && saved.pars.length === 18 ? saved.pars.slice() : Array(18).fill(null);
+    golfRoundPars = precomputedPars;
+    golfRoundExpressions = Array.isArray(saved.expressions) && saved.expressions.length === 18
+      ? saved.expressions.slice()
+      : Array(18).fill(null);
     golfHoleScoredThisRound = Array.isArray(saved.scoredFlags) && saved.scoredFlags.length === 18
       ? saved.scoredFlags.slice()
       : saved.strokes.map(s => s !== null);
+    activeGolfHoleIdx = startAtHoleZero
+      ? 0
+      : (typeof saved.activeHoleIdx === "number" && saved.activeHoleIdx >= 0 && saved.activeHoleIdx < 18 ? saved.activeHoleIdx : 0);
   } else {
     activeGolfHoleIdx = 0;
     golfRoundStrokes = Array(18).fill(null);
-    golfRoundPars = Array(18).fill(null);
+    golfRoundPars = precomputedPars;
+    golfRoundExpressions = Array(18).fill(null);
     golfHoleScoredThisRound = Array(18).fill(false);
-    if (forceReset) clearSavedGolfCourseProgress(courseIdx);
+    if (course) delete savedGolfRounds.courses[course.id];
   }
 
   savedGolfRounds.activeCourseIdx = activeGolfCourseIdx;
@@ -1983,13 +2019,15 @@ function submit() {
   }
 
   if (currentMode === "golf") {
-    const strokes = calculateGolfStrokes(expressionBox.innerText);
+    const solvedExpr = expressionBox.innerText;
+    const strokes = calculateGolfStrokes(solvedExpr);
     const diff = strokes - golfHolePar;
     const prevHoleStrokes = golfRoundStrokes[activeGolfHoleIdx];
     const isImprovement = prevHoleStrokes === null || strokes < prevHoleStrokes;
 
     if (isImprovement) {
       golfRoundStrokes[activeGolfHoleIdx] = strokes;
+      golfRoundExpressions[activeGolfHoleIdx] = solvedExpr;
     }
 
     const tier = getGolfScoreTier(strokes, golfHolePar);
@@ -2007,19 +2045,19 @@ function submit() {
 
     const all18Done = golfRoundStrokes.every(s => s !== null);
     if (!all18Done) {
-      // Advance saved cursor to next unplayed hole if player leaves right after finishing this hole
-      const nextUnplayed = golfRoundStrokes.findIndex((s, i) => i > activeGolfHoleIdx && s === null);
-      const fallbackUnplayed = golfRoundStrokes.findIndex(s => s === null);
-      const resumeHole = nextUnplayed !== -1 ? nextUnplayed : (fallbackUnplayed !== -1 ? fallbackUnplayed : activeGolfHoleIdx);
-      const savedIdxBackup = activeGolfHoleIdx;
-      activeGolfHoleIdx = resumeHole;
       saveGolfRoundProgress();
-      activeGolfHoleIdx = savedIdxBackup;
+      const nextHole = getNextUnplayedGolfHole(activeGolfHoleIdx);
 
       const toast = document.getElementById("golfHoleToast");
       const toastText = document.getElementById("golfHoleToastText");
+      const toastNextBtn = document.getElementById("toastNextHoleBtn");
       const bestNote = !isImprovement ? ` (Kept best: ${prevHoleStrokes})` : "";
       toastText.innerText = `⛳ Hole ${activeGolfHoleIdx + 1}: ${tier.label.toUpperCase()}! ${strokes} strokes (Par ${golfHolePar})${bestNote}`;
+      if (toastNextBtn && nextHole !== -1) {
+        toastNextBtn.innerText = nextHole === activeGolfHoleIdx + 1
+          ? `Next Hole (${nextHole + 1}) ➔`
+          : `Next Unplayed (Hole ${nextHole + 1}) ➔`;
+      }
       toast.classList.remove("hidden");
     } else {
       const totalStrokes = golfRoundStrokes.reduce((a, b) => a + b, 0);
@@ -2303,12 +2341,41 @@ document.getElementById("toastRetryHoleBtn").addEventListener("click", () => {
 
 document.getElementById("toastNextHoleBtn").addEventListener("click", () => {
   document.getElementById("golfHoleToast").classList.add("hidden");
-  if (activeGolfHoleIdx < 17) {
+  const nextHole = getNextUnplayedGolfHole(activeGolfHoleIdx);
+  if (nextHole !== -1) {
+    activeGolfHoleIdx = nextHole;
+  } else if (activeGolfHoleIdx < 17) {
     activeGolfHoleIdx++;
-    saveGolfRoundProgress();
-    renderGame(0);
   }
+  saveGolfRoundProgress();
+  renderGame(0);
 });
+
+const golfPrevHoleBtn = document.getElementById("golfPrevHoleBtn");
+if (golfPrevHoleBtn) {
+  golfPrevHoleBtn.addEventListener("click", () => {
+    const prevIdx = (activeGolfHoleIdx + 17) % 18;
+    window.jumpToGolfHole(prevIdx);
+  });
+}
+
+const golfNextHoleBtn = document.getElementById("golfNextHoleBtn");
+if (golfNextHoleBtn) {
+  golfNextHoleBtn.addEventListener("click", () => {
+    const nextIdx = (activeGolfHoleIdx + 1) % 18;
+    window.jumpToGolfHole(nextIdx);
+  });
+}
+
+const golfResumeSavedBtn = document.getElementById("golfResumeSavedBtn");
+if (golfResumeSavedBtn) {
+  golfResumeSavedBtn.addEventListener("click", () => {
+    const targetHole = Number(golfResumeSavedBtn.dataset.targetHole);
+    if (!Number.isNaN(targetHole) && targetHole >= 0 && targetHole < 18) {
+      window.jumpToGolfHole(targetHole);
+    }
+  });
+}
 
 // ==================== DAILY STREAK & CALENDAR HEATMAP ENGINE ====================
 function getValidDailyCount(mapObj, checkZeroScore = false) {
@@ -2524,6 +2591,21 @@ function renderGolfUI() {
   document.getElementById("golfParBadge").innerText = `⛳ Par: ${golfHolePar}`;
   document.getElementById("golfStrokeBadge").innerText = `Current: 0 strokes`;
   renderGolfTierStrip("golfTierStrip", golfHolePar, 0);
+
+  const solvedBanner = document.getElementById("golfHoleSolvedBanner");
+  if (solvedBanner) {
+    const bestHoleStrokes = golfRoundStrokes[activeGolfHoleIdx];
+    if (bestHoleStrokes !== null) {
+      const bestTier = getGolfScoreTier(bestHoleStrokes, golfHolePar);
+      const savedExpr = golfRoundExpressions[activeGolfHoleIdx];
+      const exprText = savedExpr ? ` (${savedExpr})` : "";
+      solvedBanner.innerText = `✅ Hole ${activeGolfHoleIdx + 1} Best: ${bestHoleStrokes} strokes — ${bestTier.label}${exprText} • Replay anytime to improve!`;
+      solvedBanner.classList.remove("hidden");
+    } else {
+      solvedBanner.classList.add("hidden");
+    }
+  }
+  updateGolfSaveBadge();
 
   let playedStrokes = 0;
   let playedPar = 0;
@@ -3377,6 +3459,10 @@ function switchMode(newMode) {
   if (newMode === "campaign") {
     currentCampaignIdx = getHighestUnlockedCampaignIdx();
     browserWorldIdx = Math.floor(currentCampaignIdx / LEVELS_PER_WORLD);
+  }
+
+  if (newMode === "golf") {
+    initGolfCourseRound(activeGolfCourseIdx, false, true);
   }
 
   if (newMode === "timed") {
