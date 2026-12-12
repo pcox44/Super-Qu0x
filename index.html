@@ -8,7 +8,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=36" />
+  <link rel="stylesheet" href="style.css?v=37" />
 </head>
 <body>
   <!-- Clean Two-Tier Header -->
@@ -99,8 +99,11 @@
         <span class="golf-badge-par" id="dailyGolfParBadge">⛳ Par: 8</span>
         <span class="golf-badge-strokes" id="dailyGolfStrokeBadge">Current: 0 strokes</span>
         <span class="mutator-badge" id="dailyGolfRuleBadge">🎲 5 Dice • All Ops</span>
+        <button id="replayDailyGolfBtn" class="golf-inline-btn hidden" title="Clear board and replay this Daily Golf hole for fewer strokes">🔁 Replay</button>
+        <button id="showBestDailyGolfBtn" class="golf-inline-btn hidden" title="Load your best recorded solution onto the board">👁️ Best Line</button>
         <span class="golf-mini-legend">Costs: <strong>+ − ( )</strong>=1 • <strong>* /</strong>=2 • <strong>^ !</strong>=3</span>
       </div>
+      <div id="dailyGolfSolvedBanner" class="golf-hole-solved-banner hidden"></div>
       <div id="dailyGolfTierStrip" class="golf-tier-strip hidden"></div>
     </div>
 
@@ -510,6 +513,6 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-  <script src="script.js?v=36"></script>
+  <script src="script.js?v=37"></script>
 </body>
 </html>
