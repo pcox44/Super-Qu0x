@@ -206,9 +206,9 @@ const golfCourses = [
   { id: "oasis", name: "🌴 9. Mirage Oasis", desc: "Exact Ratios • Must Use Division (/) on every hole (targets 10–95).", ruleTag: "⭐ Must Use /", seedBase: 16579, diceCount: 5, minTarget: 10, maxTarget: 95, blockedOps: [], requiredOps: ["/"], maxOps: {}, parOffset: 3 },
   { id: "glacier", name: "❄️ 10. Frostbite Ridge", desc: "Frozen Bunker • Multiplication (*) is blocked — rely on +, −, /, and ^ (targets 12–95).", ruleTag: "🚫 No *", seedBase: 40459, diceCount: 5, minTarget: 12, maxTarget: 95, blockedOps: ["*"], requiredOps: [], maxOps: {}, parOffset: 3 },
   { id: "zen", name: "🎋 11. Bamboo Gardens", desc: "Pure Arithmetic • No ^, !, or ( ) allowed — just +, −, *, and / (targets 10–85).", ruleTag: "🚫 No ^ ! ( )", seedBase: 90947, diceCount: 5, minTarget: 10, maxTarget: 85, blockedOps: ["^", "!", "(", ")"], requiredOps: [], maxOps: {}, parOffset: 3 },
-  { id: "gorge", name: "🏔️ 12. Glacier Gorge", desc: "Sub-Zero Precision • Tiny targets (1–12) with Subtraction (−) blocked — shrink big dice via /!", ruleTag: "❄️ Targets 1–12 • 🚫 No −", seedBase: 23417, diceCount: 5, minTarget: 1, maxTarget: 12, blockedOps: ["-"], requiredOps: [], maxOps: {}, parOffset: 3 },
+  { id: "graveyard", name: "💀 12. Reaper's Graveyard", desc: "Cursed Catacombs • Requires Nested Parentheses ((...)) with depth ≥ 2 on every hole (targets 18–130)!", ruleTag: "⚰️ Requires Nested ( )", seedBase: 23417, diceCount: 5, minTarget: 18, maxTarget: 130, blockedOps: [], requiredOps: ["("], maxOps: {}, requireNestedParens: true, parOffset: 3 },
   { id: "savanna", name: "🦁 13. Serengeti Plains", desc: "6-Die Safari • Six dice per hole with Max 1 Division (/) & wide targets (40–190).", ruleTag: "🎲 6 Dice • ⚠️ Max 1 /", seedBase: 12163, diceCount: 6, minTarget: 40, maxTarget: 190, blockedOps: [], requiredOps: [], maxOps: { "/": 1 }, parOffset: 3 },
-  { id: "fjord", name: "🚢 14. Nordic Fjord", desc: "Minimalist Fjord • 5 dice with Max 4 Total Operator Tokens — repeats allowed (targets 15–115).", ruleTag: "⚡ Max 4 Total Ops", seedBase: 13367, diceCount: 5, minTarget: 15, maxTarget: 115, blockedOps: [], requiredOps: [], maxOps: {}, maxTotalOps: 4, parOffset: 3 },
+  { id: "fjord", name: "🧭 14. Nordic Fjord", desc: "Polarity Shift • Must alternate Even & Odd dice values in order (Even→Odd→Even… or Odd→Even→Odd…) on targets 15–115!", ruleTag: "🧲 Alternating Even/Odd Dice", seedBase: 13367, diceCount: 5, minTarget: 15, maxTarget: 115, blockedOps: [], requiredOps: [], maxOps: {}, alternateParityDice: true, parOffset: 3 },
   { id: "dunes", name: "🐪 15. Sahara Dunes", desc: "Product Quota • Max 1 Multiplication (*) on giant desert targets (80–240).", ruleTag: "⚠️ Max 1 *", seedBase: 14387, diceCount: 5, minTarget: 80, maxTarget: 240, blockedOps: [], requiredOps: [], maxOps: { "*": 1 }, parOffset: 3 },
   { id: "tundra", name: "🧊 16. Permafrost Peak", desc: "Sub-Zero Grouping • No Exponents (^) & Max 1 Multiplication (*) (targets 20–145).", ruleTag: "🚫 No ^ • ⚠️ Max 1 *", seedBase: 17681, diceCount: 5, minTarget: 20, maxTarget: 145, blockedOps: ["^"], requiredOps: [], maxOps: { "*": 1 }, parOffset: 3 },
   { id: "cosmos", name: "🪐 17. Astral Observatory", desc: "Dual-Op Orbit • 5 dice & Must Use BOTH Multiplication (*) and Division (/) on every hole (targets 20–135).", ruleTag: "⚖️ Must Use Both * & /", seedBase: 19961, diceCount: 5, minTarget: 20, maxTarget: 135, blockedOps: [], requiredOps: ["*", "/"], maxOps: {}, parOffset: 3 },
@@ -219,7 +219,7 @@ const golfCourses = [
   { id: "redwood", name: "🌲 22. Sequoia Grove", desc: "Timber Trail • Left-to-Right Dice Order Lock: play all 5 dice in exact left-to-right order (targets 12–110).", ruleTag: "🔒 Left-to-Right Dice Order", seedBase: 15601, diceCount: 5, minTarget: 12, maxTarget: 110, blockedOps: [], requiredOps: [], maxOps: {}, diceOrderLocked: true, parOffset: 3 },
   { id: "alchemist", name: "🧪 23. Alchemist Lab", desc: "Potion Synthesis • Only !, /, and + allowed (No *, −, ^, or ( )) on targets 10–110!", ruleTag: "⚗️ Only !, /, + Allowed", seedBase: 25693, diceCount: 5, minTarget: 10, maxTarget: 110, blockedOps: ["*", "-", "^", "(", ")"], requiredOps: [], maxOps: {}, parOffset: 3 },
   { id: "skeleton", name: "🏴‍☠️ 24. Skeleton Cove", desc: "Cursed Waters • No +, *, or ( ) allowed — survive using only −, /, ^, and ! (targets 15–120).", ruleTag: "☠️ No +, *, or ( )", seedBase: 26813, diceCount: 5, minTarget: 15, maxTarget: 120, blockedOps: ["+", "*", "(", ")"], requiredOps: [], maxOps: {}, parOffset: 3 },
-  { id: "championship", name: "👑 25. Qu0x! National Championship", desc: "Tour Major Finale • 6 dice, No ( ), Must Use BOTH ^ & /, Max 2 +, Max 1 *, Tight Major Par (+1) & targets 150–380!", ruleTag: "👑 6 Dice • 🚫 No ( ) • ⭐ Must ^ & / • ⚠️ Max 2 + & 1 * • Tight Par", seedBase: 22307, diceCount: 6, minTarget: 150, maxTarget: 380, blockedOps: ["(", ")"], requiredOps: ["^", "/"], maxOps: { "+": 2, "*": 1 }, parOffset: 1 }
+  { id: "championship", name: "👑 25. Qu0x! National Championship", desc: "Tour Major Finale • 6 dice, No ( ), Must Use BOTH ^ & /, Max 1 +, Max 1 *, Tight Major Par (+1) & targets 150–380!", ruleTag: "👑 6 Dice • 🚫 No ( ) • ⭐ Must ^ & / • ⚠️ Max 1 + & 1 * • Tight Par", seedBase: 22307, diceCount: 6, minTarget: 150, maxTarget: 380, blockedOps: ["(", ")"], requiredOps: ["^", "/"], maxOps: { "+": 1, "*": 1 }, parOffset: 1 }
 ];
 
 let golfStats = JSON.parse(
@@ -846,6 +846,33 @@ function computeExactGolfReachableMap(dice, blockedOps = [], minTarget = 1, maxT
 }
 
 // ==================== GUARANTEED-SOLVABLE PUZZLE ENGINE ====================
+function hasNestedParentheses(expr) {
+  let depth = 0;
+  let maxDepth = 0;
+  for (let i = 0; i < expr.length; i++) {
+    if (expr[i] === "(") {
+      depth++;
+      if (depth > maxDepth) maxDepth = depth;
+    } else if (expr[i] === ")") {
+      depth--;
+    }
+  }
+  return maxDepth >= 2;
+}
+
+function isValidAlternatingParitySequence(digits) {
+  for (let i = 1; i < digits.length; i++) {
+    if ((digits[i] % 2) === (digits[i - 1] % 2)) return false;
+  }
+  return true;
+}
+
+function canDiceFormAlternatingParity(dice) {
+  const evens = dice.filter(d => d % 2 === 0).length;
+  const odds = dice.length - evens;
+  return Math.abs(evens - odds) <= 1;
+}
+
 function generateSolvablePuzzle(options = {}) {
   const {
     seed = null,
@@ -860,6 +887,8 @@ function generateSolvablePuzzle(options = {}) {
     mustRepeatOp = false,
     maxTotalOps = null,
     targetMultipleOf = null,
+    requireNestedParens = false,
+    alternateParityDice = false,
     allowFact = true,
     allowPow = true
   } = options;
@@ -880,8 +909,27 @@ function generateSolvablePuzzle(options = {}) {
     }
 
     for (let a = 0; a < attempts; a++) {
-      const pool = dice.slice();
-      if (!diceOrderLocked) {
+      let pool = dice.slice();
+      if (alternateParityDice) {
+        const evens = pool.filter(d => d % 2 === 0);
+        const odds = pool.filter(d => d % 2 !== 0);
+        for (let i = evens.length - 1; i > 0; i--) {
+          const j = Math.floor(rand() * (i + 1));
+          [evens[i], evens[j]] = [evens[j], evens[i]];
+        }
+        for (let i = odds.length - 1; i > 0; i--) {
+          const j = Math.floor(rand() * (i + 1));
+          [odds[i], odds[j]] = [odds[j], odds[i]];
+        }
+        const startEven = evens.length > odds.length ? true : (odds.length > evens.length ? false : rand() < 0.5);
+        pool = [];
+        let ei = 0, oi = 0;
+        for (let k = 0; k < dice.length; k++) {
+          const wantEven = (k % 2 === 0) ? startEven : !startEven;
+          if (wantEven && ei < evens.length) pool.push(evens[ei++]);
+          else if (!wantEven && oi < odds.length) pool.push(odds[oi++]);
+        }
+      } else if (!diceOrderLocked) {
         for (let i = pool.length - 1; i > 0; i--) {
           const j = Math.floor(rand() * (i + 1));
           [pool[i], pool[j]] = [pool[j], pool[i]];
@@ -902,7 +950,7 @@ function generateSolvablePuzzle(options = {}) {
         const rightStr = buildNode(nums.slice(split));
         const op = weightedOps[Math.floor(rand() * weightedOps.length)];
         const raw = `${leftStr}${op}${rightStr}`;
-        if (canUseParens && nums.length < dice.length && rand() < 0.48) {
+        if (canUseParens && nums.length < dice.length && rand() < (requireNestedParens ? 0.78 : 0.48)) {
           return `(${raw})`;
         }
         return raw;
@@ -928,6 +976,7 @@ function generateSolvablePuzzle(options = {}) {
       }
 
       if (requiredOps.some(req => !expr.includes(req))) continue;
+      if (requireNestedParens && !hasNestedParentheses(expr)) continue;
 
       let violatesMax = false;
       for (const [op, limit] of Object.entries(maxOps)) {
@@ -964,8 +1013,9 @@ function generateSolvablePuzzle(options = {}) {
     return targetMap;
   }
 
-  for (let rollAttempt = 0; rollAttempt < 90; rollAttempt++) {
+  for (let rollAttempt = 0; rollAttempt < 120; rollAttempt++) {
     const rolledDice = Array.from({ length: diceCount }, () => Math.floor(rand() * 6) + 1);
+    if (alternateParityDice && !canDiceFormAlternatingParity(rolledDice)) continue;
     const targetMap = findReachableTargets(rolledDice);
     if (targetMap.size > 0) {
       const entries = Array.from(targetMap.entries());
@@ -1326,7 +1376,9 @@ function getGolfHolePuzzle(courseIdx, holeIdx) {
     typeof course.maxDistinctOps === "number" ||
     Boolean(course.mustRepeatOp) ||
     typeof course.maxTotalOps === "number" ||
-    typeof course.targetMultipleOf === "number";
+    typeof course.targetMultipleOf === "number" ||
+    Boolean(course.requireNestedParens) ||
+    Boolean(course.alternateParityDice);
 
   // Avoid repeating targets already generated on the same 18-hole course
   const usedTargets = new Set();
@@ -1363,7 +1415,9 @@ function getGolfHolePuzzle(courseIdx, holeIdx) {
       maxDistinctOps: typeof course.maxDistinctOps === "number" ? course.maxDistinctOps : null,
       mustRepeatOp: Boolean(course.mustRepeatOp),
       maxTotalOps: typeof course.maxTotalOps === "number" ? course.maxTotalOps : null,
-      targetMultipleOf: typeof course.targetMultipleOf === "number" ? course.targetMultipleOf : null
+      targetMultipleOf: typeof course.targetMultipleOf === "number" ? course.targetMultipleOf : null,
+      requireNestedParens: Boolean(course.requireNestedParens),
+      alternateParityDice: Boolean(course.alternateParityDice)
     });
     if (puz && puz.dice && puz.target !== undefined && !puz.isFallback) {
       if (usedTargets.has(puz.target) && attempt < 26) continue;
@@ -1411,7 +1465,9 @@ function getGolfHolePuzzle(courseIdx, holeIdx) {
     maxDistinctOps: typeof course.maxDistinctOps === "number" ? course.maxDistinctOps : null,
     mustRepeatOp: Boolean(course.mustRepeatOp),
     maxTotalOps: typeof course.maxTotalOps === "number" ? course.maxTotalOps : null,
-    targetMultipleOf: typeof course.targetMultipleOf === "number" ? course.targetMultipleOf : null
+    targetMultipleOf: typeof course.targetMultipleOf === "number" ? course.targetMultipleOf : null,
+    requireNestedParens: Boolean(course.requireNestedParens),
+    alternateParityDice: Boolean(course.alternateParityDice)
   });
   const fallback = {
     course,
@@ -1424,12 +1480,13 @@ function getGolfHolePuzzle(courseIdx, holeIdx) {
 }
 
 function initGolfCourseRound(courseIdx, forceReset = false) {
-  if (!localStorage.getItem("qu0xGolfSchemaV36")) {
-    if (savedGolfRounds && savedGolfRounds.courses && savedGolfRounds.courses.gorge) {
+  if (!localStorage.getItem("qu0xGolfSchemaV38")) {
+    if (savedGolfRounds && savedGolfRounds.courses) {
       delete savedGolfRounds.courses.gorge;
+      delete savedGolfRounds.courses.fjord;
       localStorage.setItem("qu0xGolfInProgress", JSON.stringify(savedGolfRounds));
     }
-    localStorage.setItem("qu0xGolfSchemaV36", "1");
+    localStorage.setItem("qu0xGolfSchemaV38", "1");
   }
   if (typeof courseIdx !== "number" || courseIdx < 0 || courseIdx >= golfCourses.length) {
     courseIdx = 0;
@@ -1754,7 +1811,9 @@ function generatePuzzle(day) {
       diceOrderLocked: Boolean(holeData.course.diceOrderLocked),
       maxDistinctOps: typeof holeData.course.maxDistinctOps === "number" ? holeData.course.maxDistinctOps : null,
       mustRepeatOp: Boolean(holeData.course.mustRepeatOp),
-      maxTotalOps: typeof holeData.course.maxTotalOps === "number" ? holeData.course.maxTotalOps : null
+      maxTotalOps: typeof holeData.course.maxTotalOps === "number" ? holeData.course.maxTotalOps : null,
+      requireNestedParens: Boolean(holeData.course.requireNestedParens),
+      alternateParityDice: Boolean(holeData.course.alternateParityDice)
     };
     diceValues = holeData.dice;
     target = holeData.target;
@@ -1839,13 +1898,25 @@ function renderDice() {
 function updateDiceOrderLockUI() {
   const diceEls = diceContainer.querySelectorAll(".die");
   const isOrderLocked = Boolean(activeConstraints && activeConstraints.diceOrderLocked && !isCurrentPuzzleLocked());
+  const isParityLocked = Boolean(activeConstraints && activeConstraints.alternateParityDice && !isCurrentPuzzleLocked());
+  const hasPrev = usedDice.length > 0;
+  const lastParity = hasPrev ? (diceValues[usedDice[usedDice.length - 1]] % 2) : null;
+
   diceEls.forEach((die, idx) => {
     die.classList.remove("die-order-next", "die-order-wait");
-    if (!isOrderLocked || usedDice.includes(idx)) return;
-    if (idx === usedDice.length) {
-      die.classList.add("die-order-next");
-    } else {
-      die.classList.add("die-order-wait");
+    if (usedDice.includes(idx)) return;
+    if (isOrderLocked) {
+      if (idx === usedDice.length) {
+        die.classList.add("die-order-next");
+      } else {
+        die.classList.add("die-order-wait");
+      }
+    } else if (isParityLocked) {
+      if (!hasPrev || (diceValues[idx] % 2) !== lastParity) {
+        die.classList.add("die-order-next");
+      } else {
+        die.classList.add("die-order-wait");
+      }
     }
   });
 }
@@ -1966,6 +2037,12 @@ function handleDieClick(idx, dieElement) {
         return;
       }
     }
+    if (activeConstraints && activeConstraints.alternateParityDice && usedDice.length > 0) {
+      const lastVal = diceValues[usedDice[usedDice.length - 1]];
+      if ((diceValues[idx] % 2) === (lastVal % 2)) {
+        return;
+      }
+    }
     playSoundFX("die");
     usedDice.push(idx);
     dieElement.classList.add("faded");
@@ -2021,6 +2098,7 @@ function addToExpression(char) {
 
   evaluateExpression();
   updateConstraintButtonStates();
+  updateDiceOrderLockUI();
 }
 
 // ==================== MATH FACTORIALS & SAFE EVALUATOR ====================
@@ -2222,6 +2300,7 @@ function handleClear() {
   lastValidJuiceFill = 0;
   evaluateExpression();
   updateConstraintButtonStates();
+  updateDiceOrderLockUI();
 }
 
 function buildButtons() {
@@ -2281,6 +2360,11 @@ document.addEventListener("keydown", (e) => {
       if (nextIdx < diceValues.length && diceValues[nextIdx] === digit) {
         availableIdx = nextIdx;
       }
+    } else if (activeConstraints && activeConstraints.alternateParityDice && usedDice.length > 0) {
+      const lastVal = diceValues[usedDice[usedDice.length - 1]];
+      availableIdx = diceValues.findIndex(
+        (val, idx) => val === digit && !usedDice.includes(idx) && (val % 2) !== (lastVal % 2)
+      );
     } else {
       availableIdx = diceValues.findIndex((val, idx) => val === digit && !usedDice.includes(idx));
     }
@@ -2437,6 +2521,17 @@ function submit() {
           alert(`Rule Violation: Your expression must include ${reqLabel}!`);
           return;
         }
+      }
+    }
+    if (activeConstraints.requireNestedParens && !hasNestedParentheses(rawExpr)) {
+      alert("Rule Violation: Reaper's Graveyard requires nested parentheses ((...))!");
+      return;
+    }
+    if (activeConstraints.alternateParityDice) {
+      const playedDigits = usedDice.map(i => diceValues[i]);
+      if (!isValidAlternatingParitySequence(playedDigits)) {
+        alert("Rule Violation: Polarity Shift requires alternating Even and Odd dice!");
+        return;
       }
     }
     if (
@@ -3195,7 +3290,9 @@ function renderGolfUI() {
       diceOrderLocked: Boolean(course.diceOrderLocked),
       maxDistinctOps: typeof course.maxDistinctOps === "number" ? course.maxDistinctOps : null,
       mustRepeatOp: Boolean(course.mustRepeatOp),
-      maxTotalOps: typeof course.maxTotalOps === "number" ? course.maxTotalOps : null
+      maxTotalOps: typeof course.maxTotalOps === "number" ? course.maxTotalOps : null,
+      requireNestedParens: Boolean(course.requireNestedParens),
+      alternateParityDice: Boolean(course.alternateParityDice)
     };
   }
   const affixBadge = document.getElementById("golfCourseAffixBadge");
@@ -3273,7 +3370,9 @@ document.getElementById("golfCourseSelect").addEventListener("change", (e) => {
       diceOrderLocked: Boolean(chosenCourse.diceOrderLocked),
       maxDistinctOps: typeof chosenCourse.maxDistinctOps === "number" ? chosenCourse.maxDistinctOps : null,
       mustRepeatOp: Boolean(chosenCourse.mustRepeatOp),
-      maxTotalOps: typeof chosenCourse.maxTotalOps === "number" ? chosenCourse.maxTotalOps : null
+      maxTotalOps: typeof chosenCourse.maxTotalOps === "number" ? chosenCourse.maxTotalOps : null,
+      requireNestedParens: Boolean(chosenCourse.requireNestedParens),
+      alternateParityDice: Boolean(chosenCourse.alternateParityDice)
     };
   }
   initGolfCourseRound(newCourseIdx);
