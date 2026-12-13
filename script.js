@@ -3253,7 +3253,6 @@ function submit() {
     sandboxSolvedCount++;
     localStorage.setItem("qu0xSandboxSolved", String(sandboxSolvedCount));
     document.getElementById("sbSolvedCount").innerText = sandboxSolvedCount;
-  if (typeof renderAscensionUI === "function") renderAscensionUI();
     document.getElementById("shareBtn").classList.remove("hidden");
     animateQu0x(sandboxSolvedCount * 37);
   }
@@ -4675,7 +4674,7 @@ function renderGame(day) {
 
   expressionBox.style.pointerEvents = locked ? "none" : "auto";
 
-  if (locked) {
+  if (locked && ["daily", "reverse", "elite"].includes(currentMode)) {
     const seedOffset = currentMode === "elite" ? 9999 : (currentMode === "reverse" ? 4444 : 0);
     showQu0xBanner(day + seedOffset);
     document.getElementById("shareBtn").classList.remove("hidden");
@@ -4690,6 +4689,7 @@ function renderGame(day) {
   if (currentMode === "campaign") renderCampaignUI();
   if (currentMode === "timed") updateTimedScoreboard();
   if (currentMode === "golf") renderGolfUI();
+  if (currentMode === "ascension") renderAscensionUI();
 
   updateConstraintButtonStates();
 }
