@@ -1552,8 +1552,6 @@ function initGolfCourseRound(courseIdx, forceReset = false) {
 
   const toast = document.getElementById("golfHoleToast");
   if (toast) toast.classList.add("hidden");
-  const ascToast = document.getElementById("ascFloorClearToast");
-  if (ascToast && newMode !== "ascension") ascToast.classList.add("hidden");
 }
 
 // ==================== SANDBOX BOARD GENERATOR ====================
@@ -1892,12 +1890,8 @@ function renderAscensionUI() {
   const draftCards = document.getElementById("ascDraftCards");
   const draftTitle = document.getElementById("ascDraftTitle");
   const skipDraftBtn = document.getElementById("ascSkipDraftBtn");
-  const ascToast = document.getElementById("ascFloorClearToast");
-  const ascToastText = document.getElementById("ascFloorClearToastText");
-  const ascNextToastBtn = document.getElementById("ascNextFloorToastBtn");
 
   if (ascRun.runOver) {
-    if (ascToast) ascToast.classList.add("hidden");
     draftBox.classList.remove("hidden");
     draftTitle.innerText = ascRun.victory
       ? "🏆 100-FLOOR SUMMIT CONQUERED! You are an Ascendant Master!"
@@ -1912,22 +1906,12 @@ function renderAscensionUI() {
     };
   } else if (ascRun.draftChoices && ascRun.draftChoices.length > 0) {
     draftBox.classList.remove("hidden");
+    setTimeout(() => draftBox.scrollIntoView({ behavior: "smooth", block: "nearest" }), 60);
     skipDraftBtn.classList.remove("hidden");
-    skipDraftBtn.innerText = ascRun.isShop
-      ? `Next Floor (${ascRun.floor}) ➔`
-      : `Next Floor (${ascRun.floor}) ➔ (+2🪙)`;
+    skipDraftBtn.innerText = ascRun.isShop ? "Continue Climb ➔" : "Skip (+2🪙)";
     draftTitle.innerText = ascRun.isShop
-      ? `⛺ Rest Stop Shop (Before Floor ${ascRun.floor}) — Buy Upgrades or Advance:`
-      : `✨ Floor ${ascRun.floor - 1} Cleared! Pick 1 Upgrade Card or Advance:`;
-    if (ascToast && ascToastText && ascNextToastBtn) {
-      ascToast.classList.remove("hidden");
-      ascToastText.innerText = ascRun.isShop
-        ? `🎉 Floor ${ascRun.floor - 1} Cleared! Rest Stop Shop unlocked above — or jump straight to Floor ${ascRun.floor}.`
-        : `🎉 Floor ${ascRun.floor - 1} Cleared! Pick an Upgrade Card above — or skip draft (+2🪙) for Floor ${ascRun.floor}.`;
-      ascNextToastBtn.innerText = ascRun.isShop
-        ? `Next Floor (${ascRun.floor}) ➔`
-        : `Next Floor (${ascRun.floor}) ➔ (+2🪙)`;
-    }
+      ? `⛺ Rest Stop Shop (Floor ${ascRun.floor}) — Spend Gold or Continue:`
+      : `✨ Floor ${ascRun.floor - 1} Cleared! Draft 1 Upgrade Card:`;
     draftCards.innerHTML = "";
     ascRun.draftChoices.forEach((choice, idx) => {
       const cardMeta = ascCardCatalog.find(c => c.id === choice.id);
@@ -1964,7 +1948,6 @@ function renderAscensionUI() {
     });
   } else {
     draftBox.classList.add("hidden");
-    if (ascToast) ascToast.classList.add("hidden");
   }
 
   document.getElementById("ascBestFloor").innerText = `Floor ${ascensionStats.bestFloor || 1} / ${ASCENSION_MAX_FLOORS}`;
@@ -3253,6 +3236,7 @@ function submit() {
     sandboxSolvedCount++;
     localStorage.setItem("qu0xSandboxSolved", String(sandboxSolvedCount));
     document.getElementById("sbSolvedCount").innerText = sandboxSolvedCount;
+  if (typeof renderAscensionUI === "function") renderAscensionUI();
     document.getElementById("shareBtn").classList.remove("hidden");
     animateQu0x(sandboxSolvedCount * 37);
   }
@@ -4674,7 +4658,7 @@ function renderGame(day) {
 
   expressionBox.style.pointerEvents = locked ? "none" : "auto";
 
-  if (locked && ["daily", "reverse", "elite"].includes(currentMode)) {
+  if (locked) {
     const seedOffset = currentMode === "elite" ? 9999 : (currentMode === "reverse" ? 4444 : 0);
     showQu0xBanner(day + seedOffset);
     document.getElementById("shareBtn").classList.remove("hidden");
@@ -4689,7 +4673,6 @@ function renderGame(day) {
   if (currentMode === "campaign") renderCampaignUI();
   if (currentMode === "timed") updateTimedScoreboard();
   if (currentMode === "golf") renderGolfUI();
-  if (currentMode === "ascension") renderAscensionUI();
 
   updateConstraintButtonStates();
 }
@@ -4907,8 +4890,7 @@ document.getElementById("ascNewRunBtn").addEventListener("click", () => {
   renderGame(0);
 });
 
-function advanceToNextAscensionFloor() {
-  if (!ascRun || !ascRun.draftChoices) return;
+document.getElementById("ascSkipDraftBtn").addEventListener("click", () => {
   if (!ascRun.isShop) {
     ascRun.gold += 2;
   }
@@ -4918,10 +4900,7 @@ function advanceToNextAscensionFloor() {
   ascRun.boardTarget = null;
   saveAscensionState();
   renderGame(0);
-}
-
-document.getElementById("ascSkipDraftBtn").addEventListener("click", advanceToNextAscensionFloor);
-document.getElementById("ascNextFloorToastBtn").addEventListener("click", advanceToNextAscensionFloor);
+});
 
 document.getElementById("ascSkipFloorBtn").addEventListener("click", () => {
   if (ascRun.hearts <= 1 || ascRun.draftChoices || ascRun.runOver) return;
