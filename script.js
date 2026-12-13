@@ -786,12 +786,16 @@ function computeExactGolfReachableMap(dice, blockedOps = [], minTarget = 1, maxT
     if (allowParens && prec > 0 && cost + 2 < arr[0]) {
       arr[0] = cost + 2;
     }
-    if (allowFact && (prec === 0 || prec === 1) && Number.isInteger(val) && val >= 3 && val <= 6) {
+    if (allowFact && cost <= 24 && (prec === 0 || prec === 1) && Number.isInteger(val) && val >= 3 && val <= 6) {
       const fVal = val === 3 ? 6 : (val === 4 ? 24 : (val === 5 ? 120 : 720));
-      recordState(map, fVal, 1, cost + 3);
-      // Double factorial (!!) costs 6 strokes (two '!' at 3 strokes each)
+      if (fVal !== val) {
+        recordState(map, fVal, 1, cost + 3);
+      }
+      // Double factorial (!!) costs 6 strokes (two '!' at 3 strokes each); skip 3!! = 3 to avoid self-loop
       const dfVal = val === 3 ? 3 : (val === 4 ? 8 : (val === 5 ? 15 : 48));
-      recordState(map, dfVal, 1, cost + 6);
+      if (dfVal !== val) {
+        recordState(map, dfVal, 1, cost + 6);
+      }
     }
   }
 
@@ -1729,7 +1733,7 @@ function generatePuzzle(day) {
       maxOps: mergedMax
     };
 
-    const puzzle = generateSolvablePuzzle({
+    let puzzle = generateSolvablePuzzle({
       seed: eliteSeed + 7,
       diceCount: requiredDiceCount,
       minTarget: minT,
@@ -1738,7 +1742,20 @@ function generatePuzzle(day) {
       requiredOps: activeConstraints.requiredOps,
       maxOps: activeConstraints.maxOps
     });
-    diceValues = puzzle.dice;
+    if (puzzle.isFallback && requiredDiceCount === 4) {
+      // Relax target range so 4-die Mutator always finds a genuinely solvable 4-die board
+      puzzle = generateSolvablePuzzle({
+        seed: eliteSeed + 991,
+        diceCount: 4,
+        minTarget: 12,
+        maxTarget: 95,
+        blockedOps: activeConstraints.blockedOps,
+        requiredOps: activeConstraints.requiredOps,
+        maxOps: activeConstraints.maxOps
+      });
+    }
+    diceValues = puzzle.dice.slice(0, requiredDiceCount);
+    requiredDiceCount = diceValues.length;
     target = puzzle.target;
     const diceTag = requiredDiceCount === 4 ? " • 🎲 4-Dice" : "";
     document.getElementById("eliteRuleBadge").innerText =
@@ -1762,50 +1779,42 @@ function generatePuzzle(day) {
       const dgDiceCount = pickedRule.diceCount;
       const blockedOps = pickedRule.ops.slice();
 
-      let chosenDice = null;
-      let chosenTarget = null;
-      let chosenOptimalStrokes = null;
+      // Scratch-built, zero-recursion solvable board builder for Daily Golf
+      const puz = generateSolvablePuzzle({
+        seed: dgSeed + 313,
+        diceCount: dgDiceCount,
+        minTarget: pickedRule.minT,
+        maxTarget: pickedRule.maxT,
+        blockedOps
+      });
 
-      for (let attempt = 0; attempt < 18; attempt++) {
-        const rolledDice = Array.from({ length: dgDiceCount }, () => Math.floor(rand() * 6) + 1);
-        const exactMap = computeExactGolfReachableMap(rolledDice, blockedOps, pickedRule.minT, pickedRule.maxT);
-        const minNeeded = dgDiceCount === 4 ? 2 : 4;
-        if (exactMap.size >= minNeeded) {
-          const entries = Array.from(exactMap.entries());
-          const [tVal, optStrokes] = entries[Math.floor(rand() * entries.length)];
-          chosenDice = rolledDice;
-          chosenTarget = tVal;
-          chosenOptimalStrokes = optStrokes;
-          break;
+      let chosenDice = puz.dice.slice();
+      let chosenTarget = puz.target;
+      let sampleStrokes = puz.sampleExpr ? calculateGolfStrokes(puz.sampleExpr) : (dgDiceCount + 3);
+
+      // Compute exact optimal strokes safely (now guarded against 3!! recursion)
+      let optStrokes = sampleStrokes;
+      try {
+        const exactMap = computeExactGolfReachableMap(chosenDice, blockedOps, chosenTarget, chosenTarget);
+        if (exactMap.has(chosenTarget)) {
+          optStrokes = exactMap.get(chosenTarget);
         }
-      }
-
-      if (!chosenDice) {
-        const fallback = generateSolvablePuzzle({
-          seed: dgSeed + 911,
-          diceCount: dgDiceCount,
-          minTarget: pickedRule.minT,
-          maxTarget: pickedRule.maxT,
-          blockedOps
-        });
-        chosenDice = fallback.dice;
-        chosenTarget = fallback.target;
-        const exactFallback = computeExactGolfReachableMap(chosenDice, blockedOps, chosenTarget, chosenTarget);
-        chosenOptimalStrokes = exactFallback.get(chosenTarget) || Math.max(dgDiceCount, fallback.parLength - 3);
+      } catch (e) {
+        optStrokes = sampleStrokes;
       }
 
       cached = {
-        diceCount: dgDiceCount,
+        diceCount: chosenDice.length,
         blockedOps,
         ruleLabel: pickedRule.label,
         dice: chosenDice,
         target: chosenTarget,
-        par: Math.max(dgDiceCount, chosenOptimalStrokes + 3)
+        par: Math.max(chosenDice.length, optStrokes + 3)
       };
       dailyGolfCache.set(day, cached);
     }
 
-    requiredDiceCount = cached.diceCount;
+    requiredDiceCount = cached.dice.length;
     activeConstraints = { blockedOps: cached.blockedOps.slice(), requiredOps: [], maxOps: {} };
     diceValues = cached.dice.slice();
     target = cached.target;
@@ -1814,7 +1823,7 @@ function generatePuzzle(day) {
     document.getElementById("dailyGolfStrokeBadge").innerText = `Current: 0 strokes`;
     const dgRuleEl = document.getElementById("dailyGolfRuleBadge");
     if (dgRuleEl) {
-      dgRuleEl.innerText = `🎲 ${cached.diceCount} Dice • ${cached.ruleLabel}`;
+      dgRuleEl.innerText = `🎲 ${diceValues.length} Dice • ${cached.ruleLabel}`;
     }
     renderGolfTierStrip("dailyGolfTierStrip", dailyGolfPar, 0);
   } else if (currentMode === "timed") {
@@ -1839,7 +1848,8 @@ function generatePuzzle(day) {
       requiredOps: activeConstraints.requiredOps,
       maxOps: activeConstraints.maxOps
     });
-    diceValues = puzzle.dice;
+    diceValues = puzzle.dice.slice(0, requiredDiceCount);
+    requiredDiceCount = diceValues.length;
     target = puzzle.target;
     currentStarThreshold = puzzle.parLength;
   } else if (currentMode === "golf") {
