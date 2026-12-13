@@ -111,6 +111,7 @@ let bestEliteScores = JSON.parse(
 let lockedDailyGolfDays = JSON.parse(localStorage.getItem("qu0xLockedDailyGolfDays") || "{}");
 let dailyGolfPar = 5;
 let dailyGolfReplayingDay = null;
+const dailyGolfCache = new Map();
 
 function loadDailyGolfExpressionOntoBoard(exprStr) {
   if (!exprStr) return;
@@ -1692,9 +1693,13 @@ function generatePuzzle(day) {
       }
     });
 
-    const minT = Math.max(...chosenMutators.map(m => m.minTarget || 35));
-    const maxT = Math.max(minT + 40, ...chosenMutators.map(m => m.maxTarget || 180));
     requiredDiceCount = day % 4 === 0 ? 4 : 5;
+    let minT = Math.max(...chosenMutators.map(m => m.minTarget || 35));
+    let maxT = Math.max(minT + 40, ...chosenMutators.map(m => m.maxTarget || 180));
+    if (requiredDiceCount === 4) {
+      minT = Math.min(minT, 65);
+      maxT = Math.min(maxT, 120);
+    }
 
     activeConstraints = {
       blockedOps: mergedBlocked,
@@ -1717,63 +1722,76 @@ function generatePuzzle(day) {
     document.getElementById("eliteRuleBadge").innerText =
       chosenMutators.map(m => m.label).join("  +  ") + diceTag;
   } else if (currentMode === "dailygolf") {
-    const dgSeed = (day + 1) * 58921 + 17;
-    const rand = mulberry32(dgSeed);
+    let cached = dailyGolfCache.get(day);
+    if (!cached) {
+      const dgSeed = (day + 1) * 58921 + 17;
+      const rand = mulberry32(dgSeed);
 
-    const dgSchedule = [
-      { diceCount: 5, ops: [], label: "All Ops Unlocked", minT: 15, maxT: 110 },
-      { diceCount: 5, ops: ["(", ")"], label: "🚫 No ( )", minT: 15, maxT: 100 },
-      { diceCount: 5, ops: ["^"], label: "🚫 No ^", minT: 15, maxT: 95 },
-      { diceCount: 5, ops: ["!"], label: "🚫 No !", minT: 15, maxT: 105 },
-      { diceCount: 4, ops: [], label: "4-Die Sprint • All Ops", minT: 10, maxT: 72 },
-      { diceCount: 5, ops: ["*"], label: "🚫 No *", minT: 12, maxT: 85 },
-      { diceCount: 5, ops: ["/"], label: "🚫 No /", minT: 15, maxT: 110 }
-    ];
-    const pickedRule = dgSchedule[day % dgSchedule.length];
-    const dgDiceCount = pickedRule.diceCount;
-    const blockedOps = pickedRule.ops.slice();
-    requiredDiceCount = dgDiceCount;
-    activeConstraints = { blockedOps, requiredOps: [], maxOps: {} };
+      const dgSchedule = [
+        { diceCount: 5, ops: [], label: "All Ops Unlocked", minT: 15, maxT: 110 },
+        { diceCount: 5, ops: ["(", ")"], label: "🚫 No ( )", minT: 15, maxT: 100 },
+        { diceCount: 5, ops: ["^"], label: "🚫 No ^", minT: 15, maxT: 95 },
+        { diceCount: 5, ops: ["!"], label: "🚫 No !", minT: 15, maxT: 105 },
+        { diceCount: 4, ops: [], label: "4-Die Sprint • All Ops", minT: 10, maxT: 72 },
+        { diceCount: 5, ops: ["*"], label: "🚫 No *", minT: 12, maxT: 85 },
+        { diceCount: 5, ops: ["/"], label: "🚫 No /", minT: 15, maxT: 110 }
+      ];
+      const pickedRule = dgSchedule[day % dgSchedule.length];
+      const dgDiceCount = pickedRule.diceCount;
+      const blockedOps = pickedRule.ops.slice();
 
-    let chosenDice = null;
-    let chosenTarget = null;
-    let chosenOptimalStrokes = null;
+      let chosenDice = null;
+      let chosenTarget = null;
+      let chosenOptimalStrokes = null;
 
-    for (let attempt = 0; attempt < 36; attempt++) {
-      const rolledDice = Array.from({ length: dgDiceCount }, () => Math.floor(rand() * 6) + 1);
-      const exactMap = computeExactGolfReachableMap(rolledDice, blockedOps, pickedRule.minT, pickedRule.maxT);
-      if (exactMap.size >= 4) {
-        const entries = Array.from(exactMap.entries());
-        const [tVal, optStrokes] = entries[Math.floor(rand() * entries.length)];
-        chosenDice = rolledDice;
-        chosenTarget = tVal;
-        chosenOptimalStrokes = optStrokes;
-        break;
+      for (let attempt = 0; attempt < 6; attempt++) {
+        const rolledDice = Array.from({ length: dgDiceCount }, () => Math.floor(rand() * 6) + 1);
+        const exactMap = computeExactGolfReachableMap(rolledDice, blockedOps, pickedRule.minT, pickedRule.maxT);
+        if (exactMap.size >= 4) {
+          const entries = Array.from(exactMap.entries());
+          const [tVal, optStrokes] = entries[Math.floor(rand() * entries.length)];
+          chosenDice = rolledDice;
+          chosenTarget = tVal;
+          chosenOptimalStrokes = optStrokes;
+          break;
+        }
       }
-    }
 
-    if (!chosenDice) {
-      const fallback = generateSolvablePuzzle({
-        seed: dgSeed + 911,
+      if (!chosenDice) {
+        const fallback = generateSolvablePuzzle({
+          seed: dgSeed + 911,
+          diceCount: dgDiceCount,
+          minTarget: pickedRule.minT,
+          maxTarget: pickedRule.maxT,
+          blockedOps
+        });
+        chosenDice = fallback.dice;
+        chosenTarget = fallback.target;
+        const exactFallback = computeExactGolfReachableMap(chosenDice, blockedOps, chosenTarget, chosenTarget);
+        chosenOptimalStrokes = exactFallback.get(chosenTarget) || Math.max(dgDiceCount, fallback.parLength - 3);
+      }
+
+      cached = {
         diceCount: dgDiceCount,
-        minTarget: pickedRule.minT,
-        maxTarget: pickedRule.maxT,
-        blockedOps
-      });
-      chosenDice = fallback.dice;
-      chosenTarget = fallback.target;
-      const exactFallback = computeExactGolfReachableMap(chosenDice, blockedOps, chosenTarget, chosenTarget);
-      chosenOptimalStrokes = exactFallback.get(chosenTarget) || Math.max(dgDiceCount, fallback.parLength - 3);
+        blockedOps,
+        ruleLabel: pickedRule.label,
+        dice: chosenDice,
+        target: chosenTarget,
+        par: Math.max(dgDiceCount, chosenOptimalStrokes + 3)
+      };
+      dailyGolfCache.set(day, cached);
     }
 
-    diceValues = chosenDice;
-    target = chosenTarget;
-    dailyGolfPar = Math.max(dgDiceCount, chosenOptimalStrokes + 3);
+    requiredDiceCount = cached.diceCount;
+    activeConstraints = { blockedOps: cached.blockedOps.slice(), requiredOps: [], maxOps: {} };
+    diceValues = cached.dice.slice();
+    target = cached.target;
+    dailyGolfPar = cached.par;
     document.getElementById("dailyGolfParBadge").innerText = `⛳ Par: ${dailyGolfPar}`;
     document.getElementById("dailyGolfStrokeBadge").innerText = `Current: 0 strokes`;
     const dgRuleEl = document.getElementById("dailyGolfRuleBadge");
     if (dgRuleEl) {
-      dgRuleEl.innerText = `🎲 ${dgDiceCount} Dice • ${pickedRule.label}`;
+      dgRuleEl.innerText = `🎲 ${cached.diceCount} Dice • ${cached.ruleLabel}`;
     }
     renderGolfTierStrip("dailyGolfTierStrip", dailyGolfPar, 0);
   } else if (currentMode === "timed") {
@@ -2736,12 +2754,12 @@ function submit() {
       clearSavedGolfCourseProgress(activeGolfCourseIdx);
       renderGolfUI();
 
-      const relText = roundRel === 0 ? "Even Par (E)" : (roundRel > 0 ? `+${roundRel}` : `${roundRel}`);
+      const relText = roundRel === 0 ? "E" : (roundRel > 0 ? `+${roundRel}` : `${roundRel}`);
       setTimeout(() => {
         alert(
           `🏆 18-HOLE ROUND COMPLETE!\n` +
           `Course: ${course.name}\n` +
-          `Final Score: ${totalStrokes} strokes (${relText} vs Par ${totalPar})` +
+          `Final Score: ${relText} (Par ${totalPar}) — ${totalStrokes} strokes` +
           (newBestFlag ? `\n🌟 NEW PERMANENT COURSE RECORD!` : "")
         );
         initGolfCourseRound(activeGolfCourseIdx, true);
@@ -3211,6 +3229,25 @@ if (soundBtn) {
 }
 
 // ==================== GOLF 25-COURSE UI & SCORECARD ====================
+const golfCourseTotalParCache = {};
+
+function getCourseTotalPar(courseIdx) {
+  const c = golfCourses[courseIdx];
+  if (!c) return 0;
+  if (golfCourseTotalParCache[c.id] !== undefined) return golfCourseTotalParCache[c.id];
+  if (courseIdx === activeGolfCourseIdx && golfRoundPars.every(p => p !== null)) {
+    const sum = golfRoundPars.reduce((a, b) => a + b, 0);
+    golfCourseTotalParCache[c.id] = sum;
+    return sum;
+  }
+  let sum = 0;
+  for (let h = 0; h < 18; h++) {
+    sum += getGolfHolePuzzle(courseIdx, h).par;
+  }
+  golfCourseTotalParCache[c.id] = sum;
+  return sum;
+}
+
 function populateGolfCourseSelector() {
   const select = document.getElementById("golfCourseSelect");
   select.innerHTML = "";
@@ -3222,7 +3259,12 @@ function populateGolfCourseSelector() {
     const playedCount = inProg && Array.isArray(inProg.strokes) ? inProg.strokes.filter(s => s !== null).length : 0;
     let label = c.name;
     if (playedCount > 0 && playedCount < 18) label += ` [💾 ${playedCount}/18]`;
-    if (best !== undefined) label += ` ★ Best: ${best}`;
+    if (best !== undefined) {
+      const cPar = getCourseTotalPar(idx);
+      const rel = best - cPar;
+      const relStr = rel === 0 ? "E" : (rel > 0 ? `+${rel}` : `${rel}`);
+      label += ` ★ Best: ${relStr} (Par ${cPar})`;
+    }
     opt.text = label;
     select.appendChild(opt);
   });
@@ -3339,16 +3381,12 @@ function renderGolfUI() {
   document.getElementById("golfBackNineTable").innerHTML = buildNineHoleTableHTML(9, 17, "IN");
 
   const courseBest = golfStats.courseBests[course.id];
-  const allParsReady = golfRoundPars.every(p => p !== null);
   if (courseBest !== undefined) {
-    if (allParsReady) {
-      const totalCoursePar = golfRoundPars.reduce((a, b) => a + b, 0);
-      const bestRel = courseBest - totalCoursePar;
-      const bestRelStr = bestRel === 0 ? "E" : (bestRel > 0 ? `+${bestRel}` : `${bestRel}`);
-      document.getElementById("golfCourseBest").innerText = `${courseBest} (${bestRelStr} vs Par ${totalCoursePar})`;
-    } else {
-      document.getElementById("golfCourseBest").innerText = `${courseBest} strokes`;
-    }
+    ensureAllCourseParsLoaded(activeGolfCourseIdx);
+    const totalCoursePar = golfRoundPars.reduce((a, b) => a + b, 0);
+    const bestRel = courseBest - totalCoursePar;
+    const bestRelStr = bestRel === 0 ? "E" : (bestRel > 0 ? `+${bestRel}` : `${bestRel}`);
+    document.getElementById("golfCourseBest").innerText = `${bestRelStr} (Par ${totalCoursePar}) • ${courseBest} strokes`;
   } else {
     document.getElementById("golfCourseBest").innerText = "Unplayed";
   }
@@ -3520,12 +3558,19 @@ function buildAllAchievements() {
     });
   });
 
-  golfCourses.forEach(c => {
+  golfCourses.forEach((c, cIdx) => {
     const best = golfStats.courseBests[c.id];
+    let bestDesc = `Complete an 18-hole round on ${c.name}.`;
+    if (best !== undefined) {
+      const cPar = getCourseTotalPar(cIdx);
+      const rel = best - cPar;
+      const relStr = rel === 0 ? "E" : (rel > 0 ? `+${rel}` : `${rel}`);
+      bestDesc = `Completed! Saved Best: ${relStr} (Par ${cPar}) — ${best} strokes.`;
+    }
     list.push({
       cat: "golf",
       title: `⛳ Course Finisher: ${c.name}`,
-      desc: best !== undefined ? `Completed! Saved Best: ${best} strokes.` : `Complete an 18-hole round on ${c.name}.`,
+      desc: bestDesc,
       unlocked: best !== undefined
     });
   });
@@ -4040,8 +4085,8 @@ function renderGame(day) {
   }
 
   const locked = isCurrentPuzzleLocked();
-  if (locked && currentMode === "reverse" && lockedReverseDays[day]?.tokens) {
-    reverseTokens = JSON.parse(JSON.stringify(lockedReverseDays[day].tokens));
+  if (locked && currentMode === "reverse" && lockedReverseDays[currentDay]?.tokens) {
+    reverseTokens = JSON.parse(JSON.stringify(lockedReverseDays[currentDay].tokens));
     activeSlotIdx = -1;
   }
 
@@ -4054,36 +4099,36 @@ function renderGame(day) {
     expressionBox.classList.remove("reverse-formula-flow");
     if (locked) {
       const savedExpr = currentMode === "daily"
-        ? lockedDays[day]?.expression
-        : lockedEliteDays[day]?.expression;
+        ? lockedDays[currentDay]?.expression
+        : lockedEliteDays[currentDay]?.expression;
       expressionBox.innerText = savedExpr || "";
       evaluateExpression();
-    } else if (currentMode === "dailygolf" && lockedDailyGolfDays[day] && dailyGolfReplayingDay !== day) {
-      loadDailyGolfExpressionOntoBoard(lockedDailyGolfDays[day].expression);
+    } else if (currentMode === "dailygolf" && lockedDailyGolfDays[currentDay] && dailyGolfReplayingDay !== currentDay) {
+      loadDailyGolfExpressionOntoBoard(lockedDailyGolfDays[currentDay].expression);
     } else {
       expressionBox.innerText = "";
       evaluationBox.innerText = "?";
     }
-    updateDailyGolfSolvedUI(day);
+    updateDailyGolfSolvedUI(currentDay);
   }
 
   targetBox.innerText = `🎯 Target: ${target}`;
 
   document.getElementById("dailyBestScore").innerText =
-    bestScores[day] !== undefined ? `${bestScores[day]}` : "N/A";
+    bestScores[currentDay] !== undefined ? `${bestScores[currentDay]}` : "N/A";
   const dailyDone = getValidDailyCount(bestScores, true);
   document.getElementById("completionRatio").innerText = `${dailyDone}/${maxDay + 1}`;
 
   const reverseDoneCount = getValidDailyCount(lockedReverseDays, false);
-  document.getElementById("reverseStatusText").innerText = lockedReverseDays[day] ? "⭐ Solved" : "Unsolved";
+  document.getElementById("reverseStatusText").innerText = lockedReverseDays[currentDay] ? "⭐ Solved" : "Unsolved";
   document.getElementById("reverseCompletionRatio").innerText = `${reverseDoneCount}/${maxDay + 1}`;
 
   document.getElementById("eliteBestScore").innerText =
-    bestEliteScores[day] !== undefined ? `${bestEliteScores[day]}` : "N/A";
+    bestEliteScores[currentDay] !== undefined ? `${bestEliteScores[currentDay]}` : "N/A";
   const eliteDone = getValidDailyCount(bestEliteScores, true);
   document.getElementById("eliteCompletionRatio").innerText = `${eliteDone}/${maxDay + 1}`;
 
-  const dgEntry = lockedDailyGolfDays[day];
+  const dgEntry = lockedDailyGolfDays[currentDay];
   if (dgEntry) {
     const tier = getGolfScoreTier(dgEntry.strokes, dgEntry.par);
     document.getElementById("dailyGolfTodayBest").innerText = `${dgEntry.strokes} strokes — ${tier.short}`;
