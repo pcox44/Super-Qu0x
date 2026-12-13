@@ -8,7 +8,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=47" />
+  <link rel="stylesheet" href="style.css?v=48" />
 </head>
 <body>
   <!-- Clean Two-Tier Header -->
@@ -54,7 +54,6 @@
           <button class="mode-tab" data-mode="campaign">🗺️ Campaign</button>
           <button class="mode-tab" data-mode="golf">⛳ Golf (18 holes)</button>
           <button class="mode-tab" data-mode="timed">⏱️ Timed</button>
-          <button class="mode-tab" data-mode="ascension">🧱 Ascension</button>
           <button class="mode-tab" data-mode="sandbox">🧪 Sandbox</button>
         </div>
       </div>
@@ -73,7 +72,6 @@
         <li><strong>🗺️ Campaign:</strong> 1,000 procedural mutator levels across 20 Worlds (Level 1 of every World unlocked!) with a <strong>1 / 2 / 3 Star</strong> efficiency rating.</li>
         <li><strong>⏱️ Timed:</strong> Sprint through 5, 10, 15, 25, or 50 Qu0x!s as fast as possible.</li>
         <li><strong>⛳ Golf (18 holes):</strong> 20 full 18-hole courses with stroke-tiered scoring & hole retries! Costs: <code>+ − ( )</code> = 1, <code>* /</code> = 2, <code>^ !</code> = 3.</li>
-        <li><strong>🧱 Ascension (100 Floors):</strong> Deck-builder roguelike! Start with 3 dice, 3 ❤️, and limited operator charges; draft new operators, extra dice, relics, and floor powers across 100 floors (Bosses every 10 floors).</li>
         <li><strong>🧪 Sandbox:</strong> Build custom boards with your choice of dice count (3–6), target range, and operator locks.</li>
         <li><strong>⌨️ Shortcuts:</strong> Type digits & operators directly, <code>Backspace</code> to undo, <code>Esc</code> to clear, <code>Enter</code> to submit.</li>
       </ul>
@@ -202,44 +200,6 @@
       </div>
     </div>
 
-    <!-- ASCENSION 100-FLOOR DECK-BUILDER PANEL -->
-    <div id="ascensionPanel" class="mode-panel hidden">
-      <div class="asc-hud-top">
-        <span class="asc-floor-badge" id="ascFloorBadge">🧱 Floor 1 / 100</span>
-        <span class="asc-biome-badge" id="ascBiomeBadge">⛺ Base Camp</span>
-        <span class="asc-hearts-badge" id="ascHeartsBadge" title="Remaining Hearts">❤️❤️❤️</span>
-        <span class="asc-gold-badge" id="ascGoldBadge" title="Gold for Rest Stop Shops">🪙 0g</span>
-        <button id="ascNewRunBtn" class="action-pill-btn secondary" title="Abandon current climb and start a fresh Floor 1 run">🔄 New Run</button>
-      </div>
-
-      <div id="ascBossBanner" class="asc-boss-banner hidden"></div>
-
-      <div class="asc-deck-row" id="ascDeckRow">
-        <span class="asc-deck-label"><strong>🃏 Deck:</strong></span>
-        <div id="ascDeckPills" class="asc-deck-pills"></div>
-      </div>
-
-      <div class="asc-powers-row" id="ascPowersRow">
-        <span class="asc-powers-label"><strong>⚡ Floor Powers:</strong></span>
-        <button id="ascPowerRerollBtn" class="asc-power-btn hidden" title="Reroll 1 unspent die">🔄 Reroll (<span id="ascRerollLeft">0</span>)</button>
-        <button id="ascPowerNudgeUpBtn" class="asc-power-btn hidden" title="Increase 1 die by +1 (max 6)">➕1 Nudge (<span id="ascNudgeUpLeft">0</span>)</button>
-        <button id="ascPowerNudgeDownBtn" class="asc-power-btn hidden" title="Decrease 1 die by -1 (min 1)">➖1 Nudge (<span id="ascNudgeDownLeft">0</span>)</button>
-        <button id="ascPowerTrimBtn" class="asc-power-btn hidden" title="Allow leaving 1 die unused on this floor">✂️ Trim Die (<span id="ascTrimLeft">0</span>)</button>
-        <button id="ascPowerDupBtn" class="asc-power-btn hidden" title="Copy your first unspent die onto your last unspent die">🪞 Twin Copy (<span id="ascDupLeft">0</span>)</button>
-        <button id="ascSkipFloorBtn" class="asc-power-btn danger" title="Spend 1 ❤️ to reroll/skip this floor">💔 Skip (−1 ❤️)</button>
-      </div>
-      <div id="ascPowerHint" class="asc-power-hint hidden"></div>
-
-      <!-- POST-FLOOR CARD DRAFT / REST STOP SHOP / RUN SUMMARY -->
-      <div id="ascDraftBox" class="asc-draft-box hidden">
-        <div class="asc-draft-header">
-          <span id="ascDraftTitle" class="asc-draft-title">✨ Floor Cleared! Draft 1 Upgrade Card:</span>
-          <button id="ascSkipDraftBtn" class="golf-inline-btn">Skip (+2🪙)</button>
-        </div>
-        <div id="ascDraftCards" class="asc-draft-cards"></div>
-      </div>
-    </div>
-
     <!-- SANDBOX MODE PANEL -->
     <div id="sandboxPanel" class="mode-panel hidden">
       <div class="sandbox-grid">
@@ -282,14 +242,6 @@
       <div class="toast-actions">
         <button id="toastRetryHoleBtn" class="action-pill-btn secondary">🔁 Retry Hole</button>
         <button id="toastNextHoleBtn" class="action-pill-btn">Next Hole ➔</button>
-      </div>
-    </div>
-
-    <!-- IN-GAME ASCENSION FLOOR CLEAR & NEXT FLOOR BANNER -->
-    <div id="ascFloorClearToast" class="golf-hole-toast hidden">
-      <div class="toast-text" id="ascFloorClearToastText">🎉 Floor 1 Cleared! Draft an upgrade above or advance now.</div>
-      <div class="toast-actions">
-        <button id="ascNextFloorToastBtn" class="action-pill-btn">Next Floor ➔</button>
       </div>
     </div>
 
@@ -377,13 +329,6 @@
         <p><strong>Total Qu0x!s (All Modes):</strong> <span class="global-total-qu0x">0</span></p>
       </div>
 
-      <div class="scoreboard hidden" id="ascensionScoreboard">
-        <p><strong>Highest Floor Reached:</strong> <span id="ascBestFloor">Floor 1</span></p>
-        <p><strong>100-Floor Summits Cleared:</strong> <span id="ascSummitsCleared">0</span></p>
-        <p><strong>Current Run Relics:</strong> <span id="ascRelicsSummary">None yet</span></p>
-        <p><strong>Total Qu0x!s (All Modes):</strong> <span class="global-total-qu0x">0</span></p>
-      </div>
-
       <div class="scoreboard hidden" id="sandboxScoreboard">
         <p><strong>Sandbox Qu0x!s Solved:</strong> <span id="sbSolvedCount">0</span></p>
         <p><strong>Active Board Dice:</strong> <span id="sbDiceInfo">5 Dice</span></p>
@@ -439,10 +384,6 @@
         <div class="stat-tile">
           <div class="stat-val" id="statGolfCourses">0 / 25</div>
           <div class="stat-lbl">Golf Courses</div>
-        </div>
-        <div class="stat-tile">
-          <div class="stat-val" id="statAscensionBest">Fl. 1</div>
-          <div class="stat-lbl">Ascension Peak</div>
         </div>
       </div>
 
@@ -572,6 +513,6 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-  <script src="script.js?v=47"></script>
+  <script src="script.js?v=48"></script>
 </body>
 </html>
