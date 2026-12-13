@@ -11,7 +11,9 @@ const QU0X_DATA_KEYS = [
   "qu0xCampaignStars",
   "qu0xSandboxSolved",
   "qu0xGolfStats",
-  "qu0xGolfInProgress"
+  "qu0xGolfInProgress",
+  "qu0xAscensionState",
+  "qu0xAscensionStats"
 ];
 
 let currentUserProfile = JSON.parse(localStorage.getItem("qu0xCurrentUser") || "null");
@@ -1629,6 +1631,330 @@ function generateSandboxBoard() {
   document.getElementById("sbDiceInfo").innerText = `${diceCount} Dice (Target ${minT}–${maxT})`;
 }
 
+
+// ==================== 100-FLOOR ASCENSION DECK-BUILDER ENGINE ====================
+const ASCENSION_MAX_FLOORS = 100;
+const ascBiomes = [
+  { name: "⛺ Base Camp", minT: 4, maxT: 22 },
+  { name: "🌲 Timberline", minT: 14, maxT: 42 },
+  { name: "⚒️ Ironworks", minT: 25, maxT: 68 },
+  { name: "💎 Crystal Cavern", minT: 40, maxT: 98 },
+  { name: "🌩️ Storm Ridge", minT: 58, maxT: 135 },
+  { name: "🏰 Skyspire", minT: 80, maxT: 180 },
+  { name: "🔮 Astral Rift", minT: 110, maxT: 235 },
+  { name: "🌋 Magma Core", minT: 145, maxT: 295 },
+  { name: "🏛️ Titan Citadel", minT: 185, maxT: 375 },
+  { name: "👑 Qu0x! Summit", minT: 240, maxT: 480 }
+];
+
+let ascensionStats = JSON.parse(
+  localStorage.getItem("qu0xAscensionStats") || '{"bestFloor":1,"summits":0,"runs":0}'
+);
+
+function createDefaultAscensionRun() {
+  return {
+    floor: 1,
+    hearts: 3,
+    maxHearts: 3,
+    gold: 2,
+    diceCount: 3,
+    deck: { "+": 2, "-": 2, "*": 0, "/": 0, "^": 0, "!": 0, "(": 1, ")": 1 },
+    powers: { reroll: 1, nudgeUp: 0, nudgeDown: 0, trim: 0, dup: 0 },
+    floorPowersLeft: { reroll: 1, nudgeUp: 0, nudgeDown: 0, trim: 0, dup: 0 },
+    relics: [],
+    trimActiveThisFloor: false,
+    pendingTargetDieAction: null,
+    draftChoices: null,
+    isShop: false,
+    runOver: false,
+    victory: false,
+    boardDice: null,
+    boardTarget: null,
+    boardBossRule: null
+  };
+}
+
+let ascRun = null;
+try {
+  const rawAsc = localStorage.getItem("qu0xAscensionState");
+  if (rawAsc) ascRun = JSON.parse(rawAsc);
+} catch (e) {
+  ascRun = null;
+}
+if (!ascRun || typeof ascRun.floor !== "number") {
+  ascRun = createDefaultAscensionRun();
+}
+
+function saveAscensionState() {
+  localStorage.setItem("qu0xAscensionState", JSON.stringify(ascRun));
+  if (ascRun.floor > (ascensionStats.bestFloor || 1)) {
+    ascensionStats.bestFloor = ascRun.floor;
+  }
+  localStorage.setItem("qu0xAscensionStats", JSON.stringify(ascensionStats));
+}
+
+const ascCardCatalog = [
+  { id: "op_plus2", tag: "Operator", title: "+2× Addition (+)", desc: "Add 2 copies of (+) to your operator deck.", apply: r => { r.deck["+"] += 2; } },
+  { id: "op_minus2", tag: "Operator", title: "+2× Subtraction (−)", desc: "Add 2 copies of (−) to your operator deck.", apply: r => { r.deck["-"] += 2; } },
+  { id: "op_mul1", tag: "Operator", title: "+1× Multiply (*)", desc: "Add 1 copy of (*) for big scaling.", apply: r => { r.deck["*"] += 1; } },
+  { id: "op_div1", tag: "Operator", title: "+1× Divide (/)", desc: "Add 1 copy of (/) for exact trimming.", apply: r => { r.deck["/"] += 1; } },
+  { id: "op_pow1", tag: "Power Op", title: "+1× Exponent (^)", desc: "Unlock/add 1 copy of (^) for massive leaps.", apply: r => { r.deck["^"] += 1; } },
+  { id: "op_fact1", tag: "Power Op", title: "+1× Factorial (!)", desc: "Unlock/add 1 copy of (!) (3!=6, 4!=24, 5!=120).", apply: r => { r.deck["!"] += 1; } },
+  { id: "op_parens1", tag: "Operator", title: "+1× Brackets ( )", desc: "Add 1 pair of parentheses ( ) to group operations.", apply: r => { r.deck["("] += 1; r.deck[")"] += 1; } },
+  { id: "die_slot", tag: "Dice Pool", title: "+1 Extra Die Slot", desc: "Permanently roll +1 die each floor (max 6 dice).", canOffer: r => r.diceCount < 6, apply: r => { r.diceCount = Math.min(6, r.diceCount + 1); } },
+  { id: "relic_loaded", tag: "Relic", title: "🎲 Loaded Dice (2–6)", desc: "Your first 2 dice never roll 1s (always 2–6).", canOffer: r => !r.relics.includes("Loaded Dice"), apply: r => { r.relics.push("Loaded Dice"); } },
+  { id: "relic_magnet", tag: "Relic", title: "🧲 Twin Magnet", desc: "Every roll guarantees at least one matching pair of dice.", canOffer: r => !r.relics.includes("Twin Magnet"), apply: r => { r.relics.push("Twin Magnet"); } },
+  { id: "relic_golden", tag: "Relic", title: "🪙 Golden Die", desc: "Earn +2 bonus Gold every time you clear a floor.", canOffer: r => !r.relics.includes("Golden Die"), apply: r => { r.relics.push("Golden Die"); } },
+  { id: "pwr_reroll", tag: "Floor Power", title: "🔄 +1 Reroll / Floor", desc: "Gain +1 die reroll charge on every floor.", apply: r => { r.powers.reroll += 1; } },
+  { id: "pwr_nudge_up", tag: "Floor Power", title: "➕1 Nudge Up / Floor", desc: "Once per floor, raise any die by +1 (up to 6).", apply: r => { r.powers.nudgeUp += 1; } },
+  { id: "pwr_nudge_dn", tag: "Floor Power", title: "➖1 Nudge Down / Floor", desc: "Once per floor, lower any die by -1 (down to 1).", apply: r => { r.powers.nudgeDown += 1; } },
+  { id: "pwr_trim", tag: "Floor Power", title: "✂️ Trim Die / Floor", desc: "Once per floor, solve while leaving 1 awkward die unused.", canOffer: r => r.diceCount >= 4, apply: r => { r.powers.trim += 1; } },
+  { id: "pwr_dup", tag: "Floor Power", title: "🪞 Twin Copy / Floor", desc: "Once per floor, copy your first unspent die onto your last.", apply: r => { r.powers.dup += 1; } },
+  { id: "heal_heart", tag: "Vitality", title: "❤️ +1 Heart & Max HP", desc: "Gain +1 Max Heart and restore +1 Heart immediately.", apply: r => { r.maxHearts = Math.min(6, r.maxHearts + 1); r.hearts = Math.min(r.maxHearts, r.hearts + 1); } }
+];
+
+function getAscensionBossRuleForFloor(floor) {
+  if (floor % 10 !== 0) return null;
+  const bossPool = [
+    { label: "👑 BOSS CURSE: ⚠️ Max 1 Addition (+)", maxOpsOverride: { "+": 1 } },
+    { label: "👑 BOSS CURSE: 🚫 No Parentheses ( )", blockedOps: ["(", ")"] },
+    { label: "👑 BOSS CURSE: ⚠️ Max 1 Subtraction (−)", maxOpsOverride: { "-": 1 } },
+    { label: "👑 BOSS CURSE: ⏱️ Tight Expression (≤ 9 chars)", maxExprLen: 9 }
+  ];
+  return bossPool[(Math.floor(floor / 10) - 1) % bossPool.length];
+}
+
+function generateAscensionFloorBoard(forceNewRoll = false) {
+  if (!forceNewRoll && ascRun.boardDice && ascRun.boardTarget !== null) {
+    return;
+  }
+  const f = ascRun.floor;
+  const biomeIdx = Math.min(ascBiomes.length - 1, Math.floor((f - 1) / 10));
+  const biome = ascBiomes[biomeIdx];
+  const floorProgress = ((f - 1) % 10) / 9;
+  const minT = Math.round(biome.minT + floorProgress * (biome.maxT - biome.minT) * 0.45);
+  const maxT = Math.round(biome.minT + (0.4 + floorProgress * 0.6) * (biome.maxT - biome.minT));
+
+  const bossRule = getAscensionBossRuleForFloor(f);
+  const blockedOps = [];
+  const effectiveMaxOps = {};
+  for (const op of ["+", "-", "*", "/", "^", "!", "(", ")"]) {
+    const cnt = ascRun.deck[op] || 0;
+    if (cnt <= 0) {
+      blockedOps.push(op);
+    } else {
+      effectiveMaxOps[op] = cnt;
+    }
+  }
+  if (bossRule && bossRule.blockedOps) {
+    bossRule.blockedOps.forEach(b => {
+      if (!blockedOps.includes(b)) blockedOps.push(b);
+    });
+  }
+  if (bossRule && bossRule.maxOpsOverride) {
+    for (const [op, lim] of Object.entries(bossRule.maxOpsOverride)) {
+      if (effectiveMaxOps[op] !== undefined) {
+        effectiveMaxOps[op] = Math.min(effectiveMaxOps[op], lim);
+      }
+    }
+  }
+
+  const seed = f * 7919 + (ascensionStats.runs || 0) * 131 + Date.now() % 10000;
+  let puzzle = generateSolvablePuzzle({
+    seed,
+    diceCount: ascRun.diceCount,
+    minTarget: Math.max(1, minT),
+    maxTarget: Math.max(minT + 6, maxT),
+    blockedOps,
+    maxOps: effectiveMaxOps
+  });
+
+  const dice = puzzle.dice.slice(0, ascRun.diceCount);
+  if (ascRun.relics.includes("Loaded Dice")) {
+    for (let i = 0; i < Math.min(2, dice.length); i++) {
+      if (dice[i] === 1) dice[i] = 2 + ((f + i) % 5);
+    }
+  }
+  if (ascRun.relics.includes("Twin Magnet") && dice.length >= 2) {
+    dice[dice.length - 1] = dice[0];
+  }
+
+  // Re-verify a solvable target with exact final dice + deck so 100% of floors are guaranteed solvable
+  const verified = generateSolvablePuzzle({
+    seed: seed + 17,
+    diceCount: dice.length,
+    minTarget: Math.max(1, minT),
+    maxTarget: Math.max(minT + 6, maxT),
+    blockedOps,
+    maxOps: effectiveMaxOps
+  });
+
+  ascRun.boardDice = verified.dice.slice(0, ascRun.diceCount);
+  ascRun.boardTarget = verified.target;
+  ascRun.boardBossRule = bossRule;
+  ascRun.floorPowersLeft = Object.assign({}, ascRun.powers);
+  ascRun.trimActiveThisFloor = false;
+  ascRun.pendingTargetDieAction = null;
+  saveAscensionState();
+}
+
+function buildAscensionDraftChoices(isShop) {
+  const eligible = ascCardCatalog.filter(c => !c.canOffer || c.canOffer(ascRun));
+  const pool = eligible.slice();
+  const picks = [];
+  const count = isShop ? 4 : 3;
+  while (picks.length < count && pool.length > 0) {
+    const idx = Math.floor(Math.random() * pool.length);
+    const card = pool.splice(idx, 1)[0];
+    picks.push({
+      id: card.id,
+      cost: isShop ? (card.tag === "Relic" || card.tag === "Dice Pool" ? 5 : 3) : 0,
+      bought: false
+    });
+  }
+  return picks;
+}
+
+function renderAscensionUI() {
+  if (currentMode !== "ascension") return;
+  const f = ascRun.floor;
+  const biomeIdx = Math.min(ascBiomes.length - 1, Math.floor((f - 1) / 10));
+  const biome = ascBiomes[biomeIdx];
+
+  document.getElementById("ascFloorBadge").innerText = `🧱 Floor ${f} / ${ASCENSION_MAX_FLOORS}`;
+  document.getElementById("ascBiomeBadge").innerText = biome.name;
+  document.getElementById("ascHeartsBadge").innerText =
+    "❤️".repeat(Math.max(0, ascRun.hearts)) + "🖤".repeat(Math.max(0, ascRun.maxHearts - ascRun.hearts));
+  document.getElementById("ascGoldBadge").innerText = `🪙 ${ascRun.gold}g`;
+
+  const bossBanner = document.getElementById("ascBossBanner");
+  if (ascRun.boardBossRule) {
+    bossBanner.innerText = ascRun.boardBossRule.label;
+    bossBanner.classList.remove("hidden");
+  } else {
+    bossBanner.classList.add("hidden");
+  }
+
+  const deckPills = document.getElementById("ascDeckPills");
+  deckPills.innerHTML = `<span class="asc-deck-pill">🎲 ×${ascRun.diceCount}</span>`;
+  for (const op of ["+", "-", "*", "/", "^", "!", "("]) {
+    const cnt = ascRun.deck[op] || 0;
+    if (cnt > 0) {
+      const lbl = op === "(" ? "( )" : op;
+      deckPills.innerHTML += `<span class="asc-deck-pill">${lbl} ×${cnt}</span>`;
+    }
+  }
+
+  const pLeft = ascRun.floorPowersLeft || {};
+  const setPwrBtn = (btnId, spanId, val) => {
+    const btn = document.getElementById(btnId);
+    const sp = document.getElementById(spanId);
+    if (!btn || !sp) return;
+    if ((ascRun.powers && ascRun.powers[val] > 0) || pLeft[val] > 0) {
+      btn.classList.remove("hidden");
+      sp.innerText = pLeft[val] || 0;
+      btn.disabled = (pLeft[val] || 0) <= 0 || Boolean(ascRun.draftChoices) || ascRun.runOver;
+    } else {
+      btn.classList.add("hidden");
+    }
+  };
+  setPwrBtn("ascPowerRerollBtn", "ascRerollLeft", "reroll");
+  setPwrBtn("ascPowerNudgeUpBtn", "ascNudgeUpLeft", "nudgeUp");
+  setPwrBtn("ascPowerNudgeDownBtn", "ascNudgeDownLeft", "nudgeDown");
+  setPwrBtn("ascPowerTrimBtn", "ascTrimLeft", "trim");
+  setPwrBtn("ascPowerDupBtn", "ascDupLeft", "dup");
+
+  const skipFloorBtn = document.getElementById("ascSkipFloorBtn");
+  if (skipFloorBtn) {
+    skipFloorBtn.disabled = ascRun.hearts <= 1 || Boolean(ascRun.draftChoices) || ascRun.runOver;
+  }
+
+  const hintEl = document.getElementById("ascPowerHint");
+  if (ascRun.pendingTargetDieAction === "reroll") {
+    hintEl.innerText = "🔄 Click any unspent die on the board to reroll it!";
+    hintEl.classList.remove("hidden");
+  } else if (ascRun.pendingTargetDieAction === "nudgeUp") {
+    hintEl.innerText = "➕1 Click any unspent die on the board to increase it by +1!";
+    hintEl.classList.remove("hidden");
+  } else if (ascRun.pendingTargetDieAction === "nudgeDown") {
+    hintEl.innerText = "➖1 Click any unspent die on the board to decrease it by -1!";
+    hintEl.classList.remove("hidden");
+  } else if (ascRun.trimActiveThisFloor) {
+    hintEl.innerText = `✂️ Trim Active: You only need ${requiredDiceCount} of ${diceValues.length} dice on this floor!`;
+    hintEl.classList.remove("hidden");
+  } else {
+    hintEl.classList.add("hidden");
+  }
+
+  const draftBox = document.getElementById("ascDraftBox");
+  const draftCards = document.getElementById("ascDraftCards");
+  const draftTitle = document.getElementById("ascDraftTitle");
+  const skipDraftBtn = document.getElementById("ascSkipDraftBtn");
+
+  if (ascRun.runOver) {
+    draftBox.classList.remove("hidden");
+    draftTitle.innerText = ascRun.victory
+      ? "🏆 100-FLOOR SUMMIT CONQUERED! You are an Ascendant Master!"
+      : `💀 Run Ended on Floor ${ascRun.floor} / ${ASCENSION_MAX_FLOORS}`;
+    skipDraftBtn.classList.add("hidden");
+    draftCards.innerHTML = `<button class="asc-card" id="ascRestartCardBtn"><div class="asc-card-tag">New Climb</div><div class="asc-card-title">🔄 Start Fresh Floor 1 Run</div><div class="asc-card-desc">Reset deck & hearts and climb again!</div></button>`;
+    document.getElementById("ascRestartCardBtn").onclick = () => {
+      ascensionStats.runs = (ascensionStats.runs || 0) + 1;
+      ascRun = createDefaultAscensionRun();
+      saveAscensionState();
+      renderGame(0);
+    };
+  } else if (ascRun.draftChoices && ascRun.draftChoices.length > 0) {
+    draftBox.classList.remove("hidden");
+    skipDraftBtn.classList.remove("hidden");
+    skipDraftBtn.innerText = ascRun.isShop ? "Continue Climb ➔" : "Skip (+2🪙)";
+    draftTitle.innerText = ascRun.isShop
+      ? `⛺ Rest Stop Shop (Floor ${ascRun.floor}) — Spend Gold or Continue:`
+      : `✨ Floor ${ascRun.floor - 1} Cleared! Draft 1 Upgrade Card:`;
+    draftCards.innerHTML = "";
+    ascRun.draftChoices.forEach((choice, idx) => {
+      const cardMeta = ascCardCatalog.find(c => c.id === choice.id);
+      if (!cardMeta) return;
+      const btn = document.createElement("button");
+      btn.className = "asc-card";
+      const tooExpensive = ascRun.isShop && (choice.bought || ascRun.gold < choice.cost);
+      btn.disabled = tooExpensive;
+      const priceBadge = ascRun.isShop ? (choice.bought ? " • ✅ BOUGHT" : ` • 🪙 ${choice.cost}g`) : "";
+      btn.innerHTML = `
+        <div class="asc-card-tag">${cardMeta.tag}${priceBadge}</div>
+        <div class="asc-card-title">${cardMeta.title}</div>
+        <div class="asc-card-desc">${cardMeta.desc}</div>
+      `;
+      btn.onclick = () => {
+        if (ascRun.isShop) {
+          if (choice.bought || ascRun.gold < choice.cost) return;
+          ascRun.gold -= choice.cost;
+          choice.bought = true;
+          cardMeta.apply(ascRun);
+          saveAscensionState();
+          renderAscensionUI();
+        } else {
+          cardMeta.apply(ascRun);
+          ascRun.draftChoices = null;
+          ascRun.isShop = false;
+          ascRun.boardDice = null;
+          ascRun.boardTarget = null;
+          saveAscensionState();
+          renderGame(0);
+        }
+      };
+      draftCards.appendChild(btn);
+    });
+  } else {
+    draftBox.classList.add("hidden");
+  }
+
+  document.getElementById("ascBestFloor").innerText = `Floor ${ascensionStats.bestFloor || 1} / ${ASCENSION_MAX_FLOORS}`;
+  document.getElementById("ascSummitsCleared").innerText = ascensionStats.summits || 0;
+  document.getElementById("ascRelicsSummary").innerText =
+    ascRun.relics && ascRun.relics.length > 0 ? ascRun.relics.join(", ") : "None yet";
+}
+
 // ==================== PUZZLE LOADING BY MODE ====================
 function generatePuzzle(day) {
   activeConstraints = null;
@@ -1870,6 +2196,34 @@ function generatePuzzle(day) {
     target = holeData.target;
     golfHolePar = holeData.par;
     golfRoundPars[activeGolfHoleIdx] = golfHolePar;
+  } else if (currentMode === "ascension") {
+    generateAscensionFloorBoard(false);
+    diceValues = ascRun.boardDice.slice();
+    target = ascRun.boardTarget;
+    requiredDiceCount = ascRun.trimActiveThisFloor ? Math.max(2, diceValues.length - 1) : diceValues.length;
+    const blockedOps = [];
+    const maxOps = {};
+    for (const op of ["+", "-", "*", "/", "^", "!", "(", ")"]) {
+      const cnt = ascRun.deck[op] || 0;
+      if (cnt <= 0) blockedOps.push(op);
+      else maxOps[op] = cnt;
+    }
+    if (ascRun.boardBossRule && ascRun.boardBossRule.blockedOps) {
+      ascRun.boardBossRule.blockedOps.forEach(b => {
+        if (!blockedOps.includes(b)) blockedOps.push(b);
+      });
+    }
+    if (ascRun.boardBossRule && ascRun.boardBossRule.maxOpsOverride) {
+      for (const [op, lim] of Object.entries(ascRun.boardBossRule.maxOpsOverride)) {
+        if (maxOps[op] !== undefined) maxOps[op] = Math.min(maxOps[op], lim);
+      }
+    }
+    activeConstraints = {
+      blockedOps,
+      requiredOps: [],
+      maxOps,
+      maxExprLen: ascRun.boardBossRule ? ascRun.boardBossRule.maxExprLen : null
+    };
   } else if (currentMode === "sandbox") {
     generateSandboxBoard();
   }
@@ -1877,6 +2231,7 @@ function generatePuzzle(day) {
 
 // ==================== DICE RENDERING ====================
 function isCurrentPuzzleLocked() {
+  if (currentMode === "ascension") return Boolean(ascRun && (ascRun.draftChoices || ascRun.runOver));
   if (currentMode === "daily") return lockedDays[currentDay]?.score === 0;
   if (currentMode === "reverse") return lockedReverseDays[currentDay]?.score === 0;
   if (currentMode === "elite") return lockedEliteDays[currentDay]?.score === 0;
@@ -2078,6 +2433,32 @@ function handleDieClick(idx, dieElement) {
   if (currentMode === "reverse") {
     playSoundFX("die");
     fillActiveSlot(diceValues[idx]);
+    return;
+  }
+
+  if (!usedDice.includes(idx) && currentMode === "ascension" && ascRun.pendingTargetDieAction) {
+    const act = ascRun.pendingTargetDieAction;
+    ascRun.pendingTargetDieAction = null;
+    if (act === "reroll" && ascRun.floorPowersLeft.reroll > 0) {
+      ascRun.floorPowersLeft.reroll--;
+      const minFace = (ascRun.relics.includes("Loaded Dice") && idx < 2) ? 2 : 1;
+      let nextVal = minFace + Math.floor(Math.random() * (7 - minFace));
+      if (nextVal === diceValues[idx]) nextVal = minFace + ((nextVal - minFace + 1) % (7 - minFace));
+      diceValues[idx] = nextVal;
+      ascRun.boardDice[idx] = nextVal;
+    } else if (act === "nudgeUp" && ascRun.floorPowersLeft.nudgeUp > 0 && diceValues[idx] < 6) {
+      ascRun.floorPowersLeft.nudgeUp--;
+      diceValues[idx] += 1;
+      ascRun.boardDice[idx] = diceValues[idx];
+    } else if (act === "nudgeDown" && ascRun.floorPowersLeft.nudgeDown > 0 && diceValues[idx] > 1) {
+      ascRun.floorPowersLeft.nudgeDown--;
+      diceValues[idx] -= 1;
+      ascRun.boardDice[idx] = diceValues[idx];
+    }
+    playSoundFX("die");
+    saveAscensionState();
+    handleClear();
+    renderAscensionUI();
     return;
   }
 
@@ -2802,10 +3183,59 @@ function submit() {
     return;
   }
 
+  if (currentMode === "ascension") {
+    if (activeConstraints && activeConstraints.maxExprLen && expressionBox.innerText.replace(/\s+/g, "").length > activeConstraints.maxExprLen) {
+      alert(`Boss Curse Violation: Expression must be ≤ ${activeConstraints.maxExprLen} characters!`);
+      return;
+    }
+    if (score !== 0) {
+      ascRun.hearts -= 1;
+      if (ascRun.hearts <= 0) {
+        ascRun.hearts = 0;
+        ascRun.runOver = true;
+        ascRun.victory = false;
+        saveAscensionState();
+        renderGame(0);
+        return;
+      }
+      saveAscensionState();
+      renderAscensionUI();
+      alert(`Off target by ${score}! Lost 1 ❤️ (${ascRun.hearts} remaining). Try again!`);
+      return;
+    }
+
+    // Floor cleared!
+    const goldEarned = 2 + (ascRun.relics.includes("Golden Die") ? 2 : 0) + (ascRun.floor % 10 === 0 ? 3 : 0);
+    ascRun.gold += goldEarned;
+    animateQu0x(ascRun.floor * 97);
+
+    if (ascRun.floor >= ASCENSION_MAX_FLOORS) {
+      ascRun.runOver = true;
+      ascRun.victory = true;
+      ascensionStats.bestFloor = ASCENSION_MAX_FLOORS;
+      ascensionStats.summits = (ascensionStats.summits || 0) + 1;
+      saveAscensionState();
+      renderGame(0);
+      return;
+    }
+
+    ascRun.floor += 1;
+    if (ascRun.floor > (ascensionStats.bestFloor || 1)) {
+      ascensionStats.bestFloor = ascRun.floor;
+    }
+    const isShopFloor = (ascRun.floor - 1) % 5 === 0;
+    ascRun.isShop = isShopFloor;
+    ascRun.draftChoices = buildAscensionDraftChoices(isShopFloor);
+    saveAscensionState();
+    renderGame(0);
+    return;
+  }
+
   if (currentMode === "sandbox") {
     sandboxSolvedCount++;
     localStorage.setItem("qu0xSandboxSolved", String(sandboxSolvedCount));
     document.getElementById("sbSolvedCount").innerText = sandboxSolvedCount;
+  if (typeof renderAscensionUI === "function") renderAscensionUI();
     document.getElementById("shareBtn").classList.remove("hidden");
     animateQu0x(sandboxSolvedCount * 37);
   }
@@ -3695,6 +4125,8 @@ function updateStatsModal() {
   document.getElementById("statCampaignLvl").innerText = `${campCleared} / 1000`;
   document.getElementById("statCampaignStars").innerText = `${totalStars} ⭐`;
   document.getElementById("statGolfCourses").innerText = `${golfCoursesCleared} / ${golfCourses.length}`;
+  const ascStatEl = document.getElementById("statAscensionBest");
+  if (ascStatEl) ascStatEl.innerText = `Fl. ${ascensionStats.bestFloor || 1}`;
   renderDailyHeatmap();
 
   const allAchs = buildAllAchievements();
@@ -4284,6 +4716,7 @@ function switchMode(newMode) {
   document.getElementById("timedPanel").classList.toggle("hidden", newMode !== "timed");
   document.getElementById("campaignPanel").classList.toggle("hidden", newMode !== "campaign");
   document.getElementById("golfPanel").classList.toggle("hidden", newMode !== "golf");
+  document.getElementById("ascensionPanel").classList.toggle("hidden", newMode !== "ascension");
   document.getElementById("sandboxPanel").classList.toggle("hidden", newMode !== "sandbox");
 
   document.getElementById("dailyScoreboard").classList.toggle("hidden", newMode !== "daily");
@@ -4293,6 +4726,7 @@ function switchMode(newMode) {
   document.getElementById("timedScoreboard").classList.toggle("hidden", newMode !== "timed");
   document.getElementById("campaignScoreboard").classList.toggle("hidden", newMode !== "campaign");
   document.getElementById("golfScoreboard").classList.toggle("hidden", newMode !== "golf");
+  document.getElementById("ascensionScoreboard").classList.toggle("hidden", newMode !== "ascension");
   document.getElementById("sandboxScoreboard").classList.toggle("hidden", newMode !== "sandbox");
 
   if (isDayMode) {
@@ -4441,6 +4875,76 @@ document.addEventListener("DOMContentLoaded", () => {
   const savedTheme = localStorage.getItem('qu0xTheme') || 'default';
   themeSelector.value = savedTheme;
   applyTheme(savedTheme);
+});
+
+
+// ==================== ASCENSION BUTTON HANDLERS ====================
+document.getElementById("ascNewRunBtn").addEventListener("click", () => {
+  if (ascRun.floor > 1 && !ascRun.runOver) {
+    if (!confirm(`Abandon your current Floor ${ascRun.floor} climb and start fresh on Floor 1?`)) return;
+  }
+  ascensionStats.runs = (ascensionStats.runs || 0) + 1;
+  ascRun = createDefaultAscensionRun();
+  saveAscensionState();
+  renderGame(0);
+});
+
+document.getElementById("ascSkipDraftBtn").addEventListener("click", () => {
+  if (!ascRun.isShop) {
+    ascRun.gold += 2;
+  }
+  ascRun.draftChoices = null;
+  ascRun.isShop = false;
+  ascRun.boardDice = null;
+  ascRun.boardTarget = null;
+  saveAscensionState();
+  renderGame(0);
+});
+
+document.getElementById("ascSkipFloorBtn").addEventListener("click", () => {
+  if (ascRun.hearts <= 1 || ascRun.draftChoices || ascRun.runOver) return;
+  ascRun.hearts -= 1;
+  ascRun.boardDice = null;
+  ascRun.boardTarget = null;
+  saveAscensionState();
+  renderGame(0);
+});
+
+document.getElementById("ascPowerRerollBtn").addEventListener("click", () => {
+  if (ascRun.floorPowersLeft.reroll <= 0) return;
+  ascRun.pendingTargetDieAction = ascRun.pendingTargetDieAction === "reroll" ? null : "reroll";
+  renderAscensionUI();
+});
+
+document.getElementById("ascPowerNudgeUpBtn").addEventListener("click", () => {
+  if (ascRun.floorPowersLeft.nudgeUp <= 0) return;
+  ascRun.pendingTargetDieAction = ascRun.pendingTargetDieAction === "nudgeUp" ? null : "nudgeUp";
+  renderAscensionUI();
+});
+
+document.getElementById("ascPowerNudgeDownBtn").addEventListener("click", () => {
+  if (ascRun.floorPowersLeft.nudgeDown <= 0) return;
+  ascRun.pendingTargetDieAction = ascRun.pendingTargetDieAction === "nudgeDown" ? null : "nudgeDown";
+  renderAscensionUI();
+});
+
+document.getElementById("ascPowerTrimBtn").addEventListener("click", () => {
+  if (ascRun.floorPowersLeft.trim <= 0 || ascRun.trimActiveThisFloor) return;
+  ascRun.floorPowersLeft.trim -= 1;
+  ascRun.trimActiveThisFloor = true;
+  requiredDiceCount = Math.max(2, diceValues.length - 1);
+  saveAscensionState();
+  renderAscensionUI();
+});
+
+document.getElementById("ascPowerDupBtn").addEventListener("click", () => {
+  if (ascRun.floorPowersLeft.dup <= 0 || diceValues.length < 2) return;
+  ascRun.floorPowersLeft.dup -= 1;
+  diceValues[diceValues.length - 1] = diceValues[0];
+  ascRun.boardDice[diceValues.length - 1] = diceValues[0];
+  saveAscensionState();
+  handleClear();
+  renderAscensionUI();
 });
 
 // ==================== BOOTSTRAP ====================
