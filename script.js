@@ -1906,6 +1906,7 @@ function renderAscensionUI() {
     };
   } else if (ascRun.draftChoices && ascRun.draftChoices.length > 0) {
     draftBox.classList.remove("hidden");
+    setTimeout(() => draftBox.scrollIntoView({ behavior: "smooth", block: "nearest" }), 60);
     skipDraftBtn.classList.remove("hidden");
     skipDraftBtn.innerText = ascRun.isShop ? "Continue Climb ➔" : "Skip (+2🪙)";
     draftTitle.innerText = ascRun.isShop
