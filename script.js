@@ -113,6 +113,28 @@ let dailyGolfPar = 5;
 let dailyGolfReplayingDay = null;
 const dailyGolfCache = new Map();
 
+function isSavedDailyGolfValidForBoard(entry, dice, expectedTarget, blockedOps) {
+  if (!entry || !entry.expression) return false;
+  const cleaned = entry.expression.replace(/\s+/g, "");
+  const digits = (cleaned.match(/[1-6]/g) || []).map(Number);
+  if (digits.length !== dice.length) return false;
+  const avail = dice.slice();
+  for (const d of digits) {
+    const idx = avail.indexOf(d);
+    if (idx === -1) return false;
+    avail.splice(idx, 1);
+  }
+  if (Array.isArray(blockedOps) && blockedOps.some(op => cleaned.includes(op))) {
+    return false;
+  }
+  try {
+    const val = evaluateExpressionSafe(cleaned);
+    return Number.isFinite(val) && Math.abs(val - expectedTarget) < 1e-6;
+  } catch (e) {
+    return false;
+  }
+}
+
 function loadDailyGolfExpressionOntoBoard(exprStr) {
   if (!exprStr) return;
   renderDice();
@@ -126,7 +148,7 @@ function loadDailyGolfExpressionOntoBoard(exprStr) {
       if (availIdx !== -1) {
         usedDice.push(availIdx);
         const dieEl = diceContainer.querySelector(`.die[data-index="${availIdx}"]`);
-        if (dieEl) dieEl.classList.add("used");
+        if (dieEl) dieEl.classList.add("faded");
       }
       expressionBox.innerText += ch;
     } else {
@@ -1744,10 +1766,11 @@ function generatePuzzle(day) {
       let chosenTarget = null;
       let chosenOptimalStrokes = null;
 
-      for (let attempt = 0; attempt < 6; attempt++) {
+      for (let attempt = 0; attempt < 18; attempt++) {
         const rolledDice = Array.from({ length: dgDiceCount }, () => Math.floor(rand() * 6) + 1);
         const exactMap = computeExactGolfReachableMap(rolledDice, blockedOps, pickedRule.minT, pickedRule.maxT);
-        if (exactMap.size >= 4) {
+        const minNeeded = dgDiceCount === 4 ? 2 : 4;
+        if (exactMap.size >= minNeeded) {
           const entries = Array.from(exactMap.entries());
           const [tVal, optStrokes] = entries[Math.floor(rand() * entries.length)];
           chosenDice = rolledDice;
@@ -4103,8 +4126,20 @@ function renderGame(day) {
         : lockedEliteDays[currentDay]?.expression;
       expressionBox.innerText = savedExpr || "";
       evaluateExpression();
-    } else if (currentMode === "dailygolf" && lockedDailyGolfDays[currentDay] && dailyGolfReplayingDay !== currentDay) {
-      loadDailyGolfExpressionOntoBoard(lockedDailyGolfDays[currentDay].expression);
+    } else if (currentMode === "dailygolf" && lockedDailyGolfDays[currentDay]) {
+      const dgSaved = lockedDailyGolfDays[currentDay];
+      if (!isSavedDailyGolfValidForBoard(dgSaved, diceValues, target, activeConstraints?.blockedOps || [])) {
+        delete lockedDailyGolfDays[currentDay];
+        localStorage.setItem("qu0xLockedDailyGolfDays", JSON.stringify(lockedDailyGolfDays));
+        populateDropdown();
+        expressionBox.innerText = "";
+        evaluationBox.innerText = "?";
+      } else if (dailyGolfReplayingDay !== currentDay) {
+        loadDailyGolfExpressionOntoBoard(dgSaved.expression);
+      } else {
+        expressionBox.innerText = "";
+        evaluationBox.innerText = "?";
+      }
     } else {
       expressionBox.innerText = "";
       evaluationBox.innerText = "?";
