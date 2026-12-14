@@ -8,7 +8,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=49" />
+  <link rel="stylesheet" href="style.css?v=50" />
 </head>
 <body>
   <!-- Clean Two-Tier Header -->
@@ -45,8 +45,6 @@
           <button class="mode-tab" data-mode="reverse">🔄 !x0uQ</button>
           <button class="mode-tab" data-mode="elite">☣️ Mutator</button>
           <button class="mode-tab" data-mode="dailygolf">⛳ Golf</button>
-          <button class="mode-tab" data-mode="scales">⚖️ Scales</button>
-          <button class="mode-tab" data-mode="twins">🔀 Twins</button>
         </div>
       </div>
 
@@ -108,25 +106,6 @@
       </div>
       <div id="dailyGolfSolvedBanner" class="golf-hole-solved-banner hidden"></div>
       <div id="dailyGolfTierStrip" class="golf-tier-strip hidden"></div>
-      <div id="scalesHintRow" class="mutator-row hidden">
-        <span class="mutator-label">⚖️ Scales of Balance:</span>
-        <span class="par-badge">Use all 6 dice across <code>Left = Right</code> so both sides equal the exact same integer!</span>
-      </div>
-      <div id="chaosTwinsRow" class="mutator-row chaos-twins-row hidden">
-        <span class="golf-badge-par" id="twinsTargetABadge">🎯 Target A: ???</span>
-        <span class="golf-badge-strokes" id="twinsTargetBBadge">🔀 Target B: ???</span>
-        <label for="twinsSwapIdxSelect"><strong>Swap Op #:</strong></label>
-        <select id="twinsSwapIdxSelect" class="day-dropdown"></select>
-        <label for="twinsSwapOpSelect"><strong>To:</strong></label>
-        <select id="twinsSwapOpSelect" class="day-dropdown">
-          <option value="+">+</option>
-          <option value="-">−</option>
-          <option value="*">*</option>
-          <option value="/">/</option>
-          <option value="^">^</option>
-        </select>
-        <span class="mutator-badge" id="twinsEvalPreview">A: ? | B: ?</span>
-      </div>
     </div>
 
     <!-- TIMED MODE PANEL -->
@@ -227,15 +206,16 @@
       <div class="campaign-top-row">
         <button id="crossPrevBtn" class="action-pill-btn secondary" title="Previous Cross-Qu0x! Level">◀</button>
         <div class="campaign-title-group">
-          <div id="crossWorldBadge" class="world-badge">Grid World 1 • Foundations</div>
+          <div id="crossWorldBadge" class="world-badge">Grid World 1 • Add &amp; Subtract</div>
           <div id="crossStageTitle" class="stage-title">Cross-Qu0x! Level 1 / 1000</div>
         </div>
         <button id="crossNextBtn" class="action-pill-btn secondary" title="Next Cross-Qu0x! Level">▶</button>
         <select id="crossWorldSelect" class="day-dropdown" title="Jump to World"></select>
-        <button id="crossClearGridBtn" class="action-pill-btn secondary">🧹 Reset Grid</button>
+        <button id="crossHintBtn" class="action-pill-btn secondary" title="Reveal one correct cell">💡 Hint</button>
+        <button id="crossClearGridBtn" class="action-pill-btn secondary">🧹 Clear</button>
       </div>
       <div class="campaign-rule-row">
-        <span class="par-badge">Place all <strong>9 dice</strong> into the <strong>3×3 grid</strong> so every Row &amp; Column hits its target!</span>
+        <span class="par-badge">Pick any die (<strong>1–6</strong>, repeatable!) and tap a square—or click a square and press <strong>1–6</strong>—so all 3 rows &amp; 3 columns equal their targets!</span>
         <span id="crossSolvedStatusBadge" class="mutator-badge">Unsolved</span>
       </div>
       <div id="crossGridBoard" class="cross-grid-board"></div>
@@ -367,20 +347,6 @@
         <p><strong>Course Best (Saved):</strong> <span id="golfCourseBest">Not Finished</span></p>
         <p><strong>Courses Completed:</strong> <span id="golfCoursesCleared">0 / 25</span></p>
         <p><strong>Total 18-Hole Rounds:</strong> <span id="golfRoundsCompleted">0</span></p>
-        <p><strong>Total Qu0x!s (All Modes):</strong> <span class="global-total-qu0x">0</span></p>
-      </div>
-
-      <div class="scoreboard hidden" id="scalesScoreboard">
-        <p><strong>Today's Balance:</strong> <span id="scalesStatusText">Unsolved</span></p>
-        <p><strong>Daily Scales Solved:</strong> <span id="scalesCompletionRatio">0/0</span></p>
-        <p><strong>Scales Streak:</strong> <span id="scalesStreakText">🔥 0 Days</span></p>
-        <p><strong>Total Qu0x!s (All Modes):</strong> <span class="global-total-qu0x">0</span></p>
-      </div>
-
-      <div class="scoreboard hidden" id="twinsScoreboard">
-        <p><strong>Today's Twins:</strong> <span id="twinsStatusText">Unsolved</span></p>
-        <p><strong>Daily Twins Solved:</strong> <span id="twinsCompletionRatio">0/0</span></p>
-        <p><strong>Twins Streak:</strong> <span id="twinsStreakText">🔥 0 Days</span></p>
         <p><strong>Total Qu0x!s (All Modes):</strong> <span class="global-total-qu0x">0</span></p>
       </div>
 
@@ -574,6 +540,6 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-  <script src="script.js?v=49"></script>
+  <script src="script.js?v=50"></script>
 </body>
 </html>

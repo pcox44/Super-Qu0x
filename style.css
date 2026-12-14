@@ -2431,91 +2431,127 @@ body.theme-dark .golf-affix-badge {
 }
 
 
-/* ==================== v49: SCALES, CHAOS TWINS & CROSS-QU0X! 3x3 ==================== */
-.chaos-twins-row {
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
+/* ==================== v50: READABLE CROSS-QU0X! 3x3 GRID ==================== */
 .cross-grid-board {
   display: grid;
-  grid-template-columns: 58px 34px 58px 34px 58px 28px 66px;
-  gap: 6px;
+  grid-template-columns: 64px 36px 64px 36px 64px 30px 92px;
+  gap: 8px;
   justify-content: center;
   align-items: center;
-  margin: 12px auto 6px;
-  padding: 12px;
-  border-radius: 14px;
-  background: rgba(0, 0, 0, 0.22);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  margin: 14px auto 8px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: rgba(15, 20, 34, 0.72);
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
   max-width: 100%;
   overflow-x: auto;
 }
 
 .cross-cell {
-  width: 58px;
-  height: 58px;
-  border-radius: 12px;
-  border: 2px dashed rgba(255, 255, 255, 0.35);
-  background: rgba(255, 255, 255, 0.08);
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  border: 2px dashed rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.12);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.55rem;
-  font-weight: 700;
-  color: #fff;
+  font-size: 1.85rem;
+  font-weight: 800;
+  color: #ffffff;
   cursor: pointer;
-  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
   user-select: none;
 }
 
 .cross-cell:hover {
-  transform: scale(1.04);
+  transform: scale(1.05);
   border-color: #ffd166;
+}
+
+.cross-cell.active-slot {
+  border-style: solid;
+  border-color: #ffd166;
+  box-shadow: 0 0 0 3px rgba(255, 209, 102, 0.35);
 }
 
 .cross-cell.filled {
   border-style: solid;
-  border-color: #4cc9f0;
-  background: linear-gradient(145deg, #2b2d42, #1d1e2c);
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+  border-color: #38bdf8;
+  background: #ffffff;
+  color: #111827;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+}
+
+.cross-cell.filled.active-slot {
+  border-color: #f59e0b;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.45);
 }
 
 .cross-op-badge {
-  text-align: center;
-  font-weight: 700;
-  font-size: 1.15rem;
-  color: #ffd166;
+  width: 34px;
+  height: 34px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: rgba(255, 209, 102, 0.2);
+  border: 1px solid rgba(255, 209, 102, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 1.25rem;
+  color: #ffe082;
   user-select: none;
 }
 
 .cross-eq-badge {
   text-align: center;
-  font-weight: 700;
-  font-size: 1.1rem;
-  opacity: 0.8;
+  font-weight: 800;
+  font-size: 1.25rem;
+  color: #cbd5e1;
   user-select: none;
 }
 
 .cross-target-pill {
-  padding: 6px 8px;
-  border-radius: 10px;
-  font-weight: 700;
-  font-size: 0.88rem;
+  padding: 8px 10px;
+  min-height: 44px;
+  border-radius: 12px;
+  font-weight: 800;
+  font-size: 0.95rem;
+  line-height: 1.2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   text-align: center;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: #fff;
+  background: rgba(30, 41, 59, 0.92);
+  border: 2px solid rgba(148, 163, 184, 0.45);
+  color: #f8fafc;
   transition: background 0.2s ease, border-color 0.2s ease;
 }
 
+.cross-target-pill .pill-sub {
+  font-size: 0.76rem;
+  font-weight: 700;
+  opacity: 0.9;
+  margin-top: 2px;
+}
+
+.cross-target-pill.partial {
+  border-color: #fbbf24;
+  background: rgba(120, 53, 15, 0.72);
+  color: #fef3c7;
+}
+
 .cross-target-pill.solved {
-  background: rgba(6, 214, 160, 0.28);
-  border-color: #06d6a0;
-  color: #80ffdb;
+  background: rgba(6, 95, 70, 0.9);
+  border-color: #10b981;
+  color: #a7f3d0;
 }
 
 .die.cross-selected {
-  outline: 3px solid #ffd166;
-  transform: translateY(-4px) scale(1.06);
+  outline: 4px solid #ffd166;
+  transform: translateY(-5px) scale(1.08);
+  box-shadow: 0 8px 18px rgba(255, 209, 102, 0.45);
 }
