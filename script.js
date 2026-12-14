@@ -11,8 +11,7 @@ const QU0X_DATA_KEYS = [
   "qu0xCampaignStars",
   "qu0xSandboxSolved",
   "qu0xGolfStats",
-  "qu0xGolfInProgress",
-  "qu0xCrossClears"
+  "qu0xGolfInProgress"
 ];
 
 let currentUserProfile = JSON.parse(localStorage.getItem("qu0xCurrentUser") || "null");
@@ -1632,221 +1631,6 @@ function generateSandboxBoard() {
 
 // ==================== PUZZLE LOADING BY MODE ====================
 
-// ==================== CROSS-QU0X! (3x3 GRID • 1,000 LEVELS • 6 REPEATABLE DICE) ====================
-let crossClears = JSON.parse(localStorage.getItem("qu0xCrossClears") || "{}");
-
-const CROSS_TOTAL_LEVELS = 1000;
-const CROSS_LEVELS_PER_WORLD = 50;
-let currentCrossIdx = 0;
-let crossPuzzleData = null;
-let crossGridValues = Array(9).fill(null); // stores placed face values (1..6), repeatable!
-let crossSelectedDieVal = 1;
-let crossActiveCellIdx = 0;
-
-function getHighestUnlockedCrossIdx() {
-  for (let i = 0; i < CROSS_TOTAL_LEVELS; i++) {
-    if (!crossClears[i]) return i;
-  }
-  return 0;
-}
-
-function buildCrossLevelPuzzle(levelIdx) {
-  const rand = mulberry32((levelIdx + 1) * 14983 + 9001);
-  const worldIdx = Math.floor(levelIdx / CROSS_LEVELS_PER_WORLD);
-  const allowMul = worldIdx >= 3;
-  const opPool = allowMul ? ["+", "-", "*"] : ["+", "-"];
-
-  // Solution grid uses digits 1..6 (repeatable!)
-  const solutionGrid = Array.from({ length: 9 }, () => Math.floor(rand() * 6) + 1);
-  const rowOps = Array.from({ length: 3 }, () => [
-    opPool[Math.floor(rand() * opPool.length)],
-    opPool[Math.floor(rand() * opPool.length)]
-  ]);
-  const colOps = Array.from({ length: 3 }, () => [
-    opPool[Math.floor(rand() * opPool.length)],
-    opPool[Math.floor(rand() * opPool.length)]
-  ]);
-
-  const rowTargets = [0, 1, 2].map(r =>
-    evaluateExpressionSafe(`${solutionGrid[r * 3]}${rowOps[r][0]}${solutionGrid[r * 3 + 1]}${rowOps[r][1]}${solutionGrid[r * 3 + 2]}`)
-  );
-  const colTargets = [0, 1, 2].map(c =>
-    evaluateExpressionSafe(`${solutionGrid[c]}${colOps[c][0]}${solutionGrid[c + 3]}${colOps[c][1]}${solutionGrid[c + 6]}`)
-  );
-
-  // Always provide the 6 standard dice faces [1, 2, 3, 4, 5, 6] for unlimited repeatable placement!
-  return {
-    poolDice: [1, 2, 3, 4, 5, 6],
-    solutionGrid,
-    rowOps,
-    colOps,
-    rowTargets,
-    colTargets
-  };
-}
-
-function formatCrossOp(op) {
-  if (op === "*") return "×";
-  if (op === "-") return "−";
-  return op;
-}
-
-function evalCrossLine(vals, ops) {
-  if (vals.some(v => v === null || v === undefined)) return null;
-  try {
-    return evaluateExpressionSafe(`${vals[0]}${ops[0]}${vals[1]}${ops[1]}${vals[2]}`);
-  } catch (e) {
-    return null;
-  }
-}
-
-function renderCrossGridUI() {
-  if (currentMode !== "cross" || !crossPuzzleData) return;
-  const worldIdx = Math.floor(currentCrossIdx / CROSS_LEVELS_PER_WORLD);
-  document.getElementById("crossWorldBadge").innerText = `Grid World ${worldIdx + 1} • ${worldIdx >= 3 ? "Add, Subtract & Multiply" : "Add & Subtract"}`;
-  document.getElementById("crossStageTitle").innerText = `Cross-Qu0x! Level ${currentCrossIdx + 1} / ${CROSS_TOTAL_LEVELS}`;
-  document.getElementById("crossSolvedStatusBadge").innerText = crossClears[currentCrossIdx] ? "⭐ Cleared" : "Unsolved";
-
-  const clearedCount = Object.keys(crossClears).length;
-  document.getElementById("crossCompletionRatio").innerText = `${clearedCount} / ${CROSS_TOTAL_LEVELS}`;
-  document.getElementById("crossCurrentLevelStatus").innerText = crossClears[currentCrossIdx] ? "⭐ Cleared" : "Unsolved";
-
-  const board = document.getElementById("crossGridBoard");
-  if (!board) return;
-  board.innerHTML = "";
-
-  const rowCurrents = [0, 1, 2].map(r =>
-    evalCrossLine([crossGridValues[r * 3], crossGridValues[r * 3 + 1], crossGridValues[r * 3 + 2]], crossPuzzleData.rowOps[r])
-  );
-  const colCurrents = [0, 1, 2].map(c =>
-    evalCrossLine([crossGridValues[c], crossGridValues[c + 3], crossGridValues[c + 6]], crossPuzzleData.colOps[c])
-  );
-
-  for (let r = 0; r < 3; r++) {
-    for (let c = 0; c < 3; c++) {
-      const slotIdx = r * 3 + c;
-      const cell = document.createElement("div");
-      const val = crossGridValues[slotIdx];
-      const isSelectedSlot = crossActiveCellIdx === slotIdx;
-      cell.className = "cross-cell" + (val !== null ? " filled" : "") + (isSelectedSlot ? " active-slot" : "");
-      cell.innerText = val !== null ? val : "";
-      cell.title = val !== null
-        ? "Click to clear this square (or select it & press 1–6)"
-        : "Click to place selected die here";
-      cell.onclick = () => {
-        crossActiveCellIdx = slotIdx;
-        if (val !== null) {
-          playSoundFX("back");
-          crossGridValues[slotIdx] = null;
-          renderCrossGridUI();
-          return;
-        }
-        if (crossSelectedDieVal !== null) {
-          playSoundFX("die");
-          crossGridValues[slotIdx] = crossSelectedDieVal;
-          const nextEmpty = crossGridValues.findIndex((v, i) => i > slotIdx && v === null);
-          const wrapEmpty = nextEmpty !== -1 ? nextEmpty : crossGridValues.findIndex(v => v === null);
-          crossActiveCellIdx = wrapEmpty;
-          renderCrossGridUI();
-          checkCrossGridWin();
-        } else {
-          renderCrossGridUI();
-        }
-      };
-      board.appendChild(cell);
-
-      if (c < 2) {
-        const opSpan = document.createElement("div");
-        opSpan.className = "cross-op-badge";
-        opSpan.innerText = formatCrossOp(crossPuzzleData.rowOps[r][c]);
-        board.appendChild(opSpan);
-      }
-    }
-
-    const eqSpan = document.createElement("div");
-    eqSpan.className = "cross-eq-badge";
-    eqSpan.innerText = "=";
-    board.appendChild(eqSpan);
-
-    const rTarget = crossPuzzleData.rowTargets[r];
-    const rCur = rowCurrents[r];
-    const rSolved = rCur !== null && rCur === rTarget;
-    const rPartial = rCur !== null && rCur !== rTarget;
-    const rPill = document.createElement("div");
-    rPill.className = "cross-target-pill" + (rSolved ? " solved" : (rPartial ? " partial" : ""));
-    rPill.innerHTML = rSolved
-      ? `<span>✅ ${rTarget}</span><span class="pill-sub">Matched!</span>`
-      : (rPartial
-        ? `<span>🎯 ${rTarget}</span><span class="pill-sub">Now: ${rCur}</span>`
-        : `<span>🎯 ${rTarget}</span>`);
-    board.appendChild(rPill);
-
-    if (r < 2) {
-      for (let c = 0; c < 3; c++) {
-        const colOp = document.createElement("div");
-        colOp.className = "cross-op-badge";
-        colOp.innerText = formatCrossOp(crossPuzzleData.colOps[c][r]);
-        board.appendChild(colOp);
-        if (c < 2) board.appendChild(document.createElement("div"));
-      }
-      board.appendChild(document.createElement("div"));
-      board.appendChild(document.createElement("div"));
-    }
-  }
-
-  for (let c = 0; c < 3; c++) {
-    const eqDown = document.createElement("div");
-    eqDown.className = "cross-eq-badge";
-    eqDown.innerText = "‖";
-    board.appendChild(eqDown);
-    if (c < 2) board.appendChild(document.createElement("div"));
-  }
-  board.appendChild(document.createElement("div"));
-  board.appendChild(document.createElement("div"));
-
-  for (let c = 0; c < 3; c++) {
-    const cTarget = crossPuzzleData.colTargets[c];
-    const cCur = colCurrents[c];
-    const cSolved = cCur !== null && cCur === cTarget;
-    const cPartial = cCur !== null && cCur !== cTarget;
-    const cPill = document.createElement("div");
-    cPill.className = "cross-target-pill" + (cSolved ? " solved" : (cPartial ? " partial" : ""));
-    cPill.innerHTML = cSolved
-      ? `<span>✅ ${cTarget}</span><span class="pill-sub">Matched!</span>`
-      : (cPartial
-        ? `<span>🎯 ${cTarget}</span><span class="pill-sub">Now: ${cCur}</span>`
-        : `<span>🎯 ${cTarget}</span>`);
-    board.appendChild(cPill);
-    if (c < 2) board.appendChild(document.createElement("div"));
-  }
-  board.appendChild(document.createElement("div"));
-  board.appendChild(document.createElement("div"));
-}
-
-function checkCrossGridWin() {
-  if (!crossPuzzleData || crossGridValues.some(x => x === null)) return;
-  for (let r = 0; r < 3; r++) {
-    const val = evalCrossLine([crossGridValues[r * 3], crossGridValues[r * 3 + 1], crossGridValues[r * 3 + 2]], crossPuzzleData.rowOps[r]);
-    if (val !== crossPuzzleData.rowTargets[r]) return;
-  }
-  for (let c = 0; c < 3; c++) {
-    const val = evalCrossLine([crossGridValues[c], crossGridValues[c + 3], crossGridValues[c + 6]], crossPuzzleData.colOps[c]);
-    if (val !== crossPuzzleData.colTargets[c]) return;
-  }
-  crossClears[currentCrossIdx] = true;
-  localStorage.setItem("qu0xCrossClears", JSON.stringify(crossClears));
-  animateQu0x(currentCrossIdx + 5555);
-  renderCrossGridUI();
-  if (currentCrossIdx < CROSS_TOTAL_LEVELS - 1) {
-    setTimeout(() => {
-      currentCrossIdx++;
-      renderGame(0);
-    }, 1200);
-  } else {
-    alert("🏆 LEGENDARY! You cleared all 1,000 Cross-Qu0x! levels!");
-  }
-}
-
 function generatePuzzle(day) {
   activeConstraints = null;
   requiredDiceCount = 5;
@@ -2087,14 +1871,6 @@ function generatePuzzle(day) {
     target = holeData.target;
     golfHolePar = holeData.par;
     golfRoundPars[activeGolfHoleIdx] = golfHolePar;
-  } else if (currentMode === "cross") {
-    crossPuzzleData = buildCrossLevelPuzzle(currentCrossIdx);
-    diceValues = crossPuzzleData.poolDice.slice();
-    crossGridValues = Array(9).fill(null);
-    crossSelectedDieVal = 1;
-    crossActiveCellIdx = 0;
-    target = 0;
-    requiredDiceCount = 6;
   } else if (currentMode === "sandbox") {
     generateSandboxBoard();
   }
@@ -2161,7 +1937,7 @@ function renderDice() {
   } else {
     diceValues.forEach((val, idx) => {
       const die = document.createElement("div");
-      die.className = "die" + (currentMode === "cross" && crossSelectedDieVal === val ? " cross-selected" : "");
+      die.className = "die";
       die.dataset.index = idx;
       die.innerText = val;
       styleDie(die, val);
@@ -2298,25 +2074,6 @@ function handleDieClick(idx, dieElement) {
   if (isCurrentPuzzleLocked()) return;
   if (currentMode === "timed" && !timedActive) {
     startTimedRun();
-  }
-
-  if (currentMode === "cross") {
-    playSoundFX("die");
-    const chosenVal = diceValues[idx];
-    if (crossActiveCellIdx >= 0 && crossActiveCellIdx < 9) {
-      crossGridValues[crossActiveCellIdx] = chosenVal;
-      const nextEmpty = crossGridValues.findIndex((v, i) => i > crossActiveCellIdx && v === null);
-      const wrapEmpty = nextEmpty !== -1 ? nextEmpty : crossGridValues.findIndex(v => v === null);
-      crossActiveCellIdx = wrapEmpty;
-      crossSelectedDieVal = chosenVal;
-      renderDice();
-      renderCrossGridUI();
-      checkCrossGridWin();
-    } else {
-      crossSelectedDieVal = (crossSelectedDieVal === chosenVal) ? null : chosenVal;
-      renderDice();
-    }
-    return;
   }
 
   if (currentMode === "reverse") {
@@ -3118,11 +2875,7 @@ function loadNextTimedBoard() {
   evaluationBox.innerText = "?";
   generatePuzzle(0);
   renderDice();
-  if (currentMode === "cross") {
-    targetBox.innerText = `🧩 Cross-Qu0x! Level ${currentCrossIdx + 1} — Match All 3 Rows & 3 Columns`;
-  } else {
-    targetBox.innerText = `🎯 Target: ${target}`;
-  }
+  targetBox.innerText = `🎯 Target: ${target}`;
   updateConstraintButtonStates();
 }
 
@@ -3476,8 +3229,7 @@ function getGlobalTotalQu0xSolved() {
   const eliteCleared = getValidDailyCount(bestEliteScores, true);
   const dailyGolfCleared = getValidDailyCount(lockedDailyGolfDays, false);
   const campCleared = Object.keys(campaignStars).length;
-  const crossCleared = Object.keys(crossClears).length;
-  return dailyCleared + reverseCleared + eliteCleared + dailyGolfCleared + campCleared + crossCleared + sandboxSolvedCount;
+  return dailyCleared + reverseCleared + eliteCleared + dailyGolfCleared + campCleared + sandboxSolvedCount;
 }
 
 function renderDailyHeatmap() {
@@ -4537,7 +4289,6 @@ function renderGame(day) {
   if (currentMode === "campaign") renderCampaignUI();
   if (currentMode === "timed") updateTimedScoreboard();
   if (currentMode === "golf") renderGolfUI();
-  if (currentMode === "cross") renderCrossGridUI();
 
   updateConstraintButtonStates();
 }
@@ -4563,8 +4314,6 @@ function switchMode(newMode) {
   document.getElementById("reverseHintRow").classList.toggle("hidden", newMode !== "reverse");
   document.getElementById("dailyGolfRow").classList.toggle("hidden", newMode !== "dailygolf");
   document.getElementById("dailyGolfTierStrip").classList.toggle("hidden", newMode !== "dailygolf");
-  document.querySelector(".expression-section").classList.toggle("hidden", newMode === "cross");
-  buttonGrid.classList.toggle("hidden", newMode === "cross");
   const dgBanner = document.getElementById("dailyGolfSolvedBanner");
   if (dgBanner && newMode !== "dailygolf") dgBanner.classList.add("hidden");
 
@@ -4584,7 +4333,6 @@ function switchMode(newMode) {
   document.getElementById("timedPanel").classList.toggle("hidden", newMode !== "timed");
   document.getElementById("campaignPanel").classList.toggle("hidden", newMode !== "campaign");
   document.getElementById("golfPanel").classList.toggle("hidden", newMode !== "golf");
-  document.getElementById("crossPanel").classList.toggle("hidden", newMode !== "cross");
   document.getElementById("sandboxPanel").classList.toggle("hidden", newMode !== "sandbox");
 
   document.getElementById("dailyScoreboard").classList.toggle("hidden", newMode !== "daily");
@@ -4594,7 +4342,6 @@ function switchMode(newMode) {
   document.getElementById("timedScoreboard").classList.toggle("hidden", newMode !== "timed");
   document.getElementById("campaignScoreboard").classList.toggle("hidden", newMode !== "campaign");
   document.getElementById("golfScoreboard").classList.toggle("hidden", newMode !== "golf");
-  document.getElementById("crossScoreboard").classList.toggle("hidden", newMode !== "cross");
   document.getElementById("sandboxScoreboard").classList.toggle("hidden", newMode !== "sandbox");
 
   if (isDayMode) {
@@ -4607,9 +4354,6 @@ function switchMode(newMode) {
   if (newMode === "campaign") {
     currentCampaignIdx = getHighestUnlockedCampaignIdx();
     browserWorldIdx = Math.floor(currentCampaignIdx / LEVELS_PER_WORLD);
-  }
-  if (newMode === "cross") {
-    currentCrossIdx = getHighestUnlockedCrossIdx();
   }
 
   if (newMode === "golf") {
@@ -4746,63 +4490,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const savedTheme = localStorage.getItem('qu0xTheme') || 'default';
   themeSelector.value = savedTheme;
   applyTheme(savedTheme);
-});
-
-// ==================== CROSS-QU0X! EVENT LISTENERS ====================
-const crossWorldSel = document.getElementById("crossWorldSelect");
-if (crossWorldSel) {
-  for (let w = 0; w < CROSS_TOTAL_LEVELS / CROSS_LEVELS_PER_WORLD; w++) {
-    const opt = document.createElement("option");
-    opt.value = String(w);
-    opt.text = `World ${w + 1} (Lv ${w * CROSS_LEVELS_PER_WORLD + 1}–${(w + 1) * CROSS_LEVELS_PER_WORLD})`;
-    crossWorldSel.appendChild(opt);
-  }
-  crossWorldSel.addEventListener("change", (e) => {
-    currentCrossIdx = Number(e.target.value) * CROSS_LEVELS_PER_WORLD;
-    renderGame(0);
-  });
-}
-
-const crossPrevBtn = document.getElementById("crossPrevBtn");
-if (crossPrevBtn) crossPrevBtn.addEventListener("click", () => {
-  if (currentCrossIdx > 0) {
-    currentCrossIdx--;
-    renderGame(0);
-  }
-});
-
-const crossNextBtn = document.getElementById("crossNextBtn");
-if (crossNextBtn) crossNextBtn.addEventListener("click", () => {
-  if (currentCrossIdx < CROSS_TOTAL_LEVELS - 1) {
-    currentCrossIdx++;
-    renderGame(0);
-  }
-});
-
-const crossHintBtn = document.getElementById("crossHintBtn");
-if (crossHintBtn) crossHintBtn.addEventListener("click", () => {
-  if (currentMode !== "cross" || !crossPuzzleData) return;
-  const wrongIndices = [];
-  for (let i = 0; i < 9; i++) {
-    if (crossGridValues[i] !== crossPuzzleData.solutionGrid[i]) wrongIndices.push(i);
-  }
-  if (wrongIndices.length === 0) return;
-  const pick = wrongIndices[0];
-  playSoundFX("die");
-  crossGridValues[pick] = crossPuzzleData.solutionGrid[pick];
-  const nextEmpty = crossGridValues.findIndex(v => v === null);
-  crossActiveCellIdx = nextEmpty;
-  renderCrossGridUI();
-  checkCrossGridWin();
-});
-
-const crossClearGridBtn = document.getElementById("crossClearGridBtn");
-if (crossClearGridBtn) crossClearGridBtn.addEventListener("click", () => {
-  crossGridValues = Array(9).fill(null);
-  crossSelectedDieVal = 1;
-  crossActiveCellIdx = 0;
-  renderDice();
-  renderCrossGridUI();
 });
 
 // ==================== BOOTSTRAP ====================
