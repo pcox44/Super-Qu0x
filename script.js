@@ -113,6 +113,15 @@ let dailyGolfPar = 5;
 let dailyGolfReplayingDay = null;
 const dailyGolfCache = new Map();
 
+function isDailyGolfBeaten(entry) {
+  return Boolean(
+    entry &&
+    typeof entry.strokes === "number" &&
+    typeof entry.par === "number" &&
+    entry.strokes <= entry.par
+  );
+}
+
 function isSavedDailyGolfValidForBoard(entry, dice, expectedTarget, blockedOps) {
   if (!entry || !entry.expression) return false;
   const cleaned = entry.expression.replace(/\s+/g, "");
@@ -177,11 +186,18 @@ function updateDailyGolfSolvedUI(day) {
   const entry = lockedDailyGolfDays[day];
   if (entry) {
     const tier = getGolfScoreTier(entry.strokes, entry.par);
+    const beaten = isDailyGolfBeaten(entry);
     const isReplaying = dailyGolfReplayingDay === day;
     const exprPreview = entry.expression ? ` (${entry.expression})` : "";
-    banner.innerText = isReplaying
-      ? `🏌️ Replaying Game #${day + 1} • Current Best to Beat: ${entry.strokes} strokes — ${tier.label}${exprPreview}`
-      : `✅ Solved! Best: ${entry.strokes} strokes — ${tier.label}${exprPreview} • Click 🔁 Replay to beat your score!`;
+    if (beaten) {
+      banner.innerText = isReplaying
+        ? `🏌️ Replaying Game #${day + 1} • Current Best to Beat: ${entry.strokes} strokes — ${tier.label}${exprPreview}`
+        : `✅ Cleared! Best: ${entry.strokes} strokes — ${tier.label}${exprPreview} • Click 🔁 Replay to beat your score!`;
+    } else {
+      banner.innerText = isReplaying
+        ? `🏌️ Replaying Game #${day + 1} • Need ≤ ${entry.par} strokes (Par) to beat • Best so far: ${entry.strokes} strokes (${tier.label})`
+        : `⚠️ Over Par: ${entry.strokes} strokes (${tier.label})${exprPreview} — Hit Par (≤ ${entry.par} strokes) to beat today's hole!`;
+    }
     banner.classList.remove("hidden");
     replayBtn.classList.remove("hidden");
     bestBtn.classList.toggle("hidden", !entry.expression);
@@ -2948,21 +2964,29 @@ function submit() {
     const solvedExpr = expressionBox.innerText;
     const strokes = calculateGolfStrokes(solvedExpr);
     const diff = strokes - dailyGolfPar;
+    const beatPar = strokes <= dailyGolfPar;
     const prev = lockedDailyGolfDays[currentDay];
     const isNewBest = !prev || strokes < prev.strokes;
     if (isNewBest) {
       lockedDailyGolfDays[currentDay] = {
-        score: 0,
+        score: beatPar ? 0 : "over_par",
         expression: solvedExpr,
         strokes,
         par: dailyGolfPar,
         diff
       };
       localStorage.setItem("qu0xLockedDailyGolfDays", JSON.stringify(lockedDailyGolfDays));
+    } else if (beatPar && prev.score !== 0) {
+      prev.score = 0;
+      localStorage.setItem("qu0xLockedDailyGolfDays", JSON.stringify(lockedDailyGolfDays));
     }
     dailyGolfReplayingDay = null;
-    animateQu0x(currentDay + 7777);
-    document.getElementById("shareBtn").classList.remove("hidden");
+    if (beatPar) {
+      animateQu0x(currentDay + 7777);
+      document.getElementById("shareBtn").classList.remove("hidden");
+    } else {
+      alert(`Hit ${target} in ${strokes} strokes (+${diff} Over Par)! Beat Par (≤ ${dailyGolfPar} strokes) to clear today's Daily Golf.`);
+    }
     populateDropdown();
     renderGame(currentDay);
     return;
@@ -3397,10 +3421,13 @@ if (golfResumeSavedBtn) {
 
 // ==================== DAILY STREAK & CALENDAR HEATMAP ENGINE ====================
 function getValidDailyCount(mapObj, checkZeroScore = false) {
+  const isDailyGolfMap = mapObj === lockedDailyGolfDays;
   let count = 0;
   for (let d = 0; d <= maxDay; d++) {
     if (checkZeroScore) {
       if (mapObj[d] === 0) count++;
+    } else if (isDailyGolfMap) {
+      if (isDailyGolfBeaten(mapObj[d])) count++;
     } else {
       if (mapObj[d] && mapObj[d].score === 0) count++;
     }
@@ -3414,7 +3441,7 @@ function getDailyModesCompletedForDay(d) {
   if (bestScores[d] === 0) count++;
   if (lockedReverseDays[d]?.score === 0) count++;
   if (bestEliteScores[d] === 0) count++;
-  if (lockedDailyGolfDays[d]?.score === 0) count++;
+  if (isDailyGolfBeaten(lockedDailyGolfDays[d])) count++;
   return count;
 }
 
@@ -4479,7 +4506,7 @@ function renderGame(day) {
   const qu0xStreak = computeStreakForPredicate(d => bestScores[d] === 0).currentStreak;
   const reverseStreak = computeStreakForPredicate(d => lockedReverseDays[d]?.score === 0).currentStreak;
   const eliteStreak = computeStreakForPredicate(d => bestEliteScores[d] === 0).currentStreak;
-  const golfDailyStreak = computeStreakForPredicate(d => lockedDailyGolfDays[d]?.score === 0).currentStreak;
+  const golfDailyStreak = computeStreakForPredicate(d => isDailyGolfBeaten(lockedDailyGolfDays[d])).currentStreak;
 
   const streakBadgeEl = document.getElementById("headerStreakBadge");
   if (streakBadgeEl) {
@@ -4514,7 +4541,7 @@ function renderGame(day) {
     const seedOffset = currentMode === "elite" ? 9999 : (currentMode === "reverse" ? 4444 : 0);
     showQu0xBanner(day + seedOffset);
     document.getElementById("shareBtn").classList.remove("hidden");
-  } else if (currentMode === "dailygolf" && lockedDailyGolfDays[day]) {
+  } else if (currentMode === "dailygolf" && isDailyGolfBeaten(lockedDailyGolfDays[day])) {
     qu0xAnimation.classList.add("hidden");
     document.getElementById("shareBtn").classList.remove("hidden");
   } else {
@@ -4660,7 +4687,7 @@ function populateDropdown() {
       isSolved = lockedReverseDays[i] && lockedReverseDays[i].score === 0;
       icon = "🔄 ";
     } else if (currentMode === "dailygolf") {
-      isSolved = lockedDailyGolfDays[i] && lockedDailyGolfDays[i].score === 0;
+      isSolved = isDailyGolfBeaten(lockedDailyGolfDays[i]);
       icon = "⛳ ";
     } else {
       isSolved = lockedDays[i] && lockedDays[i].score === 0;
