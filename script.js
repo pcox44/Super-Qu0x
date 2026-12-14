@@ -11,7 +11,10 @@ const QU0X_DATA_KEYS = [
   "qu0xCampaignStars",
   "qu0xSandboxSolved",
   "qu0xGolfStats",
-  "qu0xGolfInProgress"
+  "qu0xGolfInProgress",
+  "qu0xLockedScalesDays",
+  "qu0xLockedTwinsDays",
+  "qu0xCrossClears"
 ];
 
 let currentUserProfile = JSON.parse(localStorage.getItem("qu0xCurrentUser") || "null");
@@ -1630,6 +1633,376 @@ function generateSandboxBoard() {
 }
 
 // ==================== PUZZLE LOADING BY MODE ====================
+
+// ==================== SCALES OF BALANCE, CHAOS TWINS & CROSS-QU0X! ENGINES ====================
+let lockedScalesDays = JSON.parse(localStorage.getItem("qu0xLockedScalesDays") || "{}");
+let lockedTwinsDays = JSON.parse(localStorage.getItem("qu0xLockedTwinsDays") || "{}");
+let crossClears = JSON.parse(localStorage.getItem("qu0xCrossClears") || "{}");
+
+let twinsTargetA = 0;
+let twinsTargetB = 0;
+
+const CROSS_TOTAL_LEVELS = 1000;
+const CROSS_LEVELS_PER_WORLD = 50;
+let currentCrossIdx = 0;
+let crossPuzzleData = null;
+let crossGridSlots = Array(9).fill(null);
+let crossSelectedDieIdx = -1;
+
+function getHighestUnlockedCrossIdx() {
+  for (let i = 0; i < CROSS_TOTAL_LEVELS; i++) {
+    if (!crossClears[i]) return i;
+  }
+  return 0;
+}
+
+function buildDailyScalesPuzzle(day) {
+  const rand = mulberry32((day + 1) * 8191 + 777);
+  for (let attempt = 0; attempt < 80; attempt++) {
+    const dice = Array.from({ length: 6 }, () => Math.floor(rand() * 6) + 1);
+    const left3 = dice.slice(0, 3);
+    const right3 = dice.slice(3, 6);
+    const ops = ["+", "-", "*"];
+    let found = false;
+    for (const op1 of ops) {
+      for (const op2 of ops) {
+        const lVal = evaluateExpressionSafe(`${left3[0]}${op1}${left3[1]}${op2}${left3[2]}`);
+        if (!Number.isInteger(lVal) || lVal < 1) continue;
+        for (const op3 of ops) {
+          for (const op4 of ops) {
+            const rVal = evaluateExpressionSafe(`${right3[0]}${op3}${right3[1]}${op4}${right3[2]}`);
+            if (lVal === rVal) {
+              found = true;
+              break;
+            }
+          }
+          if (found) break;
+        }
+        if (found) break;
+      }
+      if (found) break;
+    }
+    if (found) {
+      for (let i = dice.length - 1; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1));
+        [dice[i], dice[j]] = [dice[j], dice[i]];
+      }
+      return { dice };
+    }
+  }
+  return { dice: [2, 3, 4, 1, 5, 6] };
+}
+
+function evaluateScalesExpression(rawExpr) {
+  const parts = rawExpr.split("=");
+  if (parts.length !== 2) return null;
+  const leftStr = parts[0].trim();
+  const rightStr = parts[1].trim();
+  if (!leftStr || !rightStr) return null;
+  try {
+    const lVal = evaluateExpressionSafe(leftStr);
+    const rVal = evaluateExpressionSafe(rightStr);
+    if (!Number.isInteger(lVal) || !Number.isInteger(rVal)) return null;
+    return { left: lVal, right: rVal, balanced: lVal === rVal };
+  } catch (e) {
+    return null;
+  }
+}
+
+function buildDailyTwinsPuzzle(day) {
+  const rand = mulberry32((day + 1) * 9973 + 555);
+  const swapOps = ["+", "-", "*", "/"];
+  for (let attempt = 0; attempt < 120; attempt++) {
+    const dice = Array.from({ length: 4 }, () => Math.floor(rand() * 6) + 1);
+    const opList = [
+      swapOps[Math.floor(rand() * swapOps.length)],
+      swapOps[Math.floor(rand() * swapOps.length)],
+      swapOps[Math.floor(rand() * swapOps.length)]
+    ];
+    const useParens = rand() < 0.5;
+    const makeExpr = (opsArr) => useParens
+      ? `(${dice[0]}${opsArr[0]}${dice[1]})${opsArr[1]}${dice[2]}${opsArr[2]}${dice[3]}`
+      : `${dice[0]}${opsArr[0]}${dice[1]}${opsArr[1]}${dice[2]}${opsArr[2]}${dice[3]}`;
+    try {
+      const valA = evaluateExpressionSafe(makeExpr(opList));
+      if (!Number.isInteger(valA) || valA < 1 || valA > 180) continue;
+      const swapPos = Math.floor(rand() * 3);
+      for (const altOp of swapOps) {
+        if (altOp === opList[swapPos]) continue;
+        const altList = opList.slice();
+        altList[swapPos] = altOp;
+        const valB = evaluateExpressionSafe(makeExpr(altList));
+        if (Number.isInteger(valB) && valB >= 1 && valB <= 180 && valB !== valA) {
+          const shuffled = dice.slice();
+          for (let i = shuffled.length - 1; i > 0; i--) {
+            const j = Math.floor(rand() * (i + 1));
+            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+          }
+          return { dice: shuffled, targetA: valA, targetB: valB };
+        }
+      }
+    } catch (e) {}
+  }
+  return { dice: [2, 3, 4, 5], targetA: 14, targetB: 26 };
+}
+
+function getTwinsOpPositions(expr) {
+  const positions = [];
+  for (let i = 0; i < expr.length; i++) {
+    if (["+", "-", "*", "/", "^"].includes(expr[i])) {
+      positions.push({ idx: i, char: expr[i] });
+    }
+  }
+  return positions;
+}
+
+function updateTwinsPreview() {
+  if (currentMode !== "twins") return;
+  const rawExpr = expressionBox.innerText;
+  const opPositions = getTwinsOpPositions(rawExpr);
+  const idxSel = document.getElementById("twinsSwapIdxSelect");
+  const opSel = document.getElementById("twinsSwapOpSelect");
+  const previewEl = document.getElementById("twinsEvalPreview");
+  if (!idxSel || !opSel || !previewEl) return;
+
+  const prevVal = idxSel.value;
+  idxSel.innerHTML = "";
+  if (opPositions.length === 0) {
+    const opt = document.createElement("option");
+    opt.value = "-1";
+    opt.text = "No ops yet";
+    idxSel.appendChild(opt);
+  } else {
+    opPositions.forEach((p, k) => {
+      const opt = document.createElement("option");
+      opt.value = String(p.idx);
+      opt.text = `#${k + 1} (${p.char})`;
+      idxSel.appendChild(opt);
+    });
+    if ([...idxSel.options].some(o => o.value === prevVal)) {
+      idxSel.value = prevVal;
+    }
+  }
+
+  let valA = null;
+  let valB = null;
+  try {
+    const a = evaluateExpressionSafe(rawExpr);
+    if (Number.isFinite(a)) valA = Number.isInteger(a) ? a : Number(a.toFixed(3));
+  } catch (e) {}
+
+  const chosenPos = Number(idxSel.value);
+  const newOp = opSel.value;
+  if (chosenPos >= 0 && chosenPos < rawExpr.length) {
+    const mutatedExpr = rawExpr.slice(0, chosenPos) + newOp + rawExpr.slice(chosenPos + 1);
+    try {
+      const b = evaluateExpressionSafe(mutatedExpr);
+      if (Number.isFinite(b)) valB = Number.isInteger(b) ? b : Number(b.toFixed(3));
+    } catch (e) {}
+  }
+
+  const aTxt = valA !== null ? `${valA}${valA === twinsTargetA ? "✅" : ""}` : "?";
+  const bTxt = valB !== null ? `${valB}${valB === twinsTargetB ? "✅" : ""}` : "?";
+  previewEl.innerText = `A: ${aTxt} | B: ${bTxt}`;
+}
+
+function buildCrossLevelPuzzle(levelIdx) {
+  const rand = mulberry32((levelIdx + 1) * 14983 + 9001);
+  const worldIdx = Math.floor(levelIdx / CROSS_LEVELS_PER_WORLD);
+  const allowMul = worldIdx >= 2;
+  const opPool = allowMul ? ["+", "-", "*"] : ["+", "-"];
+
+  const grid = Array.from({ length: 9 }, () => Math.floor(rand() * 6) + 1);
+  const rowOps = Array.from({ length: 3 }, () => [
+    opPool[Math.floor(rand() * opPool.length)],
+    opPool[Math.floor(rand() * opPool.length)]
+  ]);
+  const colOps = Array.from({ length: 3 }, () => [
+    opPool[Math.floor(rand() * opPool.length)],
+    opPool[Math.floor(rand() * opPool.length)]
+  ]);
+
+  const rowTargets = [0, 1, 2].map(r =>
+    evaluateExpressionSafe(`${grid[r * 3]}${rowOps[r][0]}${grid[r * 3 + 1]}${rowOps[r][1]}${grid[r * 3 + 2]}`)
+  );
+  const colTargets = [0, 1, 2].map(c =>
+    evaluateExpressionSafe(`${grid[c]}${colOps[c][0]}${grid[c + 3]}${colOps[c][1]}${grid[c + 6]}`)
+  );
+
+  const poolDice = grid.slice();
+  for (let i = poolDice.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [poolDice[i], poolDice[j]] = [poolDice[j], poolDice[i]];
+  }
+
+  return { poolDice, rowOps, colOps, rowTargets, colTargets };
+}
+
+function evalCrossLine(vals, ops) {
+  if (vals.some(v => v === null || v === undefined)) return null;
+  try {
+    return evaluateExpressionSafe(`${vals[0]}${ops[0]}${vals[1]}${ops[1]}${vals[2]}`);
+  } catch (e) {
+    return null;
+  }
+}
+
+function renderCrossGridUI() {
+  if (currentMode !== "cross" || !crossPuzzleData) return;
+  const worldIdx = Math.floor(currentCrossIdx / CROSS_LEVELS_PER_WORLD);
+  document.getElementById("crossWorldBadge").innerText = `Grid World ${worldIdx + 1} • ${worldIdx >= 2 ? "Add, Sub & Multiply" : "Add & Subtract"}`;
+  document.getElementById("crossStageTitle").innerText = `Cross-Qu0x! Level ${currentCrossIdx + 1} / ${CROSS_TOTAL_LEVELS}`;
+  document.getElementById("crossSolvedStatusBadge").innerText = crossClears[currentCrossIdx] ? "⭐ Cleared" : "Unsolved";
+
+  const clearedCount = Object.keys(crossClears).length;
+  document.getElementById("crossCompletionRatio").innerText = `${clearedCount} / ${CROSS_TOTAL_LEVELS}`;
+  document.getElementById("crossCurrentLevelStatus").innerText = crossClears[currentCrossIdx] ? "⭐ Cleared" : "Unsolved";
+
+  const board = document.getElementById("crossGridBoard");
+  if (!board) return;
+  board.innerHTML = "";
+
+  const rowCurrents = [0, 1, 2].map(r =>
+    evalCrossLine(
+      [crossGridSlots[r * 3], crossGridSlots[r * 3 + 1], crossGridSlots[r * 3 + 2]].map(di => di !== null ? diceValues[di] : null),
+      crossPuzzleData.rowOps[r]
+    )
+  );
+  const colCurrents = [0, 1, 2].map(c =>
+    evalCrossLine(
+      [crossGridSlots[c], crossGridSlots[c + 3], crossGridSlots[c + 6]].map(di => di !== null ? diceValues[di] : null),
+      crossPuzzleData.colOps[c]
+    )
+  );
+
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 3; c++) {
+      const slotIdx = r * 3 + c;
+      const cell = document.createElement("div");
+      const placedDieIdx = crossGridSlots[slotIdx];
+      cell.className = "cross-cell" + (placedDieIdx !== null ? " filled" : "");
+      cell.innerText = placedDieIdx !== null ? diceValues[placedDieIdx] : "";
+      cell.title = placedDieIdx !== null ? "Click to remove die from cell" : "Click to place selected die";
+      cell.onclick = () => {
+        if (placedDieIdx !== null) {
+          playSoundFX("back");
+          crossGridSlots[slotIdx] = null;
+          usedDice = crossGridSlots.filter(x => x !== null);
+          renderDice();
+          usedDice.forEach(di => {
+            const el = diceContainer.querySelector(`.die[data-index="${di}"]`);
+            if (el) el.classList.add("faded");
+          });
+          renderCrossGridUI();
+          return;
+        }
+        let dieToPlace = crossSelectedDieIdx;
+        if (dieToPlace === -1 || usedDice.includes(dieToPlace)) {
+          dieToPlace = diceValues.findIndex((_, i) => !usedDice.includes(i));
+        }
+        if (dieToPlace === -1) return;
+        playSoundFX("die");
+        crossGridSlots[slotIdx] = dieToPlace;
+        crossSelectedDieIdx = -1;
+        usedDice = crossGridSlots.filter(x => x !== null);
+        renderDice();
+        usedDice.forEach(di => {
+          const el = diceContainer.querySelector(`.die[data-index="${di}"]`);
+          if (el) el.classList.add("faded");
+        });
+        renderCrossGridUI();
+        checkCrossGridWin();
+      };
+      board.appendChild(cell);
+
+      if (c < 2) {
+        const opSpan = document.createElement("div");
+        opSpan.className = "cross-op-badge";
+        opSpan.innerText = crossPuzzleData.rowOps[r][c];
+        board.appendChild(opSpan);
+      }
+    }
+
+    const eqSpan = document.createElement("div");
+    eqSpan.className = "cross-eq-badge";
+    eqSpan.innerText = "=";
+    board.appendChild(eqSpan);
+
+    const rTarget = crossPuzzleData.rowTargets[r];
+    const rCur = rowCurrents[r];
+    const rSolved = rCur !== null && rCur === rTarget;
+    const rPill = document.createElement("div");
+    rPill.className = "cross-target-pill" + (rSolved ? " solved" : "");
+    rPill.innerText = rCur !== null ? `${rCur} / ${rTarget}` : `🎯 ${rTarget}`;
+    board.appendChild(rPill);
+
+    if (r < 2) {
+      for (let c = 0; c < 3; c++) {
+        const colOp = document.createElement("div");
+        colOp.className = "cross-op-badge";
+        colOp.innerText = crossPuzzleData.colOps[c][r];
+        board.appendChild(colOp);
+        if (c < 2) board.appendChild(document.createElement("div"));
+      }
+      board.appendChild(document.createElement("div"));
+      board.appendChild(document.createElement("div"));
+    }
+  }
+
+  for (let c = 0; c < 3; c++) {
+    const eqDown = document.createElement("div");
+    eqDown.className = "cross-eq-badge";
+    eqDown.innerText = "‖";
+    board.appendChild(eqDown);
+    if (c < 2) board.appendChild(document.createElement("div"));
+  }
+  board.appendChild(document.createElement("div"));
+  board.appendChild(document.createElement("div"));
+
+  for (let c = 0; c < 3; c++) {
+    const cTarget = crossPuzzleData.colTargets[c];
+    const cCur = colCurrents[c];
+    const cSolved = cCur !== null && cCur === cTarget;
+    const cPill = document.createElement("div");
+    cPill.className = "cross-target-pill" + (cSolved ? " solved" : "");
+    cPill.innerText = cCur !== null ? `${cCur} / ${cTarget}` : `🎯 ${cTarget}`;
+    board.appendChild(cPill);
+    if (c < 2) board.appendChild(document.createElement("div"));
+  }
+  board.appendChild(document.createElement("div"));
+  board.appendChild(document.createElement("div"));
+}
+
+function checkCrossGridWin() {
+  if (!crossPuzzleData || crossGridSlots.some(x => x === null)) return;
+  for (let r = 0; r < 3; r++) {
+    const val = evalCrossLine(
+      [crossGridSlots[r * 3], crossGridSlots[r * 3 + 1], crossGridSlots[r * 3 + 2]].map(di => diceValues[di]),
+      crossPuzzleData.rowOps[r]
+    );
+    if (val !== crossPuzzleData.rowTargets[r]) return;
+  }
+  for (let c = 0; c < 3; c++) {
+    const val = evalCrossLine(
+      [crossGridSlots[c], crossGridSlots[c + 3], crossGridSlots[c + 6]].map(di => diceValues[di]),
+      crossPuzzleData.colOps[c]
+    );
+    if (val !== crossPuzzleData.colTargets[c]) return;
+  }
+  crossClears[currentCrossIdx] = true;
+  localStorage.setItem("qu0xCrossClears", JSON.stringify(crossClears));
+  animateQu0x(currentCrossIdx + 5555);
+  renderCrossGridUI();
+  if (currentCrossIdx < CROSS_TOTAL_LEVELS - 1) {
+    setTimeout(() => {
+      currentCrossIdx++;
+      renderGame(0);
+    }, 1200);
+  } else {
+    alert("🏆 LEGENDARY! You cleared all 1,000 Cross-Qu0x! levels!");
+  }
+}
+
 function generatePuzzle(day) {
   activeConstraints = null;
   requiredDiceCount = 5;
@@ -1870,6 +2243,25 @@ function generatePuzzle(day) {
     target = holeData.target;
     golfHolePar = holeData.par;
     golfRoundPars[activeGolfHoleIdx] = golfHolePar;
+  } else if (currentMode === "scales") {
+    const sc = buildDailyScalesPuzzle(day);
+    diceValues = sc.dice;
+    target = 0;
+    requiredDiceCount = 6;
+  } else if (currentMode === "twins") {
+    const tw = buildDailyTwinsPuzzle(day);
+    diceValues = tw.dice;
+    twinsTargetA = tw.targetA;
+    twinsTargetB = tw.targetB;
+    target = tw.targetA;
+    requiredDiceCount = 4;
+  } else if (currentMode === "cross") {
+    crossPuzzleData = buildCrossLevelPuzzle(currentCrossIdx);
+    diceValues = crossPuzzleData.poolDice.slice();
+    crossGridSlots = Array(9).fill(null);
+    crossSelectedDieIdx = -1;
+    target = 0;
+    requiredDiceCount = 9;
   } else if (currentMode === "sandbox") {
     generateSandboxBoard();
   }
@@ -1880,6 +2272,8 @@ function isCurrentPuzzleLocked() {
   if (currentMode === "daily") return lockedDays[currentDay]?.score === 0;
   if (currentMode === "reverse") return lockedReverseDays[currentDay]?.score === 0;
   if (currentMode === "elite") return lockedEliteDays[currentDay]?.score === 0;
+  if (currentMode === "scales") return lockedScalesDays[currentDay]?.score === 0;
+  if (currentMode === "twins") return lockedTwinsDays[currentDay]?.score === 0;
   // Daily Golf remains unlocked so players can retry for a better stroke tier!
   return false;
 }
@@ -2075,9 +2469,38 @@ function handleDieClick(idx, dieElement) {
     startTimedRun();
   }
 
+  if (currentMode === "cross") {
+    if (usedDice.includes(idx)) return;
+    playSoundFX("die");
+    crossSelectedDieIdx = (crossSelectedDieIdx === idx) ? -1 : idx;
+    document.querySelectorAll("#diceContainer .die").forEach((el, i) => {
+      el.classList.toggle("cross-selected", i === crossSelectedDieIdx);
+    });
+    return;
+  }
+
   if (currentMode === "reverse") {
     playSoundFX("die");
     fillActiveSlot(diceValues[idx]);
+    return;
+  }
+
+  // Fix #5: Clicking an already-used (faded) die removes its last occurrence from the expression!
+  if (usedDice.includes(idx)) {
+    if (activeConstraints && activeConstraints.diceOrderLocked) return;
+    const digitChar = diceValues[idx].toString();
+    const expr = expressionBox.innerText;
+    const lastPos = expr.lastIndexOf(digitChar);
+    if (lastPos !== -1) {
+      playSoundFX("back");
+      const updated = (expr.slice(0, lastPos) + expr.slice(lastPos + 1)).replace(/\s{2,}/g, " ").trim();
+      expressionBox.innerText = updated;
+      usedDice = usedDice.filter(i => i !== idx);
+      dieElement.classList.remove("faded");
+      evaluateExpression();
+      updateConstraintButtonStates();
+      updateDiceOrderLockUI();
+    }
     return;
   }
 
@@ -2155,6 +2578,7 @@ function addToExpression(char) {
 // ==================== MATH FACTORIALS & SAFE EVALUATOR ====================
 function multiFactorial(n, step) {
   if (n < 0 || !Number.isInteger(n) || step < 1) throw "Invalid factorial";
+  if (n > 12) throw "Factorial too large";
   if (n === 0 || n === 1) return 1;
   let product = 1;
   for (let i = n; i > 1; i -= step) {
@@ -2167,9 +2591,23 @@ function multiFactorial(n, step) {
 function evaluateExpressionSafe(expr) {
   expr = expr.replace(/\s+/g, '');
   const tokenPattern = /(\d+|\^|\+|\-|\*|\/|\(|\)|!+)/g;
-  const tokens = expr.match(tokenPattern);
-  if (!tokens) throw "Invalid expression";
-  if (tokens.some(t => /^\d{2,}$/.test(t))) throw "Cannot concatenate dice digits";
+  const rawTokens = expr.match(tokenPattern);
+  if (!rawTokens) throw "Invalid expression";
+  if (rawTokens.some(t => /^\d{2,}$/.test(t))) throw "Cannot concatenate dice digits";
+
+  // Insert implicit multiplication tokens for e.g. `2(3+4)`, `(2+3)(4+5)`, `(2+3)4`, `3!2`, `3!(2+1)`
+  const tokens = [];
+  for (let i = 0; i < rawTokens.length; i++) {
+    const cur = rawTokens[i];
+    tokens.push(cur);
+    const next = rawTokens[i + 1];
+    if (!next) continue;
+    const curEndsValue = /^\d$/.test(cur) || cur === ')' || /^!+$/.test(cur);
+    const nextStartsValue = /^\d$/.test(next) || next === '(';
+    if (curEndsValue && nextStartsValue) {
+      tokens.push('*');
+    }
+  }
 
   let pos = 0;
   function peek() { return tokens[pos]; }
@@ -2189,10 +2627,10 @@ function evaluateExpressionSafe(expr) {
   }
 
   function parseTerm() {
-    let value = parseFactor();
+    let value = parseUnary();
     while (peek() === '*' || peek() === '/') {
       const op = tokens[pos++];
-      let right = parseFactor();
+      let right = parseUnary();
       if (op === '*') value *= right;
       else {
         if (right === 0) throw "Division by zero";
@@ -2202,17 +2640,30 @@ function evaluateExpressionSafe(expr) {
     return value;
   }
 
-  function parseFactor() {
-    let value = parsePower();
-    while (peek() === '^') {
+  function parseUnary() {
+    if (peek() === '+') {
       pos++;
-      let exponent = parsePower();
-      value = Math.pow(value, exponent);
+      return parseUnary();
     }
-    return value;
+    if (peek() === '-') {
+      pos++;
+      return -parseUnary();
+    }
+    return parsePower();
   }
 
   function parsePower() {
+    let base = parsePostfix();
+    if (peek() === '^') {
+      pos++;
+      // Right-associative exponentiation: 2^3^2 === 2^(3^2) === 512
+      const exponent = parseUnary();
+      return Math.pow(base, exponent);
+    }
+    return base;
+  }
+
+  function parsePostfix() {
     let value = parsePrimary();
     while (peek() && /^!+$/.test(peek())) {
       const factToken = tokens[pos++];
@@ -2258,6 +2709,20 @@ function evaluateExpression() {
     const pace = strokes > 0 ? ` (${getGolfScoreTier(strokes, dailyGolfPar).label} pace)` : "";
     document.getElementById("dailyGolfStrokeBadge").innerText = `Current: ${strokes} strokes${pace}`;
     renderGolfTierStrip("dailyGolfTierStrip", dailyGolfPar, strokes);
+  }
+
+  if (currentMode === "twins") {
+    updateTwinsPreview();
+  }
+
+  if (currentMode === "scales") {
+    const scEval = evaluateScalesExpression(expr);
+    if (!scEval) {
+      evaluationBox.innerText = "? = ?";
+    } else {
+      evaluationBox.innerText = `${scEval.left} = ${scEval.right}${scEval.balanced ? " ✅" : ""}`;
+    }
+    return;
   }
 
   if (expr.length === 0 || expr.includes("?")) {
@@ -2355,7 +2820,7 @@ function handleClear() {
 }
 
 function buildButtons() {
-  const ops = ["+", "-", "*", "/", "^", "!", "(", ")", "Back", "Clear"];
+  const ops = ["+", "-", "*", "/", "^", "!", "(", ")", "=", "Back", "Clear"];
   buttonGrid.innerHTML = "";
 
   ops.forEach(op => {
@@ -2464,6 +2929,11 @@ function updateConstraintButtonStates() {
       btn.disabled = !["Back", "Clear"].includes(op);
       return;
     }
+    if (op === "=" && currentMode !== "scales") {
+      btn.disabled = true;
+      btn.classList.add("op-blocked");
+      return;
+    }
 
     btn.disabled = false;
 
@@ -2522,6 +2992,69 @@ function updateConstraintButtonStates() {
 // ==================== SUBMIT LOGIC (ALL 7 MODES) ====================
 function submit() {
   if (isCurrentPuzzleLocked()) return;
+
+  if (currentMode === "scales") {
+    if (usedDice.length !== 6) {
+      alert("Use all 6 dice across Left = Right!");
+      return;
+    }
+    const scEval = evaluateScalesExpression(expressionBox.innerText);
+    if (!scEval) {
+      alert("Enter two valid expressions separated by '=' (e.g. 6 + 2 = 5 + 3).");
+      return;
+    }
+    if (!scEval.balanced) {
+      alert(`Not balanced yet: ${scEval.left} ≠ ${scEval.right}. Make both sides equal!`);
+      return;
+    }
+    lockedScalesDays[currentDay] = { score: 0, expression: expressionBox.innerText };
+    localStorage.setItem("qu0xLockedScalesDays", JSON.stringify(lockedScalesDays));
+    animateQu0x(currentDay + 6666);
+    document.getElementById("shareBtn").classList.remove("hidden");
+    populateDropdown();
+    renderGame(currentDay);
+    return;
+  }
+
+  if (currentMode === "twins") {
+    if (usedDice.length !== 4) {
+      alert("Use all 4 dice in your expression!");
+      return;
+    }
+    const rawExpr = expressionBox.innerText;
+    let valA = null;
+    try { valA = evaluateExpressionSafe(rawExpr); } catch (e) {}
+    if (valA !== twinsTargetA) {
+      alert(`Your base expression must equal Target A (${twinsTargetA}) first!`);
+      return;
+    }
+    const idxSel = document.getElementById("twinsSwapIdxSelect");
+    const opSel = document.getElementById("twinsSwapOpSelect");
+    const chosenPos = idxSel ? Number(idxSel.value) : -1;
+    const newOp = opSel ? opSel.value : "+";
+    if (chosenPos < 0 || chosenPos >= rawExpr.length) {
+      alert("Select an operator to swap for Target B!");
+      return;
+    }
+    const mutatedExpr = rawExpr.slice(0, chosenPos) + newOp + rawExpr.slice(chosenPos + 1);
+    let valB = null;
+    try { valB = evaluateExpressionSafe(mutatedExpr); } catch (e) {}
+    if (valB !== twinsTargetB) {
+      alert(`Swapping that operator gives ${valB ?? "?"}, but Target B is ${twinsTargetB}!`);
+      return;
+    }
+    lockedTwinsDays[currentDay] = {
+      score: 0,
+      expression: rawExpr,
+      mutatedExpression: mutatedExpr
+    };
+    localStorage.setItem("qu0xLockedTwinsDays", JSON.stringify(lockedTwinsDays));
+    animateQu0x(currentDay + 8888);
+    document.getElementById("shareBtn").classList.remove("hidden");
+    populateDropdown();
+    renderGame(currentDay);
+    return;
+  }
 
   const result = evaluationBox.innerText;
   if (result === "?") {
@@ -2826,7 +3359,30 @@ function loadNextTimedBoard() {
   evaluationBox.innerText = "?";
   generatePuzzle(0);
   renderDice();
-  targetBox.innerText = `🎯 Target: ${target}`;
+  if (currentMode === "scales") {
+    targetBox.innerText = "⚖️ Balance: Left = Right (Any Equal Total Wins!)";
+  } else if (currentMode === "twins") {
+    targetBox.innerText = `🎯 Target A: ${twinsTargetA}  •  🔀 Target B: ${twinsTargetB}`;
+    document.getElementById("twinsTargetABadge").innerText = `🎯 Target A: ${twinsTargetA}`;
+    document.getElementById("twinsTargetBBadge").innerText = `🔀 Target B: ${twinsTargetB}`;
+    updateTwinsPreview();
+  } else if (currentMode === "cross") {
+    targetBox.innerText = `🧩 Cross-Qu0x! Level ${currentCrossIdx + 1} — Match All 6 Rows & Columns`;
+  } else {
+    targetBox.innerText = `🎯 Target: ${target}`;
+  }
+
+  const scalesDoneCount = getValidDailyCount(lockedScalesDays, false);
+  const scalesStreak = computeStreakForPredicate(d => lockedScalesDays[d]?.score === 0).currentStreak;
+  document.getElementById("scalesStatusText").innerText = lockedScalesDays[currentDay] ? "⚖️ Balanced" : "Unsolved";
+  document.getElementById("scalesCompletionRatio").innerText = `${scalesDoneCount}/${maxDay + 1}`;
+  document.getElementById("scalesStreakText").innerText = `🔥 ${scalesStreak} Day${scalesStreak === 1 ? "" : "s"}`;
+
+  const twinsDoneCount = getValidDailyCount(lockedTwinsDays, false);
+  const twinsStreak = computeStreakForPredicate(d => lockedTwinsDays[d]?.score === 0).currentStreak;
+  document.getElementById("twinsStatusText").innerText = lockedTwinsDays[currentDay] ? "🔀 Solved" : "Unsolved";
+  document.getElementById("twinsCompletionRatio").innerText = `${twinsDoneCount}/${maxDay + 1}`;
+  document.getElementById("twinsStreakText").innerText = `🔥 ${twinsStreak} Day${twinsStreak === 1 ? "" : "s"}`;
   updateConstraintButtonStates();
 }
 
@@ -3130,7 +3686,9 @@ function getDailyModesCompletedForDay(d) {
   if (lockedReverseDays[d]?.score === 0) count++;
   if (bestEliteScores[d] === 0) count++;
   if (lockedDailyGolfDays[d]?.score === 0) count++;
-  return count;
+  if (lockedScalesDays[d]?.score === 0) count++;
+  if (lockedTwinsDays[d]?.score === 0) count++;
+  return Math.min(4, count);
 }
 
 function computeStreakForPredicate(predicateFn) {
@@ -3179,8 +3737,11 @@ function getGlobalTotalQu0xSolved() {
   const reverseCleared = getValidDailyCount(lockedReverseDays, false);
   const eliteCleared = getValidDailyCount(bestEliteScores, true);
   const dailyGolfCleared = getValidDailyCount(lockedDailyGolfDays, false);
+  const scalesCleared = getValidDailyCount(lockedScalesDays, false);
+  const twinsCleared = getValidDailyCount(lockedTwinsDays, false);
   const campCleared = Object.keys(campaignStars).length;
-  return dailyCleared + reverseCleared + eliteCleared + dailyGolfCleared + campCleared + sandboxSolvedCount;
+  const crossCleared = Object.keys(crossClears).length;
+  return dailyCleared + reverseCleared + eliteCleared + dailyGolfCleared + scalesCleared + twinsCleared + campCleared + crossCleared + sandboxSolvedCount;
 }
 
 function renderDailyHeatmap() {
@@ -4133,7 +4694,11 @@ function renderGame(day) {
     if (locked) {
       const savedExpr = currentMode === "daily"
         ? lockedDays[currentDay]?.expression
-        : lockedEliteDays[currentDay]?.expression;
+        : (currentMode === "scales"
+          ? lockedScalesDays[currentDay]?.expression
+          : (currentMode === "twins"
+            ? lockedTwinsDays[currentDay]?.expression
+            : lockedEliteDays[currentDay]?.expression));
       expressionBox.innerText = savedExpr || "";
       evaluateExpression();
     } else if (currentMode === "dailygolf" && lockedDailyGolfDays[currentDay]) {
@@ -4240,6 +4805,7 @@ function renderGame(day) {
   if (currentMode === "campaign") renderCampaignUI();
   if (currentMode === "timed") updateTimedScoreboard();
   if (currentMode === "golf") renderGolfUI();
+  if (currentMode === "cross") renderCrossGridUI();
 
   updateConstraintButtonStates();
 }
@@ -4259,12 +4825,16 @@ function switchMode(newMode) {
     tab.classList.toggle("active", tab.dataset.mode === newMode);
   });
 
-  const isDayMode = newMode === "daily" || newMode === "reverse" || newMode === "elite" || newMode === "dailygolf";
+  const isDayMode = ["daily", "reverse", "elite", "dailygolf", "scales", "twins"].includes(newMode);
   document.getElementById("dayNavPanel").classList.toggle("hidden", !isDayMode);
   document.getElementById("eliteRuleRow").classList.toggle("hidden", newMode !== "elite");
   document.getElementById("reverseHintRow").classList.toggle("hidden", newMode !== "reverse");
   document.getElementById("dailyGolfRow").classList.toggle("hidden", newMode !== "dailygolf");
   document.getElementById("dailyGolfTierStrip").classList.toggle("hidden", newMode !== "dailygolf");
+  document.getElementById("scalesHintRow").classList.toggle("hidden", newMode !== "scales");
+  document.getElementById("chaosTwinsRow").classList.toggle("hidden", newMode !== "twins");
+  document.querySelector(".expression-section").classList.toggle("hidden", newMode === "cross");
+  buttonGrid.classList.toggle("hidden", newMode === "cross");
   const dgBanner = document.getElementById("dailyGolfSolvedBanner");
   if (dgBanner && newMode !== "dailygolf") dgBanner.classList.add("hidden");
 
@@ -4275,7 +4845,9 @@ function switchMode(newMode) {
     daily: "🎲 Daily Qu0x! Puzzle (Target 1–100)",
     reverse: "🔄 Daily !x0uQ Puzzle (Target 1–100)",
     elite: "☣️ Daily Mutator Challenge",
-    dailygolf: "⛳ Daily Golf Hole (Replay to Beat Par!)"
+    dailygolf: "⛳ Daily Golf Hole (Replay to Beat Par!)",
+    scales: "⚖️ Daily Scales of Balance (Left = Right)",
+    twins: "🔀 Daily Chaos Twins (Swap 1 Op for Target B)"
   };
   if (titles[newMode]) {
     document.getElementById("modeBannerTitle").innerText = titles[newMode];
@@ -4284,6 +4856,7 @@ function switchMode(newMode) {
   document.getElementById("timedPanel").classList.toggle("hidden", newMode !== "timed");
   document.getElementById("campaignPanel").classList.toggle("hidden", newMode !== "campaign");
   document.getElementById("golfPanel").classList.toggle("hidden", newMode !== "golf");
+  document.getElementById("crossPanel").classList.toggle("hidden", newMode !== "cross");
   document.getElementById("sandboxPanel").classList.toggle("hidden", newMode !== "sandbox");
 
   document.getElementById("dailyScoreboard").classList.toggle("hidden", newMode !== "daily");
@@ -4293,6 +4866,9 @@ function switchMode(newMode) {
   document.getElementById("timedScoreboard").classList.toggle("hidden", newMode !== "timed");
   document.getElementById("campaignScoreboard").classList.toggle("hidden", newMode !== "campaign");
   document.getElementById("golfScoreboard").classList.toggle("hidden", newMode !== "golf");
+  document.getElementById("scalesScoreboard").classList.toggle("hidden", newMode !== "scales");
+  document.getElementById("twinsScoreboard").classList.toggle("hidden", newMode !== "twins");
+  document.getElementById("crossScoreboard").classList.toggle("hidden", newMode !== "cross");
   document.getElementById("sandboxScoreboard").classList.toggle("hidden", newMode !== "sandbox");
 
   if (isDayMode) {
@@ -4305,6 +4881,9 @@ function switchMode(newMode) {
   if (newMode === "campaign") {
     currentCampaignIdx = getHighestUnlockedCampaignIdx();
     browserWorldIdx = Math.floor(currentCampaignIdx / LEVELS_PER_WORLD);
+  }
+  if (newMode === "cross") {
+    currentCrossIdx = getHighestUnlockedCrossIdx();
   }
 
   if (newMode === "golf") {
@@ -4377,6 +4956,12 @@ function populateDropdown() {
     } else if (currentMode === "dailygolf") {
       isSolved = lockedDailyGolfDays[i] && lockedDailyGolfDays[i].score === 0;
       icon = "⛳ ";
+    } else if (currentMode === "scales") {
+      isSolved = lockedScalesDays[i] && lockedScalesDays[i].score === 0;
+      icon = "⚖️ ";
+    } else if (currentMode === "twins") {
+      isSolved = lockedTwinsDays[i] && lockedTwinsDays[i].score === 0;
+      icon = "🔀 ";
     } else {
       isSolved = lockedDays[i] && lockedDays[i].score === 0;
     }
@@ -4441,6 +5026,51 @@ document.addEventListener("DOMContentLoaded", () => {
   const savedTheme = localStorage.getItem('qu0xTheme') || 'default';
   themeSelector.value = savedTheme;
   applyTheme(savedTheme);
+});
+
+// ==================== SCALES, TWINS & CROSS-QU0X! EVENT LISTENERS ====================
+const twinsSwapIdxEl = document.getElementById("twinsSwapIdxSelect");
+if (twinsSwapIdxEl) twinsSwapIdxEl.addEventListener("change", updateTwinsPreview);
+const twinsSwapOpEl = document.getElementById("twinsSwapOpSelect");
+if (twinsSwapOpEl) twinsSwapOpEl.addEventListener("change", updateTwinsPreview);
+
+const crossWorldSel = document.getElementById("crossWorldSelect");
+if (crossWorldSel) {
+  for (let w = 0; w < CROSS_TOTAL_LEVELS / CROSS_LEVELS_PER_WORLD; w++) {
+    const opt = document.createElement("option");
+    opt.value = String(w);
+    opt.text = `World ${w + 1} (Lv ${w * CROSS_LEVELS_PER_WORLD + 1}–${(w + 1) * CROSS_LEVELS_PER_WORLD})`;
+    crossWorldSel.appendChild(opt);
+  }
+  crossWorldSel.addEventListener("change", (e) => {
+    currentCrossIdx = Number(e.target.value) * CROSS_LEVELS_PER_WORLD;
+    renderGame(0);
+  });
+}
+
+const crossPrevBtn = document.getElementById("crossPrevBtn");
+if (crossPrevBtn) crossPrevBtn.addEventListener("click", () => {
+  if (currentCrossIdx > 0) {
+    currentCrossIdx--;
+    renderGame(0);
+  }
+});
+
+const crossNextBtn = document.getElementById("crossNextBtn");
+if (crossNextBtn) crossNextBtn.addEventListener("click", () => {
+  if (currentCrossIdx < CROSS_TOTAL_LEVELS - 1) {
+    currentCrossIdx++;
+    renderGame(0);
+  }
+});
+
+const crossClearGridBtn = document.getElementById("crossClearGridBtn");
+if (crossClearGridBtn) crossClearGridBtn.addEventListener("click", () => {
+  crossGridSlots = Array(9).fill(null);
+  crossSelectedDieIdx = -1;
+  usedDice = [];
+  renderDice();
+  renderCrossGridUI();
 });
 
 // ==================== BOOTSTRAP ====================
