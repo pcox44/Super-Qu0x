@@ -1136,27 +1136,140 @@ const worldNames = [
   "Titan Numbers", "Tightrope Ridge", "Combo Crucible", "Grandmaster Ascent", "Qu0x! Infinity"
 ];
 
+const worldThemeRules = [
+  // World 1: Foundations
+  [
+    { label: "🌱 Foundations: Standard Rules", minTarget: 10, maxTarget: 85 },
+    { label: "📘 Foundations: Grouping & Powers", minTarget: 25, maxTarget: 95 }
+  ],
+  // World 2: Operator Locks
+  [
+    { label: "🚫 No Multiplication (*)", blockedOps: ["*"], minTarget: 15, maxTarget: 95 },
+    { label: "🚫 No Addition (+)", blockedOps: ["+"], minTarget: 15, maxTarget: 100 },
+    { label: "🚫 No Subtraction (-)", blockedOps: ["-"], minTarget: 20, maxTarget: 115 },
+    { label: "🚫 No Division (/)", blockedOps: ["/"], minTarget: 15, maxTarget: 110 }
+  ],
+  // World 3: Resource Limits
+  [
+    { label: "⚠️ Max 1 Addition (+)", maxOps: { "+": 1 }, minTarget: 20, maxTarget: 110 },
+    { label: "⚠️ Max 1 Multiplication (*)", maxOps: { "*": 1 }, minTarget: 20, maxTarget: 105 },
+    { label: "⚠️ Max 1 Subtraction (-)", maxOps: { "-": 1 }, minTarget: 20, maxTarget: 110 },
+    { label: "⚠️ Max 1 Parentheses Pair", maxOps: { "(": 1, ")": 1 }, minTarget: 20, maxTarget: 115 }
+  ],
+  // World 4: Exponent Peaks
+  [
+    { label: "⭐ Must Use Exponent (^)", requiredOps: ["^"], minTarget: 30, maxTarget: 165 },
+    { label: "⚡ Peak Boss: Must Use ^ & Max 1 +", requiredOps: ["^"], maxOps: { "+": 1 }, minTarget: 40, maxTarget: 185 }
+  ],
+  // World 5: Factorial Forge
+  [
+    { label: "⭐ Must Use Factorial (!)", requiredOps: ["!"], minTarget: 24, maxTarget: 155 },
+    { label: "⚡ Forge Boss: Must Use ! & No *", requiredOps: ["!"], blockedOps: ["*"], minTarget: 24, maxTarget: 145 }
+  ],
+  // World 6: Four-Die Valley
+  [
+    { label: "🎲 4-Die Valley: Standard Ops", diceCount: 4, minTarget: 10, maxTarget: 80 },
+    { label: "🎲 4-Die Valley: Max 1 −", diceCount: 4, maxOps: { "-": 1 }, minTarget: 10, maxTarget: 75 },
+    { label: "🎲 4-Die Valley: Must Use ( )", diceCount: 4, requiredOps: ["("], minTarget: 12, maxTarget: 80 }
+  ],
+  // World 7: Parentheses Maze
+  [
+    { label: "⭐ Must Use Parentheses ( )", requiredOps: ["("], minTarget: 18, maxTarget: 115 },
+    { label: "⚰️ Deep Maze: Nested Parentheses ((...))", requiredOps: ["("], requireNestedParens: true, minTarget: 20, maxTarget: 130 }
+  ],
+  // World 8: High Altitude
+  [
+    { label: "🏔️ High Altitude (140–280)", minTarget: 140, maxTarget: 280 },
+    { label: "🏔️ Summit Air (175–330)", minTarget: 175, maxTarget: 330 }
+  ],
+  // World 9: Division Canyons
+  [
+    { label: "⭐ Must Use Division (/)", requiredOps: ["/"], minTarget: 12, maxTarget: 95 },
+    { label: "⚡ Canyon Boss: Must Use / & No +", requiredOps: ["/"], blockedOps: ["+"], minTarget: 12, maxTarget: 90 }
+  ],
+  // World 10: Six-Die Chaos
+  [
+    { label: "🎲 6-Die Chaos: All Ops", diceCount: 6, minTarget: 45, maxTarget: 220 },
+    { label: "🎲 6-Die Chaos: Max 1 /", diceCount: 6, maxOps: { "/": 1 }, minTarget: 45, maxTarget: 210 },
+    { label: "🎲 6-Die Chaos: No ( )", diceCount: 6, blockedOps: ["(", ")"], minTarget: 40, maxTarget: 210 }
+  ],
+  // World 11: Dual Constraints
+  [
+    { label: "⚖️ Dual Lock: No + & Max 1 *", blockedOps: ["+"], maxOps: { "*": 1 }, minTarget: 18, maxTarget: 115 },
+    { label: "⚖️ Dual Lock: Must Use * & /", requiredOps: ["*", "/"], minTarget: 20, maxTarget: 130 },
+    { label: "⚖️ Dual Lock: No − & Must Use ( )", blockedOps: ["-"], requiredOps: ["("], minTarget: 24, maxTarget: 135 }
+  ],
+  // World 12: Minimalist Citadel
+  [
+    { label: "🏛️ Minimalist: Max 2 Distinct Ops", maxDistinctOps: 2, minTarget: 18, maxTarget: 105 },
+    { label: "🏛️ Minimalist: Pure Arithmetic (No ^ ! ( ))", blockedOps: ["^", "!", "(", ")"], minTarget: 15, maxTarget: 95 }
+  ],
+  // World 13: Power Core
+  [
+    { label: "⚡ Power Core: Must Use Both ^ & !", requiredOps: ["^", "!"], minTarget: 36, maxTarget: 260 },
+    { label: "⚡ Power Core: Must Use ^ & /", requiredOps: ["^", "/"], minTarget: 25, maxTarget: 185 }
+  ],
+  // World 14: Zero-Plus Desert
+  [
+    { label: "🏜️ Zero-Plus Desert: No +", blockedOps: ["+"], minTarget: 20, maxTarget: 135 },
+    { label: "🏜️ Zero-Plus Dunes: No + & No ( )", blockedOps: ["+", "(", ")"], minTarget: 18, maxTarget: 120 }
+  ],
+  // World 15: No-Star Void
+  [
+    { label: "🌑 No-Star Void: No *", blockedOps: ["*"], minTarget: 20, maxTarget: 125 },
+    { label: "🌑 Deep Void: No * & No ( )", blockedOps: ["*", "(", ")"], minTarget: 18, maxTarget: 105 }
+  ],
+  // World 16: Titan Numbers
+  [
+    { label: "🗿 Titan Numbers (220–450)", minTarget: 220, maxTarget: 450 },
+    { label: "🗿 Titan 6-Die Colossi (260–520)", diceCount: 6, minTarget: 260, maxTarget: 520 }
+  ],
+  // World 17: Tightrope Ridge
+  [
+    { label: "🪢 Tightrope: Left-to-Right Dice Order", diceOrderLocked: true, minTarget: 15, maxTarget: 115 },
+    { label: "🪢 Tightrope: Alternating Even/Odd Dice", alternateParityDice: true, minTarget: 18, maxTarget: 120 }
+  ],
+  // World 18: Combo Crucible
+  [
+    { label: "🔁 Combo Crucible: Repeat an Op 2+ Times", mustRepeatOp: true, minTarget: 25, maxTarget: 155 },
+    { label: "🧪 Combo Crucible: Max 1 of Each Op", maxOps: { "+": 1, "-": 1, "*": 1, "/": 1, "^": 1, "!": 1 }, minTarget: 20, maxTarget: 130 }
+  ],
+  // World 19: Grandmaster Ascent
+  [
+    { label: "👑 Grandmaster: No ( ) & Must Use ^", blockedOps: ["(", ")"], requiredOps: ["^"], minTarget: 45, maxTarget: 240 },
+    { label: "👑 Grandmaster: 4 Dice & Must Use !", diceCount: 4, requiredOps: ["!"], minTarget: 20, maxTarget: 135 },
+    { label: "👑 Grandmaster: No + & No −", blockedOps: ["+", "-"], minTarget: 16, maxTarget: 145 }
+  ],
+  // World 20: Qu0x! Infinity
+  [
+    { label: "♾️ Infinity Trial: 6 Dice • No ( ) • Must ^", diceCount: 6, blockedOps: ["(", ")"], requiredOps: ["^"], minTarget: 90, maxTarget: 380 },
+    { label: "♾️ Infinity Trial: Nested ( ) & Must /", requiredOps: ["(", "/"], requireNestedParens: true, minTarget: 25, maxTarget: 165 },
+    { label: "♾️ Infinity Apex: Max 1 + & Max 1 * • Must ^", requiredOps: ["^"], maxOps: { "+": 1, "*": 1 }, minTarget: 50, maxTarget: 260 }
+  ]
+];
+
 function getCampaignLevelConfig(levelIdx) {
   const worldIdx = Math.floor(levelIdx / LEVELS_PER_WORLD);
   const stageInWorld = (levelIdx % LEVELS_PER_WORLD) + 1;
   const worldName = worldNames[worldIdx] || `World ${worldIdx + 1}`;
   const isBoss = stageInWorld % 5 === 0;
-  const difficultyFactor = levelIdx / TOTAL_CAMPAIGN_LEVELS;
+  const stageRatio = (stageInWorld - 1) / (LEVELS_PER_WORLD - 1);
   const rand = mulberry32((levelIdx + 1) * 7919);
 
   let rule;
   if (levelIdx < 5) {
-    rule = { label: "🌱 Warmup: Standard Rules", minTarget: 5 + levelIdx * 4, maxTarget: 25 + levelIdx * 6 };
-  } else if (levelIdx < 10) {
-    rule = { label: "📘 Practice: Parentheses & Powers", minTarget: 30, maxTarget: 85 };
+    rule = { label: "🌱 Foundations: Warmup", minTarget: 5 + levelIdx * 4, maxTarget: 25 + levelIdx * 6 };
   } else {
-    const poolIdx = Math.floor(rand() * mutatorPool.length);
-    const base = mutatorPool[poolIdx];
-    const scaleBoost = Math.floor(difficultyFactor * 140);
+    const themePool = worldThemeRules[worldIdx] || mutatorPool;
+    const base = themePool[Math.floor(rand() * themePool.length)];
+    const baseMin = base.minTarget || 15;
+    const baseMax = base.maxTarget || 100;
+    const span = Math.max(15, baseMax - baseMin);
+    const localBoost = Math.floor(stageRatio * Math.min(45, span * 0.35));
     rule = {
       ...base,
-      minTarget: (base.minTarget || 15) + Math.floor(scaleBoost * 0.4),
-      maxTarget: (base.maxTarget || 100) + scaleBoost
+      minTarget: baseMin + Math.floor(localBoost * 0.4),
+      maxTarget: baseMax + localBoost
     };
   }
 
@@ -1873,7 +1986,13 @@ function generatePuzzle(day) {
     activeConstraints = {
       blockedOps: rule.blockedOps || [],
       requiredOps: rule.requiredOps || [],
-      maxOps: rule.maxOps || {}
+      maxOps: rule.maxOps || {},
+      diceOrderLocked: Boolean(rule.diceOrderLocked),
+      maxDistinctOps: typeof rule.maxDistinctOps === "number" ? rule.maxDistinctOps : null,
+      mustRepeatOp: Boolean(rule.mustRepeatOp),
+      maxTotalOps: typeof rule.maxTotalOps === "number" ? rule.maxTotalOps : null,
+      requireNestedParens: Boolean(rule.requireNestedParens),
+      alternateParityDice: Boolean(rule.alternateParityDice)
     };
     const puzzle = generateSolvablePuzzle({
       seed: (currentCampaignIdx + 1) * 48611,
@@ -1882,7 +2001,13 @@ function generatePuzzle(day) {
       maxTarget: rule.maxTarget,
       blockedOps: activeConstraints.blockedOps,
       requiredOps: activeConstraints.requiredOps,
-      maxOps: activeConstraints.maxOps
+      maxOps: activeConstraints.maxOps,
+      diceOrderLocked: activeConstraints.diceOrderLocked,
+      maxDistinctOps: activeConstraints.maxDistinctOps,
+      mustRepeatOp: activeConstraints.mustRepeatOp,
+      maxTotalOps: activeConstraints.maxTotalOps,
+      requireNestedParens: activeConstraints.requireNestedParens,
+      alternateParityDice: activeConstraints.alternateParityDice
     });
     diceValues = puzzle.dice.slice(0, requiredDiceCount);
     requiredDiceCount = diceValues.length;
