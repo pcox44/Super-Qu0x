@@ -1104,10 +1104,9 @@ function generateSolvablePuzzle(options = {}) {
 // ==================== DAILY !x0uQ GENERATOR (TARGET 1-100) ====================
 function buildDailyReversePuzzle(day) {
   const seed = (day + 1) * 73939 + 53;
-  const diceCount = day % 3 === 0 ? 5 : 4;
   const puzzle = generateSolvablePuzzle({
     seed,
-    diceCount,
+    diceCount: 5,
     minTarget: 1,
     maxTarget: 100,
     allowFact: false
@@ -1116,14 +1115,22 @@ function buildDailyReversePuzzle(day) {
   const rawChars = puzzle.sampleExpr.replace(/\s+/g, "").split("");
   const tokens = rawChars.map(ch => {
     if (/\d/.test(ch)) {
-      return { type: "blank", kind: "die", userVal: null };
+      return { type: "blank", kind: "die", userVal: null, dieIdx: null };
     }
     return { type: "fixed", val: ch };
   });
 
+  // Deterministically shuffle the 5 rolled dice so their board order doesn't give away the formula order
+  const pool = puzzle.dice.slice(0, 5);
+  const shuffleRand = mulberry32(seed + 911);
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(shuffleRand() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+
   return {
     target: puzzle.target,
-    dicePool: [1, 2, 3, 4, 5, 6],
+    dicePool: pool,
     tokens
   };
 }
@@ -2184,6 +2191,20 @@ function renderSlotExpressionBox() {
       }
       slot.onclick = () => {
         if (isCurrentPuzzleLocked()) return;
+        if (tok.userVal !== null) {
+          if (typeof tok.dieIdx === "number") {
+            usedDice = usedDice.filter(i => i !== tok.dieIdx);
+            const dieEl = diceContainer.querySelector(`.die[data-index="${tok.dieIdx}"]`);
+            if (dieEl) dieEl.classList.remove("faded");
+          }
+          tok.userVal = null;
+          tok.dieIdx = null;
+          activeSlotIdx = idx;
+          playSoundFX("back");
+          renderSlotExpressionBox();
+          evaluateExpression();
+          return;
+        }
         activeSlotIdx = idx;
         renderSlotExpressionBox();
       };
@@ -2217,13 +2238,28 @@ function advanceToNextBlankSlot() {
   }
 }
 
-function fillActiveSlot(val) {
+function fillActiveSlot(dieIdx) {
   if (activeSlotIdx < 0 || activeSlotIdx >= reverseTokens.length || reverseTokens[activeSlotIdx].type !== "blank") {
-    activeSlotIdx = reverseTokens.findIndex(t => t.type === "blank");
+    activeSlotIdx = reverseTokens.findIndex(t => t.type === "blank" && t.userVal === null);
   }
   if (activeSlotIdx === -1) return;
 
-  reverseTokens[activeSlotIdx].userVal = String(val);
+  const targetTok = reverseTokens[activeSlotIdx];
+  // If overwriting a slot that already held a die, release that previous die first
+  if (typeof targetTok.dieIdx === "number") {
+    usedDice = usedDice.filter(i => i !== targetTok.dieIdx);
+    const prevDieEl = diceContainer.querySelector(`.die[data-index="${targetTok.dieIdx}"]`);
+    if (prevDieEl) prevDieEl.classList.remove("faded");
+  }
+
+  targetTok.userVal = String(diceValues[dieIdx]);
+  targetTok.dieIdx = dieIdx;
+  if (!usedDice.includes(dieIdx)) {
+    usedDice.push(dieIdx);
+  }
+  const newDieEl = diceContainer.querySelector(`.die[data-index="${dieIdx}"]`);
+  if (newDieEl) newDieEl.classList.add("faded");
+
   advanceToNextBlankSlot();
   renderSlotExpressionBox();
   evaluateExpression();
@@ -2237,8 +2273,23 @@ function handleDieClick(idx, dieElement) {
   }
 
   if (currentMode === "reverse") {
+    if (usedDice.includes(idx)) {
+      // Clicking an already-placed die returns it from its slot back to the hand
+      const slotIdx = reverseTokens.findIndex(t => t.type === "blank" && t.dieIdx === idx);
+      if (slotIdx !== -1) {
+        playSoundFX("back");
+        reverseTokens[slotIdx].userVal = null;
+        reverseTokens[slotIdx].dieIdx = null;
+        usedDice = usedDice.filter(i => i !== idx);
+        dieElement.classList.remove("faded");
+        activeSlotIdx = slotIdx;
+        renderSlotExpressionBox();
+        evaluateExpression();
+      }
+      return;
+    }
     playSoundFX("die");
-    fillActiveSlot(diceValues[idx]);
+    fillActiveSlot(idx);
     return;
   }
 
@@ -2505,16 +2556,27 @@ function handleBackspace() {
   playSoundFX("back");
 
   if (isSlotMode()) {
+    let targetIdx = -1;
     if (activeSlotIdx >= 0 && reverseTokens[activeSlotIdx]?.type === "blank" && reverseTokens[activeSlotIdx].userVal !== null) {
-      reverseTokens[activeSlotIdx].userVal = null;
+      targetIdx = activeSlotIdx;
     } else {
       for (let i = reverseTokens.length - 1; i >= 0; i--) {
         if (reverseTokens[i].type === "blank" && reverseTokens[i].userVal !== null) {
-          reverseTokens[i].userVal = null;
+          targetIdx = i;
           activeSlotIdx = i;
           break;
         }
       }
+    }
+    if (targetIdx !== -1) {
+      const tok = reverseTokens[targetIdx];
+      if (typeof tok.dieIdx === "number") {
+        usedDice = usedDice.filter(i => i !== tok.dieIdx);
+        const dieEl = diceContainer.querySelector(`.die[data-index="${tok.dieIdx}"]`);
+        if (dieEl) dieEl.classList.remove("faded");
+      }
+      tok.userVal = null;
+      tok.dieIdx = null;
     }
     renderSlotExpressionBox();
     evaluateExpression();
@@ -2544,8 +2606,13 @@ function handleClear() {
 
   if (isSlotMode()) {
     reverseTokens.forEach(t => {
-      if (t.type === "blank") t.userVal = null;
+      if (t.type === "blank") {
+        t.userVal = null;
+        t.dieIdx = null;
+      }
     });
+    usedDice = [];
+    renderDice();
     activeSlotIdx = reverseTokens.findIndex(t => t.type === "blank");
     renderSlotExpressionBox();
     evaluateExpression();
@@ -2838,6 +2905,11 @@ function submit() {
   }
 
   if (currentMode === "reverse") {
+    const emptySlots = reverseTokens.filter(t => t.type === "blank" && t.userVal === null).length;
+    if (emptySlots > 0) {
+      alert(`Place all 5 rolled dice into the blank slots first (${emptySlots} remaining)!`);
+      return;
+    }
     if (score !== 0) {
       alert(`Not quite! That evaluates to ${result}, target is ${target}.`);
       return;
