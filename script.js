@@ -873,18 +873,52 @@ function computeExactGolfReachableMap(dice, blockedOps = [], minTarget = 1, maxT
 }
 
 // ==================== GUARANTEED-SOLVABLE PUZZLE ENGINE ====================
-function hasNestedParentheses(expr) {
-  let depth = 0;
-  let maxDepth = 0;
+function getParenPairsWithDepth(expr) {
+  const stack = [];
+  const pairs = [];
   for (let i = 0; i < expr.length; i++) {
     if (expr[i] === "(") {
-      depth++;
-      if (depth > maxDepth) maxDepth = depth;
+      stack.push({ openIdx: i, depth: stack.length + 1 });
     } else if (expr[i] === ")") {
-      depth--;
+      if (stack.length > 0) {
+        const top = stack.pop();
+        pairs.push({ openIdx: top.openIdx, closeIdx: i, depth: top.depth });
+      }
     }
   }
-  return maxDepth >= 2;
+  return pairs;
+}
+
+function isParenPairEssential(expr, openIdx, closeIdx) {
+  const inner = expr.slice(openIdx + 1, closeIdx);
+  // Must enclose at least one binary operator (+, -, *, /, ^)
+  if (!/[+\-*/^]/.test(inner)) return false;
+  try {
+    const baseVal = evaluateExpressionSafe(expr);
+    if (!Number.isFinite(baseVal)) return false;
+    const withoutPair = expr.slice(0, openIdx) + inner + expr.slice(closeIdx + 1);
+    const strippedVal = evaluateExpressionSafe(withoutPair);
+    if (!Number.isFinite(strippedVal)) return true;
+    return Math.abs(baseVal - strippedVal) > 1e-9;
+  } catch (e) {
+    // If removing the parentheses breaks syntax/concatenation (e.g. `2(3+4)` -> `23+4`), they were essential
+    return true;
+  }
+}
+
+function hasMeaningfulParentheses(expr) {
+  const pairs = getParenPairsWithDepth(expr);
+  return pairs.some(p => isParenPairEssential(expr, p.openIdx, p.closeIdx));
+}
+
+function hasNestedParentheses(expr) {
+  const pairs = getParenPairsWithDepth(expr);
+  const essentialPairs = pairs.filter(p => isParenPairEssential(expr, p.openIdx, p.closeIdx));
+  if (essentialPairs.length < 2) return false;
+  // At least one essential pair must be strictly nested inside another essential pair
+  return essentialPairs.some(inner =>
+    essentialPairs.some(outer => outer.openIdx < inner.openIdx && inner.closeIdx < outer.closeIdx)
+  );
 }
 
 function isValidAlternatingParitySequence(digits) {
@@ -1003,6 +1037,7 @@ function generateSolvablePuzzle(options = {}) {
       }
 
       if (requiredOps.some(req => !expr.includes(req))) continue;
+      if (requiredOps.includes("(") && !hasMeaningfulParentheses(expr)) continue;
       if (requireNestedParens && !hasNestedParentheses(expr)) continue;
 
       let violatesMax = false;
@@ -1507,13 +1542,13 @@ function getGolfHolePuzzle(courseIdx, holeIdx) {
 }
 
 function initGolfCourseRound(courseIdx, forceReset = false) {
-  if (!localStorage.getItem("qu0xGolfSchemaV38")) {
+  if (!localStorage.getItem("qu0xGolfSchemaV52")) {
     if (savedGolfRounds && savedGolfRounds.courses) {
       delete savedGolfRounds.courses.gorge;
       delete savedGolfRounds.courses.fjord;
       localStorage.setItem("qu0xGolfInProgress", JSON.stringify(savedGolfRounds));
     }
-    localStorage.setItem("qu0xGolfSchemaV38", "1");
+    localStorage.setItem("qu0xGolfSchemaV52", "1");
   }
   if (typeof courseIdx !== "number" || courseIdx < 0 || courseIdx >= golfCourses.length) {
     courseIdx = 0;
@@ -2619,6 +2654,10 @@ function submit() {
         if (!rawExpr.includes(req)) {
           const reqLabel = req === "(" ? "parentheses ( )" : `'${req}'`;
           alert(`Rule Violation: Your expression must include ${reqLabel}!`);
+          return;
+        }
+        if (req === "(" && !hasMeaningfulParentheses(rawExpr)) {
+          alert("Rule Violation: No fake parentheses! Your ( ) must actually change the order of operations (e.g. (2 + 3) * 4).");
           return;
         }
       }
