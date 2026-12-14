@@ -1108,8 +1108,8 @@ function buildDailyReversePuzzle(day) {
     seed,
     diceCount: 5,
     minTarget: 1,
-    maxTarget: 100,
-    allowFact: false
+    maxTarget: 120,
+    allowFact: true
   });
 
   const rawChars = puzzle.sampleExpr.replace(/\s+/g, "").split("");
