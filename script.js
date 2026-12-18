@@ -372,15 +372,29 @@ function buildChainBoard() {
     alternateParityDice: Boolean(rule.alternateParityDice)
   };
 
-  const carryDice = chainHistory.slice(-4);
-  const smallCount = Math.max(0, 5 - carryDice.length);
-  const baseDice = Array.from({ length: smallCount }, () => Math.floor(rand() * 6) + 1).concat(carryDice);
+  // Keep a deterministic seeded base 5-die roll for this level so the 1 remaining starter die stays consistent!
+  const baseSeed = (currentChainLevelIdx + 1) * 61211 + 1319;
+  const baseRand = mulberry32(baseSeed);
+  const starterDice = Array.from({ length: 5 }, () => Math.floor(baseRand() * 6) + 1);
 
-  // Rounds 1-4 stay strictly < 20 so carry-over silk dice stay 1..19.
-  // Round 5 Finale jumps up to a higher boss target scaled by level!
+  // Each solved round swaps one starter die out for a random 7–9 die:
+  // R1: 5 starter (1–6)
+  // R2: 4 starter + 1 new (7–9)
+  // R3: 3 starter + 2 new (7–9)
+  // R4: 2 starter + 3 new (7–9)
+  // R5 (Finale): 1 starter + 4 new (7–9)
+  const carryDice = [];
+  for (let r = 1; r < chainStep; r++) {
+    const swapRand = mulberry32((currentChainLevelIdx + 1) * 7717 + r * 997);
+    carryDice.push(7 + Math.floor(swapRand() * 3)); // 7, 8, or 9
+  }
+  const keepCount = Math.max(0, 5 - carryDice.length);
+  const baseDice = starterDice.slice(0, keepCount).concat(carryDice);
+
+  // Random targets across all 5 rounds (Round 5 Finale jumps even higher!)
   const diffBoost = Math.floor((currentChainLevelIdx / TOTAL_CHAIN_LEVELS) * 180);
-  const minT = isFinale ? (25 + Math.floor(diffBoost * 0.35)) : 1;
-  const maxT = isFinale ? (120 + diffBoost) : 19;
+  const minT = isFinale ? (40 + Math.floor(diffBoost * 0.4)) : 10;
+  const maxT = isFinale ? (140 + diffBoost) : (85 + Math.floor(diffBoost * 0.45));
 
   const puz = generateSolvablePuzzle({
     seed: seed + 77,
@@ -402,7 +416,7 @@ function buildChainBoard() {
 
   diceValues = baseDice.slice();
   requiredDiceCount = diceValues.length;
-  target = isFinale ? puz.target : Math.max(1, Math.min(19, puz.target));
+  target = puz.target;
 }
 
 function renderChainLevelGrid() {
@@ -451,19 +465,23 @@ function renderChainUI() {
       ? `👑 FINALE — Round 5 / ${CHAIN_TOTAL_STEPS}`
       : `Round ${chainStep} / ${CHAIN_TOTAL_STEPS} • ${cfg.worldName}`;
   }
+  const swappedList = [];
+  for (let r = 1; r < chainStep; r++) {
+    const swapRand = mulberry32((currentChainLevelIdx + 1) * 7717 + r * 997);
+    swappedList.push(7 + Math.floor(swapRand() * 3));
+  }
   if (carry) {
-    const carryList = chainHistory.slice(-4);
     if (isFinale) {
-      carry.innerText = `Finale Target (${target}) • Carry-Over Dice: ${carryList.join(", ")}`;
-    } else if (carryList.length > 0) {
-      carry.innerText = `Carry-Over Dice (${carryList.length}/4): ${carryList.join(", ")} • Rounds 1–4 stay < 20!`;
+      carry.innerText = `Finale Target (${target}) • 4 Swapped Dice (7–9): ${swappedList.join(", ")}`;
+    } else if (swappedList.length > 0) {
+      carry.innerText = `Swapped Dice (${swappedList.length}/4): ${swappedList.join(", ")} • Random targets!`;
     } else {
-      carry.innerText = `Round 1: Fresh dice • Target (${target}) carries into Round 2!`;
+      carry.innerText = `Round 1: 5 starter dice • Each solve swaps 1 die for a random 7–9!`;
     }
   }
   if (ruleBadge) ruleBadge.innerText = cfg.rule.label || "Standard Rules";
   if (sbStep) sbStep.innerText = `${chainStep} / ${CHAIN_TOTAL_STEPS}`;
-  if (sbCarry) sbCarry.innerText = chainHistory.length > 0 ? chainHistory.slice(-4).map(v => `${v}`).join(", ") : "None (Round 1)";
+  if (sbCarry) sbCarry.innerText = swappedList.length > 0 ? swappedList.join(", ") : "None (Round 1)";
   if (sbDone) sbDone.innerText = `${clearedCount} / ${TOTAL_CHAIN_LEVELS}`;
   if (prevBtn) prevBtn.disabled = currentChainLevelIdx <= 0;
   if (nextBtn) nextBtn.disabled = currentChainLevelIdx >= TOTAL_CHAIN_LEVELS - 1;
