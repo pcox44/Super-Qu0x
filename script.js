@@ -5530,35 +5530,35 @@ function incAchCounter(key, by = 1) {
 
 function buildAll500Achievements() {
   const list = [];
-  const push = (id, cat, icon, title, desc) => {
-    list.push({ id, cat, icon, title, desc });
+  const push = (id, cat, icon, title, desc, isHidden = false) => {
+    list.push({ id, cat, icon, title, desc, isHidden });
   };
 
   // --- ICONIC GOOFY & BLUNDER ACHIEVEMENTS (Just a few exact misses: 1, 100, negative, plus creative blunders) ---
-  push("goofy_off_1", "goofy", "🤏", "A Hair's Breadth", "Submit an answer off by exactly 1.");
-  push("goofy_off_100", "goofy", "💯", "Centurion of Wrong", "Submit an answer off by 100 or more.");
-  push("goofy_off_1000", "goofy", "🛰️", "Low Earth Orbit", "Submit an answer off by 1,000 or more.");
-  push("goofy_off_100000", "goofy", "🪐", "Wrong Solar System", "Submit an answer off by 100,000 or more.");
-  push("goofy_neg_submit", "goofy", "🥶", "Below Sea Level", "Submit a negative result.");
-  push("goofy_huge_neg", "goofy", "📉", "Financial Crisis", "Submit a result below -100.");
-  push("goofy_zero_submit", "goofy", "🕳️", "Absolute Zero Effort", "Submit an answer evaluating to 0 when the target isn't 0.");
-  push("goofy_pow_tower", "goofy", "🗼", "Babel's Exponent", "Submit an expression with 2 or more '^' operators.");
-  push("goofy_fact_fan", "goofy", "❗", "Indoor Voice, Please", "Submit an expression with 2 or more '!' operators.");
-  push("goofy_paren_party", "goofy", "🎀", "Russian Nesting Math", "Submit an expression with 3 or more pairs of parentheses.");
+  push("goofy_off_1", "goofy", "🤏", "A Hair's Breadth", "Submit an answer off by exactly 1.", true);
+  push("goofy_off_100", "goofy", "💯", "Centurion of Wrong", "Submit an answer off by 100 or more.", true);
+  push("goofy_off_1000", "goofy", "🛰️", "Low Earth Orbit", "Submit an answer off by 1,000 or more.", true);
+  push("goofy_off_100000", "goofy", "🪐", "Wrong Solar System", "Submit an answer off by 100,000 or more.", true);
+  push("goofy_neg_submit", "goofy", "🥶", "Below Sea Level", "Submit a negative result.", true);
+  push("goofy_huge_neg", "goofy", "📉", "Financial Crisis", "Submit a result below -100.", true);
+  push("goofy_zero_submit", "goofy", "🕳️", "Absolute Zero Effort", "Submit an answer evaluating to 0 when the target isn't 0.", true);
+  push("goofy_pow_tower", "goofy", "🗼", "Babel's Exponent", "Submit an expression with 2 or more '^' operators.", true);
+  push("goofy_fact_fan", "goofy", "❗", "Indoor Voice, Please", "Submit an expression with 2 or more '!' operators.", true);
+  push("goofy_paren_party", "goofy", "🎀", "Russian Nesting Math", "Submit an expression with 3 or more pairs of parentheses.", true);
 
   // --- CREATIVE GOLF ACHIEVEMENTS ---
-  push("golf_bogey_bob", "golf", "🏌️", "Bogey Bob", "Finish an 18-hole Golf course with ALL bogeys (+1 on every hole).");
-  push("golf_all_albatross", "golf", "🦅", "Albatross Armada", "Finish an 18-hole Golf course with ALL albatrosses (-3 on every hole).");
-  push("golf_all_eagle", "golf", "🦅", "Bald Eagle Dynasty", "Finish an 18-hole Golf course with ALL eagles (-2 on every hole).");
-  push("golf_all_birdie", "golf", "🐦", "Dawn Chorus", "Finish an 18-hole Golf course with ALL birdies (-1 on every hole).");
-  push("golf_all_par", "golf", "🎯", "Dead-Center Metronome", "Finish an 18-hole Golf course with ALL pars (0 on every hole).");
-  push("golf_round_minus_50", "golf", "🏆", "Break the Scorecard", "Score -50 or better in a single 18-hole Golf round.");
-  push("golf_round_minus_40", "golf", "💎", "Unicorn on the Fairway", "Score -40 or better in a single 18-hole Golf round.");
-  push("golf_round_minus_30", "golf", "🔥", "Green Jacket Reserved", "Score -30 or better in a single 18-hole Golf round.");
-  push("golf_round_minus_20", "golf", "🌟", "Tour Card Acquired", "Score -20 or better in a single 18-hole Golf round.");
-  push("golf_round_minus_10", "golf", "⛳", "Weekend Warrior No More", "Score -10 or better in a single 18-hole Golf round.");
-  push("golf_round_even", "golf", "⚖️", "Thanos Would Approve", "Finish an 18-hole Golf round at exactly Even Par (0).");
-  push("golf_round_plus_18", "golf", "😅", "Scenic Cart Path", "Finish an 18-hole Golf round at +18 or worse.");
+  push("golf_bogey_bob", "golf", "🏌️", "Bogey Bob", "Finish an 18-hole Golf course with ALL bogeys (+1 on every hole).", true);
+  push("golf_all_albatross", "golf", "🦅", "Albatross Armada", "Finish an 18-hole Golf course with ALL albatrosses (-3 on every hole).", true);
+  push("golf_all_eagle", "golf", "🦅", "Bald Eagle Dynasty", "Finish an 18-hole Golf course with ALL eagles (-2 on every hole).", true);
+  push("golf_all_birdie", "golf", "🐦", "Dawn Chorus", "Finish an 18-hole Golf course with ALL birdies (-1 on every hole).", true);
+  push("golf_all_par", "golf", "🎯", "Dead-Center Metronome", "Finish an 18-hole Golf course with ALL pars (0 on every hole).", true);
+  push("golf_round_minus_50", "golf", "🏆", "Break the Scorecard", "Score -50 or better in a single 18-hole Golf round.", true);
+  push("golf_round_minus_40", "golf", "💎", "Unicorn on the Fairway", "Score -40 or better in a single 18-hole Golf round.", true);
+  push("golf_round_minus_30", "golf", "🔥", "Green Jacket Reserved", "Score -30 or better in a single 18-hole Golf round.", true);
+  push("golf_round_minus_20", "golf", "🌟", "Tour Card Acquired", "Score -20 or better in a single 18-hole Golf round.", true);
+  push("golf_round_minus_10", "golf", "⛳", "Weekend Warrior No More", "Score -10 or better in a single 18-hole Golf round.", true);
+  push("golf_round_even", "golf", "⚖️", "Thanos Would Approve", "Finish an 18-hole Golf round at exactly Even Par (0).", true);
+  push("golf_round_plus_18", "golf", "😅", "Scenic Cart Path", "Finish an 18-hole Golf round at +18 or worse.", true);
 
   // --- CREATIVE MISS COUNT MILESTONES (20) ---
   const missNames = [
@@ -5571,7 +5571,7 @@ function buildAll500Achievements() {
   ];
   for (let i = 0; i < missNames.length; i++) {
     const n = (i + 1) * 5;
-    push(`goofy_miss_${n}`, "goofy", "🤡", missNames[i], `Submit an incorrect answer ${n} times.`);
+    push(`goofy_miss_${n}`, "goofy", "🤡", missNames[i], `Submit an incorrect answer ${n} times.`, true);
   }
 
   // --- GOLF BIRDIE / EAGLE / ALBATROSS / PAR / BOGEY HUNTERS (75) ---
@@ -5813,22 +5813,24 @@ function renderAchievementsUI() {
     if (state === "unlocked" && !isU) return false;
     if (state === "locked" && isU) return false;
     if (q) {
-      const hay = (a.title + " " + (isU ? a.desc : "")).toLowerCase();
+      const showDesc = isU || !a.isHidden;
+      const hay = (a.title + " " + (showDesc ? a.desc : "")).toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
   });
 
   grid.innerHTML = "";
-  for (const a of filtered.slice(0, 200)) {
+  for (const a of filtered) {
     const isU = Boolean(unlockedAchievements[a.id]);
+    const showDesc = isU || !a.isHidden;
     const card = document.createElement("div");
-    card.className = "ach-card" + (isU ? " unlocked" : "");
+    card.className = "ach-card" + (isU ? " unlocked" : "") + (!isU && a.isHidden ? " mystery" : "");
     card.innerHTML = `
-      <div class="ach-card-icon">${isU ? a.icon : "🔒"}</div>
+      <div class="ach-card-icon">${isU ? a.icon : (a.isHidden ? "❓" : "🔒")}</div>
       <div>
         <div class="ach-card-title">${a.title}</div>
-        <div class="ach-card-desc">${isU ? a.desc : "??? — Hidden until unlocked"}</div>
+        <div class="ach-card-desc">${showDesc ? a.desc : "??? — Mystery achievement (unlock to reveal)"}</div>
       </div>
     `;
     grid.appendChild(card);
