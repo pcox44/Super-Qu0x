@@ -4438,13 +4438,13 @@ function updateStatsModal() {
   document.getElementById("statEliteSolved").innerText = eliteCleared;
   document.getElementById("statDailyGolfSolved").innerText = dailyGolfCleared;
   document.getElementById("statCampaignLvl").innerText = `${campCleared} / 1000`;
-  document.getElementById("statCampaignStars").innerText = `${totalStars} ⭐`;
+  const q9StatEl = document.getElementById("statQu0x9Cleared"); if (q9StatEl) q9StatEl.innerText = `${Object.keys(qu0x9ClearedLevels).length} / ${TOTAL_QU0X9_LEVELS}`;
   document.getElementById("statGolfCourses").innerText = `${golfCoursesCleared} / ${golfCourses.length}`;
   renderDailyHeatmap();
 
   const allAchs = buildAllAchievements();
   const unlockedCount = allAchs.filter(a => a.unlocked).length;
-  document.getElementById("achUnlockedCounter").innerText = `${unlockedCount} / ${allAchs.length}`;
+  const achCtrEl = document.getElementById("achUnlockedCounter"); if (achCtrEl && typeof ALL_500_ACHIEVEMENTS !== "undefined") achCtrEl.innerText = `${Object.keys(unlockedAchievements).length} / ${ALL_500_ACHIEVEMENTS.length}`; if (typeof renderAchievementsUI === "function") renderAchievementsUI();
 
   const filter = document.getElementById("achFilterSelect").value;
   const filtered = filter === "all" ? allAchs : allAchs.filter(a => a.cat === filter);
