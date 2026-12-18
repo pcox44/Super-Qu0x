@@ -8,7 +8,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=71" />
+  <link rel="stylesheet" href="style.css?v=72" />
 </head>
 <body>
   <!-- Clean Two-Tier Header -->
@@ -54,7 +54,7 @@
         <div class="mode-section-buttons">
           <button class="mode-tab" data-mode="campaign">🗺️ Campaign</button>
           <button class="mode-tab" data-mode="golf">⛳ Golf (18)</button>
-          <button class="mode-tab" data-mode="chain">🔗 Chain</button>
+          <button class="mode-tab" data-mode="qu0x9">🔢 Qu0x9</button>
           <button class="mode-tab" data-mode="timed">⏱️ Timed</button>
           <button class="mode-tab" data-mode="sandbox">🧪 Sandbox</button>
         </div>
@@ -73,7 +73,7 @@
         <li><strong>⛳ Golf (Daily):</strong> One daily hole with stroke-tiered scoring — score <strong>Par or better</strong> to clear the day, and replay anytime to push toward Albatross (−3)!</li>
         <li><strong>⚡ Qu0x! 100 (Weekly):</strong> One shared set of 5 random dice each week (repeats allowed, all ops unlocked). Solve every integer from <strong>1–100</strong> in any order, with escalating lightning pulses every 10 solved and a full thunderstorm at 100/100!</li>
         <li><strong>🗺️ Campaign:</strong> 1,000 procedural mutator levels across 20 Worlds (Level 1 of every World unlocked!) with a <strong>1 / 2 / 3 Star</strong> efficiency rating.</li>
-        <li><strong>🔗 Chain:</strong> 100 5-round chain levels with Campaign-style rules and random targets. After each round you solve, one of your starting dice is randomly replaced by a <strong>7–12</strong> die—so Round 5 (Finale) has 4 new dice you didn't start with!</li>
+        <li><strong>🔢 Qu0x9:</strong> 1,000 procedural levels using 5 dice rolled from <strong>1–9</strong> with Campaign-style rules and a full 1,000-level browser!</li>
         <li><strong>⏱️ Timed:</strong> Sprint through 5, 10, 15, 25, or 50 Qu0x!s as fast as possible.</li>
         <li><strong>⛳ Golf (18):</strong> 20 full 18-hole courses with stroke-tiered scoring & hole retries! Costs: <code>+ − ( )</code> = 1, <code>* /</code> = 2, <code>^ !</code> = 3.</li>
         <li><strong>🧪 Sandbox:</strong> Build custom boards with your choice of dice count (3–6), target range, and operator locks.</li>
@@ -131,32 +131,29 @@
       <div id="weekly100Grid" class="weekly100-grid"></div>
     </div>
 
-    <!-- TARGET CHAIN MODE PANEL -->
-    <div id="chainPanel" class="mode-panel hidden">
+    <!-- QU0X9 MODE PANEL (1,000 LEVELS, DICE 1–9) -->
+    <div id="qu0x9Panel" class="mode-panel hidden">
       <div class="campaign-top-row">
-        <button id="prevChainLvlBtn" class="action-pill-btn secondary" title="Previous Chain Level">◀</button>
+        <button id="prevQu0x9LvlBtn" class="action-pill-btn secondary" title="Previous Qu0x9 Level">◀</button>
         <div class="campaign-title-group">
-          <div id="chainWorldBadge" class="world-badge">Chain • Level 1 / 100</div>
-          <div id="chainStageTitle" class="stage-title">Round 1 / 5</div>
+          <div id="qu0x9WorldBadge" class="world-badge">Qu0x9 • World 1</div>
+          <div id="qu0x9StageTitle" class="stage-title">Level 1 / 1000</div>
         </div>
-        <button id="nextChainLvlBtn" class="action-pill-btn secondary" title="Next Chain Level">▶</button>
-        <button id="toggleChainBrowserBtn" class="action-pill-btn">📋 Levels</button>
-        <button id="restartChainBtn" class="action-pill-btn secondary" title="Restart current Chain Level from Round 1">🔄 Restart</button>
+        <button id="nextQu0x9LvlBtn" class="action-pill-btn secondary" title="Next Qu0x9 Level">▶</button>
+        <button id="toggleQu0x9BrowserBtn" class="action-pill-btn">📋 Levels</button>
       </div>
 
       <div class="campaign-rule-row">
-        <span id="chainRuleBadge" class="mutator-badge">Standard Rules</span>
-        <span id="chainCarryBadge" class="par-badge">Round 1: Fresh dice • Target carries into Round 2!</span>
+        <span id="qu0x9RuleBadge" class="mutator-badge">Standard Rules</span>
+        <span id="qu0x9InfoBadge" class="par-badge">🎲 5 Dice (1–9)</span>
       </div>
 
-      <div id="chainStepsRow" class="chain-steps-row"></div>
-
-      <div id="chainBrowser" class="campaign-browser hidden">
+      <div id="qu0x9Browser" class="campaign-browser hidden">
         <div class="browser-controls">
-          <span class="sub-badge">100 Chain Levels — Click any level to jump</span>
-          <button id="chainJumpLatestBtn" class="action-pill-btn secondary">🚀 Next Open</button>
+          <select id="qu0x9WorldSelect"></select>
+          <button id="qu0x9JumpLatestBtn" class="action-pill-btn secondary">🚀 Next Open</button>
         </div>
-        <div id="chainLevelGrid" class="campaign-level-grid"></div>
+        <div id="qu0x9LevelGrid" class="campaign-level-grid"></div>
       </div>
     </div>
 
@@ -367,10 +364,9 @@
         <p><strong>Total Qu0x!s (All Modes):</strong> <span class="global-total-qu0x">0</span></p>
       </div>
 
-      <div class="scoreboard hidden" id="chainScoreboard">
-        <p><strong>Chain Step:</strong> <span id="chainSbStep">1 / 5</span></p>
-        <p><strong>Carry-Over Die:</strong> <span id="chainSbCarry">None (Round 1)</span></p>
-        <p><strong>Chain Levels Cleared:</strong> <span id="chainSbCompleted">0 / 100</span></p>
+      <div class="scoreboard hidden" id="qu0x9Scoreboard">
+        <p><strong>Qu0x9 Level:</strong> <span id="qu0x9SbLevel">1 / 1000</span></p>
+        <p><strong>Cleared:</strong> <span id="qu0x9SbCompleted">0 / 1000</span></p>
         <p><strong>Total Qu0x!s (All Modes):</strong> <span class="global-total-qu0x">0</span></p>
       </div>
       <div class="scoreboard hidden" id="timedScoreboard">
@@ -580,6 +576,6 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-  <script src="script.js?v=71"></script>
+  <script src="script.js?v=72"></script>
 </body>
 </html>

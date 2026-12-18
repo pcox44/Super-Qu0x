@@ -13,9 +13,7 @@ const QU0X_DATA_KEYS = [
   "qu0xGolfStats",
   "qu0xGolfInProgress",
   "qu0xWeekly100Data",
-  "qu0xChainsCompleted",
-  "qu0xChainCleared",
-  "qu0xChainInProgress"
+  "qu0x9Cleared"
 ];
 
 let currentUserProfile = JSON.parse(localStorage.getItem("qu0xCurrentUser") || "null");
@@ -274,90 +272,50 @@ ${expr}`);
 }
 
 
-// ==================== TARGET CHAIN MODE (100 LEVELS, RESTRICTIONS & FINALE TARGET) ====================
-const TOTAL_CHAIN_LEVELS = 100;
-const CHAIN_TOTAL_STEPS = 5;
-let currentChainLevelIdx = 0; // 0..999
-let chainStep = 1; // 1..5
-let chainCarryVal = null; // Previous target (1..19) carried into next round's 5 dice
-let chainHistory = []; // Array of solved target numbers in current chain
-let chainClearedLevels = JSON.parse(localStorage.getItem("qu0xChainCleared") || "{}");
-let chainInProgress = JSON.parse(localStorage.getItem("qu0xChainInProgress") || "{}");
-let chainsCompletedCount = Number(localStorage.getItem("qu0xChainsCompleted") || 0);
+// ==================== QU0X9 MODE (1,000 LEVELS, DICE 1–9) ====================
+const TOTAL_QU0X9_LEVELS = 1000;
+const QU0X9_LEVELS_PER_WORLD = 50;
+let currentQu0x9LevelIdx = 0; // 0..999
+let qu0x9ClearedLevels = JSON.parse(localStorage.getItem("qu0x9Cleared") || "{}");
 
-function saveChainProgress(levelIdx) {
-  if (chainStep > 1 || chainHistory.length > 0) {
-    chainInProgress[levelIdx] = {
-      step: chainStep,
-      carryVal: chainCarryVal,
-      history: chainHistory.slice()
-    };
-  } else {
-    delete chainInProgress[levelIdx];
-  }
-  localStorage.setItem("qu0xChainInProgress", JSON.stringify(chainInProgress));
-}
-
-function clearChainProgress(levelIdx) {
-  if (chainInProgress[levelIdx]) {
-    delete chainInProgress[levelIdx];
-    localStorage.setItem("qu0xChainInProgress", JSON.stringify(chainInProgress));
-  }
-}
-
-function getChainLevelConfig(levelIdx) {
+function getQu0x9LevelConfig(levelIdx) {
   const cfg = getCampaignLevelConfig(levelIdx);
-  const rule = cfg.rule || { label: "Standard Rules", minTarget: 1, maxTarget: 19 };
   return {
     levelIdx,
+    worldIdx: Math.floor(levelIdx / QU0X9_LEVELS_PER_WORLD),
     worldName: cfg.worldName,
-    rule
+    rule: cfg.rule || { label: "Standard Rules", minTarget: 1, maxTarget: 100 },
+    isBoss: (levelIdx + 1) % QU0X9_LEVELS_PER_WORLD === 0
   };
 }
 
-function populateChainLevelSelect() {
-  const sel = document.getElementById("chainLevelSelect");
-  if (!sel || sel.options.length === TOTAL_CHAIN_LEVELS) {
-    if (sel) sel.value = String(currentChainLevelIdx);
+function populateQu0x9WorldSelect() {
+  const sel = document.getElementById("qu0x9WorldSelect");
+  if (!sel || sel.options.length === 20) {
+    if (sel) sel.value = String(Math.floor(currentQu0x9LevelIdx / QU0X9_LEVELS_PER_WORLD));
     return;
   }
   sel.innerHTML = "";
-  for (let i = 0; i < TOTAL_CHAIN_LEVELS; i++) {
+  for (let w = 0; w < 20; w++) {
+    const startIdx = w * QU0X9_LEVELS_PER_WORLD;
+    const cfg = getQu0x9LevelConfig(startIdx);
     const opt = document.createElement("option");
-    opt.value = String(i);
-    const donePrefix = chainClearedLevels[i] ? "✅ " : "";
-    const cfg = getChainLevelConfig(i);
-    opt.text = `${donePrefix}Chain Lv. ${i + 1} (${cfg.worldName})`;
+    opt.value = String(w);
+    opt.text = `World ${w + 1}: ${cfg.worldName} (${startIdx + 1}–${startIdx + QU0X9_LEVELS_PER_WORLD})`;
     sel.appendChild(opt);
   }
-  sel.value = String(currentChainLevelIdx);
+  sel.value = String(Math.floor(currentQu0x9LevelIdx / QU0X9_LEVELS_PER_WORLD));
 }
 
-function startChainLevel(levelIdx, forceRestart = false) {
-  currentChainLevelIdx = Math.max(0, Math.min(TOTAL_CHAIN_LEVELS - 1, levelIdx));
-  const saved = !forceRestart ? chainInProgress[currentChainLevelIdx] : null;
-  if (saved && typeof saved.step === "number" && saved.step >= 1 && saved.step <= CHAIN_TOTAL_STEPS) {
-    chainStep = saved.step;
-    chainCarryVal = saved.carryVal ?? null;
-    chainHistory = Array.isArray(saved.history) ? saved.history.slice() : [];
-  } else {
-    chainStep = 1;
-    chainCarryVal = null;
-    chainHistory = [];
-    if (forceRestart) clearChainProgress(currentChainLevelIdx);
-  }
+function startQu0x9Level(levelIdx) {
+  currentQu0x9LevelIdx = Math.max(0, Math.min(TOTAL_QU0X9_LEVELS - 1, levelIdx));
   renderGame(currentDay);
 }
 
-function startNewChain() {
-  startChainLevel(currentChainLevelIdx, true);
-}
-
-function buildChainBoard() {
-  const cfg = getChainLevelConfig(currentChainLevelIdx);
+function buildQu0x9Board() {
+  const cfg = getQu0x9LevelConfig(currentQu0x9LevelIdx);
   const rule = cfg.rule;
-  const isFinale = chainStep === CHAIN_TOTAL_STEPS;
-  const seed = (currentChainLevelIdx + 1) * 61211 + chainStep * 1319;
+  const seed = (currentQu0x9LevelIdx + 1) * 81919 + 421;
   const rand = mulberry32(seed);
 
   activeConstraints = {
@@ -372,32 +330,17 @@ function buildChainBoard() {
     alternateParityDice: Boolean(rule.alternateParityDice)
   };
 
-  // Keep a deterministic seeded base 5-die roll for this level so the 1 remaining starter die stays consistent!
-  const baseSeed = (currentChainLevelIdx + 1) * 61211 + 1319;
-  const baseRand = mulberry32(baseSeed);
-  const starterDice = Array.from({ length: 5 }, () => Math.floor(baseRand() * 6) + 1);
+  // 5 dice rolled strictly from 1–9
+  diceValues = Array.from({ length: 5 }, () => 1 + Math.floor(rand() * 9));
+  requiredDiceCount = diceValues.length;
 
-  // Each solved round swaps one starter die out for a random 7–12 die:
-  // R1: 5 starter (1–6)
-  // R2: 4 starter + 1 new (7–12)
-  // R3: 3 starter + 2 new (7–12)
-  // R4: 2 starter + 3 new (7–12)
-  // R5 (Finale): 1 starter + 4 new (7–12)
-  const carryDice = [];
-  for (let r = 1; r < chainStep; r++) {
-    const swapRand = mulberry32((currentChainLevelIdx + 1) * 7717 + r * 997);
-    carryDice.push(7 + Math.floor(swapRand() * 6)); // 7, 8, 9, 10, 11, or 12
-  }
-  const keepCount = Math.max(0, 5 - carryDice.length);
-  const baseDice = starterDice.slice(0, keepCount).concat(carryDice);
-
-  // Targets for Chain can be anything 1–100!
-  const minT = 1;
-  const maxT = 100;
+  const diffBoost = Math.floor((currentQu0x9LevelIdx / TOTAL_QU0X9_LEVELS) * 180);
+  const minT = cfg.isBoss ? (40 + Math.floor(diffBoost * 0.3)) : 1;
+  const maxT = cfg.isBoss ? (160 + diffBoost) : (100 + Math.floor(diffBoost * 0.5));
 
   const puz = generateSolvablePuzzle({
-    seed: seed + 77,
-    diceCount: baseDice.length,
+    seed: seed + 99,
+    diceCount: diceValues.length,
     minTarget: minT,
     maxTarget: maxT,
     blockedOps: activeConstraints.blockedOps,
@@ -413,96 +356,60 @@ function buildChainBoard() {
     allowPow: true
   });
 
-  diceValues = baseDice.slice();
-  requiredDiceCount = diceValues.length;
   target = puz.target;
 }
 
-function renderChainLevelGrid() {
-  const grid = document.getElementById("chainLevelGrid");
+function renderQu0x9LevelGrid(worldIdxOverride) {
+  const grid = document.getElementById("qu0x9LevelGrid");
   if (!grid) return;
+  const wIdx = typeof worldIdxOverride === "number"
+    ? worldIdxOverride
+    : Math.floor(currentQu0x9LevelIdx / QU0X9_LEVELS_PER_WORLD);
+  const start = wIdx * QU0X9_LEVELS_PER_WORLD;
+  const end = Math.min(TOTAL_QU0X9_LEVELS, start + QU0X9_LEVELS_PER_WORLD);
+
   grid.innerHTML = "";
-  for (let i = 0; i < TOTAL_CHAIN_LEVELS; i++) {
+  for (let i = start; i < end; i++) {
     const btn = document.createElement("button");
-    const isCleared = Boolean(chainClearedLevels[i]);
-    const inProg = chainInProgress[i];
-    const hasProgress = Boolean(inProg && inProg.step > 1);
-    btn.className = "level-tile" + (i === currentChainLevelIdx ? " active-tile" : "") + (isCleared ? " cleared-tile" : "");
-    const badge = isCleared ? '<span class="tile-stars">✅</span>' : (hasProgress ? `<span class="tile-stars">R${inProg.step}</span>` : '');
-    btn.innerHTML = `<span class="tile-num">${i + 1}</span>${badge}`;
-    btn.title = `Chain Level ${i + 1} — ${getChainLevelConfig(i).worldName}`;
+    const isCleared = Boolean(qu0x9ClearedLevels[i]);
+    btn.className = "level-tile" + (i === currentQu0x9LevelIdx ? " active-tile" : "") + (isCleared ? " cleared-tile" : "");
+    btn.innerHTML = `<span class="tile-num">${i + 1}</span>${isCleared ? '<span class="tile-stars">✅</span>' : ''}`;
+    btn.title = `Qu0x9 Level ${i + 1} — ${getQu0x9LevelConfig(i).worldName}`;
     btn.onclick = () => {
-      startChainLevel(i);
-      const browser = document.getElementById("chainBrowser");
+      startQu0x9Level(i);
+      const browser = document.getElementById("qu0x9Browser");
       if (browser) browser.classList.add("hidden");
     };
     grid.appendChild(btn);
   }
 }
 
-function renderChainUI() {
-  const cfg = getChainLevelConfig(currentChainLevelIdx);
-  const isFinale = chainStep === CHAIN_TOTAL_STEPS;
-  const clearedCount = Object.keys(chainClearedLevels).length;
+function renderQu0x9UI() {
+  populateQu0x9WorldSelect();
+  const cfg = getQu0x9LevelConfig(currentQu0x9LevelIdx);
+  const clearedCount = Object.keys(qu0x9ClearedLevels).length;
 
-  const worldBadge = document.getElementById("chainWorldBadge");
-  const stageTitle = document.getElementById("chainStageTitle");
-  const carry = document.getElementById("chainCarryBadge");
-  const ruleBadge = document.getElementById("chainRuleBadge");
-  const stepsRow = document.getElementById("chainStepsRow");
-  const sbStep = document.getElementById("chainSbStep");
-  const sbCarry = document.getElementById("chainSbCarry");
-  const sbDone = document.getElementById("chainSbCompleted");
-  const prevBtn = document.getElementById("prevChainLvlBtn");
-  const nextBtn = document.getElementById("nextChainLvlBtn");
+  const worldBadge = document.getElementById("qu0x9WorldBadge");
+  const stageTitle = document.getElementById("qu0x9StageTitle");
+  const ruleBadge = document.getElementById("qu0x9RuleBadge");
+  const sbLevel = document.getElementById("qu0x9SbLevel");
+  const sbDone = document.getElementById("qu0x9SbCompleted");
+  const prevBtn = document.getElementById("prevQu0x9LvlBtn");
+  const nextBtn = document.getElementById("nextQu0x9LvlBtn");
 
   if (worldBadge) {
-    worldBadge.innerText = `Chain • Level ${currentChainLevelIdx + 1} / ${TOTAL_CHAIN_LEVELS}`;
+    worldBadge.innerText = `Qu0x9 • World ${cfg.worldIdx + 1} • ${cfg.worldName}${cfg.isBoss ? " • 👑 BOSS" : ""}`;
   }
   if (stageTitle) {
-    stageTitle.innerText = isFinale
-      ? `👑 FINALE — Round 5 / ${CHAIN_TOTAL_STEPS}`
-      : `Round ${chainStep} / ${CHAIN_TOTAL_STEPS} • ${cfg.worldName}`;
-  }
-  const swappedList = [];
-  for (let r = 1; r < chainStep; r++) {
-    const swapRand = mulberry32((currentChainLevelIdx + 1) * 7717 + r * 997);
-    swappedList.push(7 + Math.floor(swapRand() * 6));
-  }
-  if (carry) {
-    if (isFinale) {
-      carry.innerText = `Finale Target (${target}) • 4 Swapped Dice (7–12): ${swappedList.join(", ")}`;
-    } else if (swappedList.length > 0) {
-      carry.innerText = `Swapped Dice (${swappedList.length}/4): ${swappedList.join(", ")} • Targets 1–100!`;
-    } else {
-      carry.innerText = `Round 1: 5 starter dice • Each solve swaps 1 die for a random 7–12!`;
-    }
+    stageTitle.innerText = `Level ${currentQu0x9LevelIdx + 1} / ${TOTAL_QU0X9_LEVELS}`;
   }
   if (ruleBadge) ruleBadge.innerText = cfg.rule.label || "Standard Rules";
-  if (sbStep) sbStep.innerText = `${chainStep} / ${CHAIN_TOTAL_STEPS}`;
-  if (sbCarry) sbCarry.innerText = swappedList.length > 0 ? swappedList.join(", ") : "None (Round 1)";
-  if (sbDone) sbDone.innerText = `${clearedCount} / ${TOTAL_CHAIN_LEVELS}`;
-  if (prevBtn) prevBtn.disabled = currentChainLevelIdx <= 0;
-  if (nextBtn) nextBtn.disabled = currentChainLevelIdx >= TOTAL_CHAIN_LEVELS - 1;
+  if (sbLevel) sbLevel.innerText = `${currentQu0x9LevelIdx + 1} / ${TOTAL_QU0X9_LEVELS}`;
+  if (sbDone) sbDone.innerText = `${clearedCount} / ${TOTAL_QU0X9_LEVELS}`;
+  if (prevBtn) prevBtn.disabled = currentQu0x9LevelIdx <= 0;
+  if (nextBtn) nextBtn.disabled = currentQu0x9LevelIdx >= TOTAL_QU0X9_LEVELS - 1;
 
-  if (stepsRow) {
-    stepsRow.innerHTML = "";
-    for (let s = 1; s <= CHAIN_TOTAL_STEPS; s++) {
-      const pill = document.createElement("span");
-      pill.className = "chain-step-pill";
-      if (s < chainStep) {
-        pill.classList.add("done");
-        pill.innerText = `✓ R${s}: ${chainHistory[s - 1] ?? ""}`;
-      } else if (s === chainStep) {
-        pill.classList.add("active");
-        pill.innerText = s === CHAIN_TOTAL_STEPS ? `👑 R5: ${target}` : `R${s}: ${target}`;
-      } else {
-        pill.innerText = s === CHAIN_TOTAL_STEPS ? `👑 R5` : `R${s}`;
-      }
-      stepsRow.appendChild(pill);
-    }
-  }
-  renderChainLevelGrid();
+  renderQu0x9LevelGrid(cfg.worldIdx);
 }
 
 // ==================== GLOBAL STATE ====================
@@ -2492,8 +2399,8 @@ function generatePuzzle(day) {
     requiredDiceCount = 5;
     target = null;
     activeConstraints = null;
-  } else if (currentMode === "chain") {
-    buildChainBoard();
+  } else if (currentMode === "qu0x9") {
+    buildQu0x9Board();
   } else if (currentMode === "sandbox") {
     generateSandboxBoard();
   }
@@ -3505,28 +3412,12 @@ function submit() {
     return;
   }
 
-  if (currentMode === "chain") {
-    chainHistory.push(target);
-    if (chainStep >= CHAIN_TOTAL_STEPS) {
-      clearChainProgress(currentChainLevelIdx);
-      chainClearedLevels[currentChainLevelIdx] = true;
-      localStorage.setItem("qu0xChainCleared", JSON.stringify(chainClearedLevels));
-      chainsCompletedCount = Object.keys(chainClearedLevels).length;
-      localStorage.setItem("qu0xChainsCompleted", String(chainsCompletedCount));
-      animateQu0x(currentChainLevelIdx + 5555);
-      alert(`👑 Chain Level ${currentChainLevelIdx + 1} Complete!\n${chainHistory.join(" → ")}`);
-      // Refresh dropdown checkmarks & advance to next level
-      const sel = document.getElementById("chainLevelSelect");
-      if (sel) sel.innerHTML = "";
-      const nextLvl = Math.min(TOTAL_CHAIN_LEVELS - 1, currentChainLevelIdx + 1);
-      startChainLevel(nextLvl);
-    } else {
-      chainCarryVal = target;
-      chainStep++;
-      saveChainProgress(currentChainLevelIdx);
-      playSoundFX("win_daily");
-      renderGame(currentDay);
-    }
+  if (currentMode === "qu0x9") {
+    qu0x9ClearedLevels[currentQu0x9LevelIdx] = true;
+    localStorage.setItem("qu0x9Cleared", JSON.stringify(qu0x9ClearedLevels));
+    playSoundFX("win_daily");
+    const nextLvl = Math.min(TOTAL_QU0X9_LEVELS - 1, currentQu0x9LevelIdx + 1);
+    startQu0x9Level(nextLvl);
     return;
   }
 
@@ -5089,7 +4980,7 @@ function renderGame(day) {
   if (currentMode === "timed") updateTimedScoreboard();
   if (currentMode === "golf") renderGolfUI();
   if (currentMode === "weekly100") renderWeekly100UI();
-  if (currentMode === "chain") renderChainUI();
+  if (currentMode === "qu0x9") renderQu0x9UI();
 
   updateConstraintButtonStates();
 }
@@ -5133,7 +5024,7 @@ function switchMode(newMode) {
 
   document.getElementById("weekly100Panel").classList.toggle("hidden", newMode !== "weekly100");
   targetBox.classList.toggle("hidden", newMode === "weekly100");
-  document.getElementById("chainPanel").classList.toggle("hidden", newMode !== "chain");
+  document.getElementById("qu0x9Panel").classList.toggle("hidden", newMode !== "qu0x9");
   document.getElementById("timedPanel").classList.toggle("hidden", newMode !== "timed");
   document.getElementById("campaignPanel").classList.toggle("hidden", newMode !== "campaign");
   document.getElementById("golfPanel").classList.toggle("hidden", newMode !== "golf");
@@ -5144,7 +5035,7 @@ function switchMode(newMode) {
   document.getElementById("eliteScoreboard").classList.toggle("hidden", newMode !== "elite");
   document.getElementById("dailyGolfScoreboard").classList.toggle("hidden", newMode !== "dailygolf");
   document.getElementById("weekly100Scoreboard").classList.toggle("hidden", newMode !== "weekly100");
-  document.getElementById("chainScoreboard").classList.toggle("hidden", newMode !== "chain");
+  document.getElementById("qu0x9Scoreboard").classList.toggle("hidden", newMode !== "qu0x9");
   document.getElementById("timedScoreboard").classList.toggle("hidden", newMode !== "timed");
   document.getElementById("campaignScoreboard").classList.toggle("hidden", newMode !== "campaign");
   document.getElementById("golfScoreboard").classList.toggle("hidden", newMode !== "golf");
@@ -5166,19 +5057,6 @@ function switchMode(newMode) {
     maxWeekIdx = getWeekIndex(new Date());
     currentWeekIdx = maxWeekIdx;
     lastWeekly100SolvedNum = null;
-  }
-
-  if (newMode === "chain") {
-    const saved = chainInProgress[currentChainLevelIdx];
-    if (saved && typeof saved.step === "number" && saved.step >= 1 && saved.step <= CHAIN_TOTAL_STEPS) {
-      chainStep = saved.step;
-      chainCarryVal = saved.carryVal ?? null;
-      chainHistory = Array.isArray(saved.history) ? saved.history.slice() : [];
-    } else {
-      chainStep = 1;
-      chainCarryVal = null;
-      chainHistory = [];
-    }
   }
 
   if (newMode === "golf") {
@@ -5583,53 +5461,47 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 
-document.addEventListener("DOMContentLoaded", () => {
-  const restartChainBtn = document.getElementById("restartChainBtn");
-  if (restartChainBtn) {
-    restartChainBtn.addEventListener("click", () => startNewChain());
-  }
-});
 
 
 document.addEventListener("DOMContentLoaded", () => {
-  const prevBtn = document.getElementById("prevChainLvlBtn");
-  const nextBtn = document.getElementById("nextChainLvlBtn");
-  const sel = document.getElementById("chainLevelSelect");
+  const prevBtn = document.getElementById("prevQu0x9LvlBtn");
+  const nextBtn = document.getElementById("nextQu0x9LvlBtn");
+  const toggleBtn = document.getElementById("toggleQu0x9BrowserBtn");
+  const browser = document.getElementById("qu0x9Browser");
+  const worldSel = document.getElementById("qu0x9WorldSelect");
+  const jumpBtn = document.getElementById("qu0x9JumpLatestBtn");
+
   if (prevBtn) {
     prevBtn.addEventListener("click", () => {
-      if (currentChainLevelIdx > 0) startChainLevel(currentChainLevelIdx - 1);
+      if (currentQu0x9LevelIdx > 0) startQu0x9Level(currentQu0x9LevelIdx - 1);
     });
   }
   if (nextBtn) {
     nextBtn.addEventListener("click", () => {
-      if (currentChainLevelIdx < TOTAL_CHAIN_LEVELS - 1) startChainLevel(currentChainLevelIdx + 1);
+      if (currentQu0x9LevelIdx < TOTAL_QU0X9_LEVELS - 1) startQu0x9Level(currentQu0x9LevelIdx + 1);
     });
   }
-  if (sel) {
-    sel.addEventListener("change", (e) => {
-      startChainLevel(Number(e.target.value));
-    });
-  }
-});
-
-
-document.addEventListener("DOMContentLoaded", () => {
-  const toggleBtn = document.getElementById("toggleChainBrowserBtn");
-  const browser = document.getElementById("chainBrowser");
-  const jumpBtn = document.getElementById("chainJumpLatestBtn");
   if (toggleBtn && browser) {
     toggleBtn.addEventListener("click", () => {
       browser.classList.toggle("hidden");
-      if (!browser.classList.contains("hidden")) renderChainLevelGrid();
+      if (!browser.classList.contains("hidden")) {
+        populateQu0x9WorldSelect();
+        renderQu0x9LevelGrid();
+      }
+    });
+  }
+  if (worldSel) {
+    worldSel.addEventListener("change", (e) => {
+      renderQu0x9LevelGrid(Number(e.target.value));
     });
   }
   if (jumpBtn) {
     jumpBtn.addEventListener("click", () => {
       let nextOpen = 0;
-      for (let i = 0; i < TOTAL_CHAIN_LEVELS; i++) {
-        if (!chainClearedLevels[i]) { nextOpen = i; break; }
+      for (let i = 0; i < TOTAL_QU0X9_LEVELS; i++) {
+        if (!qu0x9ClearedLevels[i]) { nextOpen = i; break; }
       }
-      startChainLevel(nextOpen);
+      startQu0x9Level(nextOpen);
       if (browser) browser.classList.add("hidden");
     });
   }
