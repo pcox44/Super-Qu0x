@@ -3308,9 +3308,12 @@ function submit() {
     if (score === 0) {
       lockedDays[currentDay] = { score, expression: expressionBox.innerText };
       localStorage.setItem("lockedDays", JSON.stringify(lockedDays));
+      checkProgressAchievements(true);
       animateQu0x(currentDay);
       document.getElementById("shareBtn").classList.remove("hidden");
       populateDropdown();
+    } else {
+      recordWrongSubmission(score, Number(result), expressionBox.innerText);
     }
     renderGame(currentDay);
     return;
@@ -3323,12 +3326,14 @@ function submit() {
       return;
     }
     if (score !== 0) {
+      recordWrongSubmission(score, Number(result), buildStringFromSlotTokens());
       alert(`Not quite! That evaluates to ${result}, target is ${target}.`);
       return;
     }
     const solvedStr = buildStringFromSlotTokens();
     lockedReverseDays[currentDay] = { score: 0, expression: solvedStr, tokens: reverseTokens };
     localStorage.setItem("qu0xLockedReverseDays", JSON.stringify(lockedReverseDays));
+    checkProgressAchievements(true);
     animateQu0x(currentDay + 4444);
     document.getElementById("shareBtn").classList.remove("hidden");
     populateDropdown();
@@ -3344,9 +3349,12 @@ function submit() {
     if (score === 0) {
       lockedEliteDays[currentDay] = { score, expression: expressionBox.innerText };
       localStorage.setItem("qu0xLockedEliteDays", JSON.stringify(lockedEliteDays));
+      checkProgressAchievements(true);
       animateQu0x(currentDay + 9999);
       document.getElementById("shareBtn").classList.remove("hidden");
       populateDropdown();
+    } else {
+      recordWrongSubmission(score, Number(result), expressionBox.innerText);
     }
     renderGame(currentDay);
     return;
@@ -3370,6 +3378,7 @@ function submit() {
     lastWeekly100SolvedNum = val;
 
     const totalDone = Object.keys(solvedMap).length;
+    checkProgressAchievements(true);
     if (totalDone >= 100) {
       triggerElectricStormCelebration();
     } else if (totalDone % 10 === 0) {
@@ -3411,6 +3420,8 @@ function submit() {
     }
     dailyGolfReplayingDay = null;
     if (beatPar) {
+      recordGolfHoleAchievements(diff);
+      checkProgressAchievements(true);
       animateQu0x(currentDay + 7777);
       document.getElementById("shareBtn").classList.remove("hidden");
     } else {
@@ -3422,6 +3433,7 @@ function submit() {
   }
 
   if (score !== 0) {
+    recordWrongSubmission(score, Number(result), expressionBox.innerText);
     alert(`Close! Off by ${score}. Keep tweaking to hit ${target}!`);
     return;
   }
@@ -3562,6 +3574,7 @@ function submit() {
     localStorage.setItem("qu0xSandboxSolved", String(sandboxSolvedCount));
     document.getElementById("sbSolvedCount").innerText = sandboxSolvedCount;
     document.getElementById("shareBtn").classList.remove("hidden");
+    checkProgressAchievements(true);
     animateQu0x(sandboxSolvedCount * 37);
   }
 }
@@ -4491,6 +4504,7 @@ function updateStatsModal() {
 
   const allAchs = buildAllAchievements();
   const unlockedCount = allAchs.filter(a => a.unlocked).length;
+  if (typeof syncAllProgressAchievements === "function") syncAllProgressAchievements(true);
   const achCtrEl = document.getElementById("achUnlockedCounter"); if (achCtrEl && typeof ALL_500_ACHIEVEMENTS !== "undefined") achCtrEl.innerText = `${Object.keys(unlockedAchievements).length} / ${ALL_500_ACHIEVEMENTS.length}`; if (typeof renderAchievementsUI === "function") renderAchievementsUI();
 
   const filterEl = document.getElementById("achFilterSelect"); const filter = filterEl ? filterEl.value : "all";
@@ -5785,14 +5799,16 @@ function showAchievementToast(ach) {
   setTimeout(() => el.remove(), 4200);
 }
 
-function unlockAchievement(id) {
+function unlockAchievement(id, silent = false) {
   if (unlockedAchievements[id]) return false;
   const ach = ALL_500_ACHIEVEMENTS.find(a => a.id === id);
   if (!ach) return false;
   unlockedAchievements[id] = Date.now();
   localStorage.setItem("qu0xUnlockedAchievements", JSON.stringify(unlockedAchievements));
-  showAchievementToast(ach);
-  renderAchievementsUI();
+  if (!silent) {
+    showAchievementToast(ach);
+    renderAchievementsUI();
+  }
   return true;
 }
 
@@ -5851,29 +5867,116 @@ function recordGolfRoundAchievements(roundDiffs, totalRelative) {
   }
 }
 
-function checkProgressAchievements() {
-  const campCleared = typeof campaignStars === "object" ? Object.keys(campaignStars).length : 0;
+function syncAllProgressAchievements(silent = true) {
+  let changed = false;
+  const tryUnlock = (id) => {
+    if (unlockAchievement(id, silent)) changed = true;
+  };
+
+  // Campaign cleared
+  const campCleared = typeof campaignStars === "object" && campaignStars ? Object.keys(campaignStars).length : 0;
   for (let i = 1; i <= 100; i++) {
-    if (campCleared >= i * 10) unlockAchievement(`camp_clear_${i * 10}`);
+    if (campCleared >= i * 10) tryUnlock(`camp_clear_${i * 10}`);
   }
-  const q9Cleared = typeof qu0x9ClearedLevels === "object" ? Object.keys(qu0x9ClearedLevels).length : 0;
+
+  // Qu0x9 cleared
+  const q9Cleared = typeof qu0x9ClearedLevels === "object" && qu0x9ClearedLevels ? Object.keys(qu0x9ClearedLevels).length : 0;
   for (let i = 1; i <= 100; i++) {
-    if (q9Cleared >= i * 10) unlockAchievement(`qu0x9_clear_${i * 10}`);
+    if (q9Cleared >= i * 10) tryUnlock(`qu0x9_clear_${i * 10}`);
   }
-  const totalSolved = incAchCounter("total_solves", 1);
+
+  // Daily solves (all 4 daily modes)
+  let dailyTotal = 0;
+  if (typeof getValidDailyCount === "function") {
+    dailyTotal =
+      getValidDailyCount(bestScores, true) +
+      getValidDailyCount(lockedReverseDays, false) +
+      getValidDailyCount(bestEliteScores, true) +
+      getValidDailyCount(lockedDailyGolfDays, false);
+  }
+  const dailyEffective = Math.max(dailyTotal, getAchCounter("daily_solves"));
   for (let i = 1; i <= 40; i++) {
     const n = i <= 10 ? i : i * 5 - 40;
-    if (totalSolved >= n) unlockAchievement(`daily_solve_${n}`);
+    if (dailyEffective >= n) tryUnlock(`daily_solve_${n}`);
   }
-  for (let n = 2; n <= 120; n += 4) {
-    if (totalSolved >= n) unlockAchievement(`math_solve_${n}`);
-  }
-  if (currentMode === "timed") {
-    const ts = incAchCounter("timed_solves", 1);
-    for (let n = 4; n <= 120; n += 4) {
-      if (ts >= n) unlockAchievement(`timed_solve_${n}`);
+
+  // Daily streaks
+  if (typeof computeDailyStreaks === "function") {
+    const { currentStreak, bestStreak } = computeDailyStreaks();
+    const maxStreak = Math.max(currentStreak || 0, bestStreak || 0);
+    for (let i = 1; i <= 20; i++) {
+      if (maxStreak >= i) tryUnlock(`daily_streak_${i}`);
     }
   }
+
+  // Weekly 100 progress (best week)
+  let bestWeeklyCount = 0;
+  if (typeof weekly100Data === "object" && weekly100Data) {
+    for (const wk of Object.values(weekly100Data)) {
+      if (wk && typeof wk === "object") {
+        bestWeeklyCount = Math.max(bestWeeklyCount, Object.keys(wk).length);
+      }
+    }
+  }
+  for (let i = 1; i <= 20; i++) {
+    const n = i * 5;
+    if (bestWeeklyCount >= n) tryUnlock(`weekly100_prog_${n}`);
+  }
+
+  // Golf courses & hole tiers from saved golfStats
+  if (typeof golfStats === "object" && golfStats) {
+    const coursesDone = Math.max(
+      getAchCounter("golf_courses_done"),
+      Number(golfStats.rounds || 0),
+      golfStats.courseBests ? Object.keys(golfStats.courseBests).length : 0
+    );
+    for (let i = 1; i <= 20; i++) {
+      if (coursesDone >= i) tryUnlock(`golf_course_${i}`);
+    }
+    const golfPairs = [
+      ["albatross", Math.max(getAchCounter("golf_albatross"), Number(golfStats.albatrosses || 0))],
+      ["eagle", Math.max(getAchCounter("golf_eagle"), Number(golfStats.eagles || 0))],
+      ["birdie", Math.max(getAchCounter("golf_birdie"), Number(golfStats.birdies || 0))],
+      ["par", getAchCounter("golf_par")],
+      ["bogey", getAchCounter("golf_bogey")]
+    ];
+    for (const [k, cnt] of golfPairs) {
+      for (let i = 1; i <= 15; i++) {
+        const n = i <= 5 ? i : (i - 4) * 5;
+        if (cnt >= n) tryUnlock(`golf_${k}_${n}`);
+      }
+    }
+  }
+
+  // Global total solves -> math_solve_*
+  const globalSolved = typeof getGlobalTotalQu0xSolved === "function" ? getGlobalTotalQu0xSolved() : 0;
+  const totalSolved = Math.max(getAchCounter("total_solves"), globalSolved);
+  for (let n = 2; n <= 200; n += 4) {
+    if (totalSolved >= n) tryUnlock(`math_solve_${n}`);
+  }
+
+  // Timed solves -> timed_solve_*
+  const ts = getAchCounter("timed_solves");
+  for (let n = 4; n <= 200; n += 4) {
+    if (ts >= n) tryUnlock(`timed_solve_${n}`);
+  }
+
+  if (changed && silent) {
+    renderAchievementsUI();
+  }
+}
+
+function checkProgressAchievements(incrementSolve = true) {
+  if (incrementSolve) {
+    incAchCounter("total_solves", 1);
+    if (currentMode === "daily" || currentMode === "reverse" || currentMode === "elite" || currentMode === "dailygolf") {
+      incAchCounter("daily_solves", 1);
+    }
+    if (currentMode === "timed") {
+      incAchCounter("timed_solves", 1);
+    }
+  }
+  syncAllProgressAchievements(false);
 }
 
 function renderAchievementsUI() {
@@ -5934,6 +6037,12 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
   const openStatsBtn = document.getElementById("openStatsBtn");
-  if (openStatsBtn) openStatsBtn.addEventListener("click", renderAchievementsUI);
+  if (openStatsBtn) {
+    openStatsBtn.addEventListener("click", () => {
+      syncAllProgressAchievements(true);
+      renderAchievementsUI();
+    });
+  }
+  syncAllProgressAchievements(true);
   renderAchievementsUI();
 });

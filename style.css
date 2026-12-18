@@ -2743,7 +2743,7 @@ body.theme-dark .golf-affix-badge {
 .ach-section-wrap {
   margin-top: 14px;
   padding-top: 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  border-top: 2px solid #e2e8f0;
 }
 
 .ach-header-row {
@@ -2752,24 +2752,25 @@ body.theme-dark .golf-affix-badge {
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 
 .ach-controls-row {
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 
 .ach-search-input,
 .ach-filter-select {
-  padding: 6px 10px;
+  padding: 7px 10px;
   border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(15, 23, 42, 0.85);
-  color: #f8fafc;
-  font-size: 0.82rem;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+  font-size: 0.85rem;
+  font-weight: 600;
 }
 
 .ach-search-input {
@@ -2778,9 +2779,9 @@ body.theme-dark .golf-affix-badge {
 
 .ach-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 8px;
-  max-height: 290px;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+  max-height: 320px;
   overflow-y: auto;
   padding-right: 4px;
 }
@@ -2788,41 +2789,128 @@ body.theme-dark .golf-affix-badge {
 .ach-card {
   padding: 12px 14px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: #f1f5f9;
+  border: 1.5px solid #cbd5e1;
+  color: #0f172a;
   display: flex;
   gap: 12px;
   align-items: flex-start;
-  opacity: 0.82;
+  opacity: 1;
+}
+
+.ach-card.mystery {
+  background: #f5f3ff;
+  border-color: #c4b5fd;
 }
 
 .ach-card.unlocked {
   opacity: 1;
-  background: linear-gradient(135deg, rgba(250, 204, 21, 0.22), rgba(56, 189, 248, 0.18));
-  border-color: rgba(250, 204, 21, 0.85);
+  background: linear-gradient(135deg, #fef9c3, #e0f2fe);
+  border-color: #eab308;
+  box-shadow: 0 2px 8px rgba(234, 179, 8, 0.22);
 }
 
 .ach-card-icon {
   font-size: 1.45rem;
   line-height: 1;
+  flex-shrink: 0;
 }
 
 .ach-card-title {
-  font-size: 0.96rem;
+  font-size: 0.94rem;
   font-weight: 800;
-  color: #ffffff;
+  color: #0f172a;
   line-height: 1.25;
 }
 
 .ach-card.unlocked .ach-card-title {
-  color: #fef08a;
+  color: #854d0e;
 }
 
 .ach-card-desc {
-  font-size: 0.86rem;
-  color: #e2e8f0;
+  font-size: 0.84rem;
+  color: #334155;
   margin-top: 4px;
   line-height: 1.35;
+}
+
+.ach-card.unlocked .ach-card-desc {
+  color: #1e293b;
+}
+
+/* Dark theme achievement overrides */
+body.theme-dark .ach-section-wrap {
+  border-top-color: #3a3a4a;
+}
+body.theme-dark .ach-search-input,
+body.theme-dark .ach-filter-select {
+  background: #1f1f2b;
+  color: #f8fafc;
+  border-color: #4b4b63;
+}
+body.theme-dark .ach-card {
+  background: #1f1f2b;
+  border-color: #3a3a4a;
+  color: #f1f5f9;
+}
+body.theme-dark .ach-card.mystery {
+  background: #261b33;
+  border-color: #7e22ce;
+}
+body.theme-dark .ach-card.unlocked {
+  background: linear-gradient(135deg, rgba(250, 204, 21, 0.24), rgba(56, 189, 248, 0.2));
+  border-color: #facc15;
+}
+body.theme-dark .ach-card-title {
+  color: #ffffff;
+}
+body.theme-dark .ach-card.unlocked .ach-card-title {
+  color: #fef08a;
+}
+body.theme-dark .ach-card-desc {
+  color: #cbd5e1;
+}
+body.theme-dark .ach-card.unlocked .ach-card-desc {
+  color: #f8fafc;
+}
+body.theme-dark #achSecretLabel {
+  color: #d8b4fe !important;
+}
+
+/* Terminal theme achievement overrides */
+body.theme-terminal .ach-section-wrap {
+  border-top-color: #00ff00;
+}
+body.theme-terminal .ach-search-input,
+body.theme-terminal .ach-filter-select {
+  background: #001a00;
+  color: #00ff00;
+  border-color: #00ff00;
+}
+body.theme-terminal .ach-card {
+  background: #001a00;
+  border-color: #00aa00;
+  color: #00ff00;
+}
+body.theme-terminal .ach-card.mystery {
+  background: #002200;
+  border-color: #00cc00;
+}
+body.theme-terminal .ach-card.unlocked {
+  background: #003300;
+  border-color: #00ff00;
+  box-shadow: 0 0 8px rgba(0, 255, 0, 0.35);
+}
+body.theme-terminal .ach-card-title,
+body.theme-terminal .ach-card.unlocked .ach-card-title {
+  color: #00ff00;
+}
+body.theme-terminal .ach-card-desc,
+body.theme-terminal .ach-card.unlocked .ach-card-desc {
+  color: #88ff88;
+}
+body.theme-terminal #achSecretLabel {
+  color: #00ff00 !important;
 }
 
 /* Sandbox manual dice picker */
