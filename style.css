@@ -2685,3 +2685,137 @@ body.theme-dark .golf-affix-badge {
     text-align: center !important;
   }
 }
+
+
+/* ==================== 500 ACHIEVEMENTS SYSTEM ==================== */
+.ach-toast-container {
+  position: fixed;
+  bottom: 18px;
+  right: 18px;
+  z-index: 99999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+  max-width: min(340px, 90vw);
+}
+
+.ach-toast {
+  background: linear-gradient(135deg, #1e1b4b, #0f172a);
+  color: #f8fafc;
+  border: 2px solid #facc15;
+  border-radius: 12px;
+  padding: 10px 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 14px rgba(250, 204, 21, 0.35);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  animation: achSlideIn 0.3s ease-out, achFadeOut 0.4s ease-in 3.6s forwards;
+}
+
+@keyframes achSlideIn {
+  from { transform: translateY(20px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes achFadeOut {
+  to { transform: translateY(10px); opacity: 0; }
+}
+
+.ach-toast-icon {
+  font-size: 1.6rem;
+}
+
+.ach-toast-title {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #fde047;
+}
+
+.ach-toast-desc {
+  font-size: 0.78rem;
+  color: #cbd5e1;
+}
+
+.ach-section-wrap {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.ach-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.ach-controls-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.ach-search-input,
+.ach-filter-select {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(15, 23, 42, 0.85);
+  color: #f8fafc;
+  font-size: 0.82rem;
+}
+
+.ach-search-input {
+  flex: 1 1 140px;
+}
+
+.ach-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px;
+  max-height: 290px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.ach-card {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  opacity: 0.58;
+}
+
+.ach-card.unlocked {
+  opacity: 1;
+  background: linear-gradient(135deg, rgba(250, 204, 21, 0.14), rgba(56, 189, 248, 0.1));
+  border-color: rgba(250, 204, 21, 0.65);
+}
+
+.ach-card-icon {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.ach-card-title {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.ach-card.unlocked .ach-card-title {
+  color: #fde047;
+}
+
+.ach-card-desc {
+  font-size: 0.72rem;
+  color: #cbd5e1;
+  margin-top: 2px;
+}

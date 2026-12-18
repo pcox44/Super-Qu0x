@@ -8,7 +8,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=72" />
+  <link rel="stylesheet" href="style.css?v=75" />
 </head>
 <body>
   <!-- Clean Two-Tier Header -->
@@ -23,7 +23,7 @@
       <div class="header-utilities">
         <button id="openAuthBtn" class="header-icon-btn auth-header-btn" title="Sign In or Switch Account">👤 Sign In</button>
         <button id="soundToggleBtn" class="header-icon-btn" title="Toggle Sound Effects">🔊</button>
-        <button id="openStatsBtn" class="header-icon-btn" title="Stats, Heatmap & Achievements">📊 Stats</button>
+        <button id="openStatsBtn" class="header-icon-btn" title="Stats, Heatmap & 500 Achievements">📊 Stats</button>
         <button id="openHelpBtn" class="header-icon-btn" title="How to Play">📘 Rules</button>
         <select id="themeSelector" class="theme-select" title="Select Theme">
           <option value="default">🎨 Default</option>
@@ -53,8 +53,8 @@
         <span class="mode-section-header">🕹️ ARCADE GAMES</span>
         <div class="mode-section-buttons">
           <button class="mode-tab" data-mode="campaign">🗺️ Campaign</button>
-          <button class="mode-tab" data-mode="golf">⛳ Golf (18)</button>
           <button class="mode-tab" data-mode="qu0x9">🔢 Qu0x9</button>
+          <button class="mode-tab" data-mode="golf">⛳ Golf (18)</button>
           <button class="mode-tab" data-mode="timed">⏱️ Timed</button>
           <button class="mode-tab" data-mode="sandbox">🧪 Sandbox</button>
         </div>
@@ -72,8 +72,8 @@
         <li><strong>☣️ Daily Mutator:</strong> High-challenge daily puzzle with stacked Mutator constraints and expanded targets.</li>
         <li><strong>⛳ Golf (Daily):</strong> One daily hole with stroke-tiered scoring — score <strong>Par or better</strong> to clear the day, and replay anytime to push toward Albatross (−3)!</li>
         <li><strong>⚡ Qu0x! 100 (Weekly):</strong> One shared set of 5 random dice each week (repeats allowed, all ops unlocked). Solve every integer from <strong>1–100</strong> in any order, with escalating lightning pulses every 10 solved and a full thunderstorm at 100/100!</li>
-        <li><strong>🗺️ Campaign:</strong> 1,000 procedural mutator levels across 20 Worlds (Level 1 of every World unlocked!) with a <strong>1 / 2 / 3 Star</strong> efficiency rating.</li>
-        <li><strong>🔢 Qu0x9:</strong> 1,000 procedural levels using 5 dice rolled from <strong>1–9</strong> with Campaign-style rules and a full 1,000-level browser!</li>
+        <li><strong>🗺️ Campaign:</strong> 1,000 procedural mutator levels across 20 Worlds (Level 1 of every World unlocked!) — clear levels to unlock your way through all 1,000 stages.</li>
+        <li><strong>🔢 Qu0x9:</strong> 1,000 procedural levels using 5 dice rolled from <strong>1–9</strong> with rotating affixes throughout every 50-level set and a full 1,000-level browser!</li>
         <li><strong>⏱️ Timed:</strong> Sprint through 5, 10, 15, 25, or 50 Qu0x!s as fast as possible.</li>
         <li><strong>⛳ Golf (18):</strong> 20 full 18-hole courses with stroke-tiered scoring & hole retries! Costs: <code>+ − ( )</code> = 1, <code>* /</code> = 2, <code>^ !</code> = 3.</li>
         <li><strong>🧪 Sandbox:</strong> Build custom boards with your choice of dice count (3–6), target range, and operator locks.</li>
@@ -178,7 +178,7 @@
       </div>
     </div>
 
-    <!-- CAMPAIGN MODE PANEL (1,000 LEVELS - 1/2/3 STARS) -->
+    <!-- CAMPAIGN MODE PANEL (1,000 LEVELS) -->
     <div id="campaignPanel" class="mode-panel hidden">
       <div class="campaign-top-row">
         <button id="prevLevelBtn" class="action-pill-btn secondary" title="Previous Level">◀</button>
@@ -192,7 +192,6 @@
 
       <div class="campaign-rule-row">
         <span id="campaignMutatorBadge" class="mutator-badge">Standard Rules</span>
-        <span id="campaignStarGoalBadge" class="par-badge">⭐⭐⭐ Target: ≤ 9 chars</span>
       </div>
 
       <div id="campaignBrowser" class="campaign-browser hidden">
@@ -380,7 +379,6 @@
 
       <div class="scoreboard hidden" id="campaignScoreboard">
         <p><strong>Levels Cleared:</strong> <span id="campaignCompletion">0 / 1000</span></p>
-        <p><strong>Total Campaign Stars:</strong> <span id="campaignTotalStars">0 / 3000 ⭐</span></p>
         <p><strong>This Level Rating:</strong> <span id="campaignCurrentStars">Unsolved</span></p>
         <p><strong>Total Qu0x!s (All Modes):</strong> <span class="global-total-qu0x">0</span></p>
       </div>
@@ -441,8 +439,8 @@
           <div class="stat-lbl">Campaign Cleared</div>
         </div>
         <div class="stat-tile">
-          <div class="stat-val" id="statCampaignStars">0 ⭐</div>
-          <div class="stat-lbl">Campaign Stars</div>
+          <div class="stat-val" id="statCampaignStars">0 / 1000</div>
+          <div class="stat-lbl">Campaign Cleared</div>
         </div>
         <div class="stat-tile">
           <div class="stat-val" id="statGolfCourses">0 / 25</div>
@@ -481,7 +479,7 @@
           <option value="all">All Categories</option>
           <option value="general">🌟 General & Mastery</option>
           <option value="daily">📅 Daily (Qu0x! / !x0uQ / Mutator / Golf)</option>
-          <option value="campaign">🗺️ Campaign & Stars</option>
+          <option value="campaign">🗺️ Campaign</option>
           <option value="golf">⛳ Golf (25 Courses)</option>
           <option value="timed">⏱️ Timed Sprints</option>
           <option value="sandbox">🧪 Sandbox</option>
@@ -491,6 +489,31 @@
 
       <div class="modal-footer">
         <button id="resetProgressBtn" class="danger-btn">🗑️ Reset All Progress</button>
+      </div>
+
+      <div class="ach-section-wrap">
+        <div class="ach-header-row">
+          <h3 style="margin:0;">🏆 Achievements <span id="achProgressLabel">(0 / 500)</span></h3>
+        </div>
+        <div class="ach-controls-row">
+          <input id="achSearchInput" class="ach-search-input" type="text" placeholder="Search 500 achievements..." />
+          <select id="achCatFilter" class="ach-filter-select">
+            <option value="all">All Categories</option>
+            <option value="goofy">🤪 Goofy</option>
+            <option value="golf">⛳ Golf</option>
+            <option value="daily">📅 Daily & Weekly</option>
+            <option value="campaign">🗺️ Campaign</option>
+            <option value="qu0x9">🔢 Qu0x9</option>
+            <option value="math">🧮 Math & Ops</option>
+            <option value="timed">⏱️ Timed & Sandbox</option>
+          </select>
+          <select id="achStateFilter" class="ach-filter-select">
+            <option value="all">All</option>
+            <option value="unlocked">Unlocked</option>
+            <option value="locked">Locked</option>
+          </select>
+        </div>
+        <div id="achGrid" class="ach-grid"></div>
       </div>
     </div>
   </div>
@@ -576,6 +599,7 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-  <script src="script.js?v=72"></script>
+  <script src="script.js?v=75"></script>
+  <div id="achToastContainer" class="ach-toast-container"></div>
 </body>
 </html>

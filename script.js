@@ -279,12 +279,18 @@ let currentQu0x9LevelIdx = 0; // 0..999
 let qu0x9ClearedLevels = JSON.parse(localStorage.getItem("qu0x9Cleared") || "{}");
 
 function getQu0x9LevelConfig(levelIdx) {
-  const cfg = getCampaignLevelConfig(levelIdx);
+  const worldIdx = Math.floor(levelIdx / QU0X9_LEVELS_PER_WORLD);
+  const posInWorld = levelIdx % QU0X9_LEVELS_PER_WORLD;
+  const worldCfg = getCampaignLevelConfig(worldIdx * QU0X9_LEVELS_PER_WORLD);
+  // Rotate affixes from across all 20 Campaign worlds throughout every 50-level set
+  // so adjacent levels have distinct rules instead of repeating the same affix 50 times!
+  const affixWorldIdx = (worldIdx * 3 + posInWorld * 7) % 20;
+  const affixCfg = getCampaignLevelConfig(affixWorldIdx * QU0X9_LEVELS_PER_WORLD);
   return {
     levelIdx,
-    worldIdx: Math.floor(levelIdx / QU0X9_LEVELS_PER_WORLD),
-    worldName: cfg.worldName,
-    rule: cfg.rule || { label: "Standard Rules", minTarget: 1, maxTarget: 100 },
+    worldIdx,
+    worldName: worldCfg.worldName,
+    rule: affixCfg.rule || { label: "Standard Rules", minTarget: 1, maxTarget: 100 },
     isBoss: (levelIdx + 1) % QU0X9_LEVELS_PER_WORLD === 0
   };
 }
@@ -3373,7 +3379,7 @@ function submit() {
 
   if (currentMode === "dailygolf") {
     if (score !== 0) {
-      alert(`Off target by ${score}. Aim for ${target} in as few strokes as possible!`);
+      recordWrongSubmission(Math.abs(score), Number(evaluationBox.innerText), expressionBox.innerText); alert(`Off target by ${score}. Aim for ${target} in as few strokes as possible!`);
       return;
     }
     const solvedExpr = expressionBox.innerText;
@@ -3414,6 +3420,7 @@ function submit() {
 
   if (currentMode === "qu0x9") {
     qu0x9ClearedLevels[currentQu0x9LevelIdx] = true;
+    checkProgressAchievements();
     localStorage.setItem("qu0x9Cleared", JSON.stringify(qu0x9ClearedLevels));
     playSoundFX("win_daily");
     const nextLvl = Math.min(TOTAL_QU0X9_LEVELS - 1, currentQu0x9LevelIdx + 1);
@@ -3460,7 +3467,7 @@ function submit() {
 
   if (currentMode === "golf") {
     if (score !== 0) {
-      alert(`Off target by ${score}. Aim for ${target} in as few strokes as possible!`);
+      recordWrongSubmission(Math.abs(score), Number(evaluationBox.innerText), expressionBox.innerText); alert(`Off target by ${score}. Aim for ${target} in as few strokes as possible!`);
       return;
     }
     const solvedExpr = expressionBox.innerText;
@@ -3685,16 +3692,15 @@ function renderCampaignUI() {
   document.getElementById("campaignStageTitle").innerText =
     `Level ${currentCampaignIdx + 1} / ${TOTAL_CAMPAIGN_LEVELS}`;
   document.getElementById("campaignMutatorBadge").innerText = cfg.rule.label;
-  document.getElementById("campaignStarGoalBadge").innerText = `⭐⭐⭐ Target: ≤ ${currentStarThreshold} chars`;
+  const starGoalEl = document.getElementById("campaignStarGoalBadge"); if (starGoalEl) starGoalEl.innerText = "";
 
   const clearedCount = Object.keys(campaignStars).length;
   const totalStars = getTotalCampaignStars();
   const thisStars = campaignStars[currentCampaignIdx] || 0;
 
   document.getElementById("campaignCompletion").innerText = `${clearedCount} / ${TOTAL_CAMPAIGN_LEVELS}`;
-  document.getElementById("campaignTotalStars").innerText = `${totalStars} / ${TOTAL_CAMPAIGN_LEVELS * 3} ⭐`;
-  document.getElementById("campaignCurrentStars").innerText =
-    thisStars > 0 ? "⭐".repeat(thisStars) : "Unsolved";
+  const totStarsEl = document.getElementById("campaignTotalStars"); if (totStarsEl) totStarsEl.innerText = `${clearedCount} / ${TOTAL_CAMPAIGN_LEVELS}`;
+  const curStarsEl = document.getElementById("campaignCurrentStars"); if (curStarsEl) curStarsEl.innerText = thisStars > 0 ? "✅ Cleared" : "Unsolved";
 
   document.getElementById("prevLevelBtn").disabled = currentCampaignIdx === 0;
   document.getElementById("nextLevelBtn").disabled = !isCampaignLevelUnlocked(currentCampaignIdx + 1);
@@ -5505,4 +5511,339 @@ document.addEventListener("DOMContentLoaded", () => {
       if (browser) browser.classList.add("hidden");
     });
   }
+});
+
+
+// ==================== 500 ACHIEVEMENTS ENGINE (HIDDEN UNTIL UNLOCKED) ====================
+let unlockedAchievements = JSON.parse(localStorage.getItem("qu0xUnlockedAchievements") || "{}");
+let achCounters = JSON.parse(localStorage.getItem("qu0xAchCounters") || "{}");
+
+function getAchCounter(key) {
+  return Number(achCounters[key] || 0);
+}
+
+function incAchCounter(key, by = 1) {
+  achCounters[key] = getAchCounter(key) + by;
+  localStorage.setItem("qu0xAchCounters", JSON.stringify(achCounters));
+  return achCounters[key];
+}
+
+function buildAll500Achievements() {
+  const list = [];
+  const push = (id, cat, icon, title, desc) => {
+    list.push({ id, cat, icon, title, desc });
+  };
+
+  // --- ICONIC GOOFY & BLUNDER ACHIEVEMENTS (Just a few exact misses: 1, 100, negative, plus creative blunders) ---
+  push("goofy_off_1", "goofy", "🤏", "A Hair's Breadth", "Submit an answer off by exactly 1.");
+  push("goofy_off_100", "goofy", "💯", "Centurion of Wrong", "Submit an answer off by 100 or more.");
+  push("goofy_off_1000", "goofy", "🛰️", "Low Earth Orbit", "Submit an answer off by 1,000 or more.");
+  push("goofy_off_100000", "goofy", "🪐", "Wrong Solar System", "Submit an answer off by 100,000 or more.");
+  push("goofy_neg_submit", "goofy", "🥶", "Below Sea Level", "Submit a negative result.");
+  push("goofy_huge_neg", "goofy", "📉", "Financial Crisis", "Submit a result below -100.");
+  push("goofy_zero_submit", "goofy", "🕳️", "Absolute Zero Effort", "Submit an answer evaluating to 0 when the target isn't 0.");
+  push("goofy_pow_tower", "goofy", "🗼", "Babel's Exponent", "Submit an expression with 2 or more '^' operators.");
+  push("goofy_fact_fan", "goofy", "❗", "Indoor Voice, Please", "Submit an expression with 2 or more '!' operators.");
+  push("goofy_paren_party", "goofy", "🎀", "Russian Nesting Math", "Submit an expression with 3 or more pairs of parentheses.");
+
+  // --- CREATIVE GOLF ACHIEVEMENTS ---
+  push("golf_bogey_bob", "golf", "🏌️", "Bogey Bob", "Finish an 18-hole Golf course with ALL bogeys (+1 on every hole).");
+  push("golf_all_albatross", "golf", "🦅", "Albatross Armada", "Finish an 18-hole Golf course with ALL albatrosses (-3 on every hole).");
+  push("golf_all_eagle", "golf", "🦅", "Bald Eagle Dynasty", "Finish an 18-hole Golf course with ALL eagles (-2 on every hole).");
+  push("golf_all_birdie", "golf", "🐦", "Dawn Chorus", "Finish an 18-hole Golf course with ALL birdies (-1 on every hole).");
+  push("golf_all_par", "golf", "🎯", "Dead-Center Metronome", "Finish an 18-hole Golf course with ALL pars (0 on every hole).");
+  push("golf_round_minus_50", "golf", "🏆", "Break the Scorecard", "Score -50 or better in a single 18-hole Golf round.");
+  push("golf_round_minus_40", "golf", "💎", "Unicorn on the Fairway", "Score -40 or better in a single 18-hole Golf round.");
+  push("golf_round_minus_30", "golf", "🔥", "Green Jacket Reserved", "Score -30 or better in a single 18-hole Golf round.");
+  push("golf_round_minus_20", "golf", "🌟", "Tour Card Acquired", "Score -20 or better in a single 18-hole Golf round.");
+  push("golf_round_minus_10", "golf", "⛳", "Weekend Warrior No More", "Score -10 or better in a single 18-hole Golf round.");
+  push("golf_round_even", "golf", "⚖️", "Thanos Would Approve", "Finish an 18-hole Golf round at exactly Even Par (0).");
+  push("golf_round_plus_18", "golf", "😅", "Scenic Cart Path", "Finish an 18-hole Golf round at +18 or worse.");
+
+  // --- CREATIVE MISS COUNT MILESTONES (20) ---
+  const missNames = [
+    "Warming Up the Eraser", "Trial and Error", "Plot Twist", "Confidence Over Accuracy",
+    "Close Only Counts in Horseshoes", "Oops, I Did It Again", "Maybe Next Time",
+    "Creative Arithmetic", "Alternative Facts", "The Calculator Blushed",
+    "Murphy's Law", "Bold Strategy, Cotton", "Math Is Hard", "Certified Guesswork",
+    "Almost a Statistician", "Shattered Chalkboard", "Stubborn Genius", "Professional Misclicker",
+    "Still Haven't Read the Rules", "Grandmaster of Oops"
+  ];
+  for (let i = 0; i < missNames.length; i++) {
+    const n = (i + 1) * 5;
+    push(`goofy_miss_${n}`, "goofy", "🤡", missNames[i], `Submit an incorrect answer ${n} times.`);
+  }
+
+  // --- GOLF BIRDIE / EAGLE / ALBATROSS / PAR / BOGEY HUNTERS (75) ---
+  const golfFlavors = {
+    albatross: ["Rare Wing", "Oceanic Drift", "Mythical Bird", "Double Eagle Club", "Sky Sovereign"],
+    eagle: ["Sharp Talons", "High Altitude", "Apex Golfer", "Featherweight Pro", "Golden Beak"],
+    birdie: ["Early Riser", "Chirping Along", "Tweety's Cousin", "Feathered Friend", "Nest Builder"],
+    par: ["Down the Middle", "Safe and Sound", "Steady Hands", "Regulation Hero", "Textbook Swing"],
+    bogey: ["Into the Rough", "Sand Trap Resident", "Mulligan Whisperer", "Trees Are 90% Air", "Water Hazard Fan"]
+  };
+  for (const [k, icon, label] of [
+    ["albatross", "🦅", "Albatross"],
+    ["eagle", "🦅", "Eagle"],
+    ["birdie", "🐦", "Birdie"],
+    ["par", "⛳", "Par"],
+    ["bogey", "😅", "Bogey"]
+  ]) {
+    const flav = golfFlavors[k];
+    for (let i = 1; i <= 15; i++) {
+      const n = i <= 5 ? i : (i - 4) * 5;
+      const tierTag = i <= 5 ? "I" : i <= 10 ? "II" : "III";
+      const name = `${flav[(i - 1) % flav.length]} ${tierTag}${i > 5 ? "·" + n : ""}`;
+      push(`golf_${k}_${n}`, "golf", icon, name, `Score ${n} total ${label}${n === 1 ? "" : "s"} in Golf.`);
+    }
+  }
+
+  // --- GOLF COURSES COMPLETED (20) ---
+  const courseNames = [
+    "First Tee Jitters", "Back Nine Believer", "Caddie's Favorite", "Cart Girl Regular",
+    "Clubhouse Legend", "Sunrise Tee Time", "Dew Sweeper", "Rain Check Refused",
+    "Links Nomad", "Bermuda Triangle", "Bunker Architect", "Flagstick Hunter",
+    "Twilight Round", "Playoff Ready", "Caddie Shack VIP", "Course Marshal",
+    "Greenkeeper's Nightmare", "Eighteen Times Over", "Tour Season Veteran", "Hall of Fame Swings"
+  ];
+  for (let i = 0; i < 20; i++) {
+    push(`golf_course_${i + 1}`, "golf", "🏌️", courseNames[i], `Complete ${i + 1} full 18-hole Golf round${i === 0 ? "" : "s"}.`);
+  }
+
+  // --- DAILY, WEEKLY 100 & STREAKS (80) ---
+  const dailyFlavors = [
+    "Morning Coffee", "Brain Stretcher", "Habit Forming", "No Skip Day", "Alarm Clock Rival",
+    "Lunch Break Legend", "Routine Royalty", "Calendar Collector", "Daily Ritual", "Clockwork Mind"
+  ];
+  for (let i = 1; i <= 40; i++) {
+    const n = i <= 10 ? i : i * 5 - 40;
+    push(`daily_solve_${n}`, "daily", "📅", `${dailyFlavors[(i - 1) % dailyFlavors.length]} #${i}`, `Solve ${n} Daily puzzles.`);
+  }
+  const w100Names = [
+    "Spark Plug", "Static Shock", "Double Digits", "Quarter Charge", "Silver Wire",
+    "Copper Coil", "Voltage Rising", "Arc Flash", "Halfway Thunderstorm", "Neon Surge",
+    "Overclocked", "High Current", "Megawatt", "Gigawatt", "Storm Chaser",
+    "Lightning Rod", "Tesla's Apprentice", "Power Grid", "95% Charged", "Thor's Favor"
+  ];
+  for (let i = 1; i <= 20; i++) {
+    const n = i * 5;
+    push(`weekly100_prog_${n}`, "daily", "⚡", w100Names[i - 1], `Reach ${n}/100 in Qu0x! 100 (Weekly).`);
+  }
+  const streakNames = [
+    "First Spark", "Two in a Row", "Hat Trick", "Four-Leaf Run", "Workweek Warrior",
+    "Almost a Week", "Lucky Week", "Eight Ball", "Cloud Nine", "Ten-Day Habit",
+    "Eleven O'Clock", "Dozen Days", "Baker's Streak", "Fortnight", "Mid-Month",
+    "Sweet Sixteen", "Seventeen Strong", "Coming of Age", "Nineteen Sharp", "Unstoppable"
+  ];
+  for (let i = 1; i <= 20; i++) {
+    push(`daily_streak_${i}`, "daily", "🔥", streakNames[i - 1], `Reach a Daily Streak of ${i} day${i === 1 ? "" : "s"}.`);
+  }
+
+  // --- CAMPAIGN MILESTONES (100) ---
+  const campThemes = [
+    "Trailblazer", "Map Reader", "Compass Keeper", "Summit Seeker", "Relic Hunter",
+    "Dungeon Delver", "Boss Breaker", "Realm Walker", "Horizon Chaser", "Crown Bearer"
+  ];
+  for (let i = 1; i <= 100; i++) {
+    const n = i * 10;
+    push(`camp_clear_${n}`, "campaign", "🗺️", `${campThemes[(i - 1) % campThemes.length]} ${i}`, `Clear ${n} Campaign levels.`);
+  }
+
+  // --- QU0X9 MILESTONES (100) ---
+  const q9Themes = [
+    "Nine-Sided Mind", "Seven Ate Nine", "Triple Trio", "High Roller", "Dice Alchemist",
+    "Big Digit Boss", "Affix Survivor", "Nonagon Knight", "Cloud Nine Tactician", "Master of Nine"
+  ];
+  for (let i = 1; i <= 100; i++) {
+    const n = i * 10;
+    push(`qu0x9_clear_${n}`, "qu0x9", "🔢", `${q9Themes[(i - 1) % q9Themes.length]} ${i}`, `Clear ${n} Qu0x9 levels.`);
+  }
+
+  // --- MATH, OPS, TIMED & SANDBOX (fill exact remaining count to 500) ---
+  const mathNames = [
+    "Number Cruncher", "Abacus Enthusiast", "PEMDAS Paladin", "Zero Fear", "Decimal Dodger",
+    "Prime Suspect", "Integer Whisperer", "Function Junction", "Equation Poet", "Mental Abacus"
+  ];
+  const timedNames = [
+    "Quick Draw", "Stopwatch Rival", "Blink and You Miss It", "Caffeine Rush", "Turbo Fingers",
+    "Beat the Buzzer", "Lightning Thumb", "Sprint Specialist", "Zero Hesitation", "Warp Speed"
+  ];
+  let fillerIdx = 1;
+  while (list.length < 500) {
+    const n = fillerIdx * 2;
+    const isMath = fillerIdx % 2 === 1;
+    const mName = `${mathNames[(fillerIdx - 1) % mathNames.length]} ${Math.ceil(fillerIdx / 2)}`;
+    const tName = `${timedNames[(fillerIdx - 1) % timedNames.length]} ${Math.ceil(fillerIdx / 2)}`;
+    push(
+      isMath ? `math_solve_${n}` : `timed_solve_${n}`,
+      isMath ? "math" : "timed",
+      isMath ? "🧮" : "⏱️",
+      isMath ? mName : tName,
+      isMath ? `Solve ${n} total expressions across all modes.` : `Solve ${n} puzzles in Timed mode.`
+    );
+    fillerIdx++;
+  }
+  return list.slice(0, 500);
+}
+
+const ALL_500_ACHIEVEMENTS = buildAll500Achievements();
+
+function showAchievementToast(ach) {
+  const container = document.getElementById("achToastContainer");
+  if (!container) return;
+  const el = document.createElement("div");
+  el.className = "ach-toast";
+  el.innerHTML = `
+    <div class="ach-toast-icon">${ach.icon}</div>
+    <div>
+      <div class="ach-toast-title">Achievement Unlocked: ${ach.title}</div>
+      <div class="ach-toast-desc">${ach.desc}</div>
+    </div>
+  `;
+  container.appendChild(el);
+  setTimeout(() => el.remove(), 4200);
+}
+
+function unlockAchievement(id) {
+  if (unlockedAchievements[id]) return false;
+  const ach = ALL_500_ACHIEVEMENTS.find(a => a.id === id);
+  if (!ach) return false;
+  unlockedAchievements[id] = Date.now();
+  localStorage.setItem("qu0xUnlockedAchievements", JSON.stringify(unlockedAchievements));
+  showAchievementToast(ach);
+  renderAchievementsUI();
+  return true;
+}
+
+function recordWrongSubmission(diffAbs, rawVal, expr) {
+  const misses = incAchCounter("total_misses", 1);
+  if (diffAbs === 1) unlockAchievement("goofy_off_1");
+  if (diffAbs >= 100) unlockAchievement("goofy_off_100");
+  if (diffAbs >= 1000) unlockAchievement("goofy_off_1000");
+  if (diffAbs >= 100000) unlockAchievement("goofy_off_100000");
+  if (rawVal < 0) unlockAchievement("goofy_neg_submit");
+  if (rawVal < -100) unlockAchievement("goofy_huge_neg");
+  if (rawVal === 0 && diffAbs !== 0) unlockAchievement("goofy_zero_submit");
+  for (let i = 1; i <= 20; i++) {
+    if (misses >= i * 5) unlockAchievement(`goofy_miss_${i * 5}`);
+  }
+  if ((expr.match(/\^/g) || []).length >= 2) unlockAchievement("goofy_pow_tower");
+  if ((expr.match(/!/g) || []).length >= 2) unlockAchievement("goofy_fact_fan");
+  if ((expr.match(/\(/g) || []).length >= 3) unlockAchievement("goofy_paren_party");
+}
+
+function recordGolfHoleAchievements(diff) {
+  let key = null;
+  if (diff <= -3) key = "albatross";
+  else if (diff === -2) key = "eagle";
+  else if (diff === -1) key = "birdie";
+  else if (diff === 0) key = "par";
+  else if (diff === 1) key = "bogey";
+  if (key) {
+    const c = incAchCounter(`golf_${key}`, 1);
+    for (let i = 1; i <= 15; i++) {
+      const n = i <= 5 ? i : (i - 4) * 5;
+      if (c >= n) unlockAchievement(`golf_${key}_${n}`);
+    }
+  }
+}
+
+function recordGolfRoundAchievements(roundDiffs, totalRelative) {
+  const coursesDone = incAchCounter("golf_courses_done", 1);
+  for (let i = 1; i <= 20; i++) {
+    if (coursesDone >= i) unlockAchievement(`golf_course_${i}`);
+  }
+  if (totalRelative <= -50) unlockAchievement("golf_round_minus_50");
+  if (totalRelative <= -40) unlockAchievement("golf_round_minus_40");
+  if (totalRelative <= -30) unlockAchievement("golf_round_minus_30");
+  if (totalRelative <= -20) unlockAchievement("golf_round_minus_20");
+  if (totalRelative <= -10) unlockAchievement("golf_round_minus_10");
+  if (totalRelative === 0) unlockAchievement("golf_round_even");
+  if (totalRelative >= 18) unlockAchievement("golf_round_plus_18");
+
+  if (Array.isArray(roundDiffs) && roundDiffs.length === 18) {
+    if (roundDiffs.every(d => d === 1)) unlockAchievement("golf_bogey_bob");
+    if (roundDiffs.every(d => d <= -3)) unlockAchievement("golf_all_albatross");
+    if (roundDiffs.every(d => d === -2)) unlockAchievement("golf_all_eagle");
+    if (roundDiffs.every(d => d === -1)) unlockAchievement("golf_all_birdie");
+    if (roundDiffs.every(d => d === 0)) unlockAchievement("golf_all_par");
+  }
+}
+
+function checkProgressAchievements() {
+  const campCleared = typeof campaignStars === "object" ? Object.keys(campaignStars).length : 0;
+  for (let i = 1; i <= 100; i++) {
+    if (campCleared >= i * 10) unlockAchievement(`camp_clear_${i * 10}`);
+  }
+  const q9Cleared = typeof qu0x9ClearedLevels === "object" ? Object.keys(qu0x9ClearedLevels).length : 0;
+  for (let i = 1; i <= 100; i++) {
+    if (q9Cleared >= i * 10) unlockAchievement(`qu0x9_clear_${i * 10}`);
+  }
+  const totalSolved = incAchCounter("total_solves", 1);
+  for (let i = 1; i <= 40; i++) {
+    const n = i <= 10 ? i : i * 5 - 40;
+    if (totalSolved >= n) unlockAchievement(`daily_solve_${n}`);
+  }
+  for (let n = 2; n <= 120; n += 4) {
+    if (totalSolved >= n) unlockAchievement(`math_solve_${n}`);
+  }
+  if (currentMode === "timed") {
+    const ts = incAchCounter("timed_solves", 1);
+    for (let n = 4; n <= 120; n += 4) {
+      if (ts >= n) unlockAchievement(`timed_solve_${n}`);
+    }
+  }
+}
+
+function renderAchievementsUI() {
+  const grid = document.getElementById("achGrid");
+  const label = document.getElementById("achProgressLabel");
+  if (label) {
+    const count = Object.keys(unlockedAchievements).length;
+    label.innerText = `(${count} / ${ALL_500_ACHIEVEMENTS.length})`;
+  }
+  if (!grid) return;
+  const q = (document.getElementById("achSearchInput")?.value || "").trim().toLowerCase();
+  const cat = document.getElementById("achCatFilter")?.value || "all";
+  const state = document.getElementById("achStateFilter")?.value || "all";
+
+  const filtered = ALL_500_ACHIEVEMENTS.filter(a => {
+    const isU = Boolean(unlockedAchievements[a.id]);
+    if (cat !== "all" && a.cat !== cat) return false;
+    if (state === "unlocked" && !isU) return false;
+    if (state === "locked" && isU) return false;
+    if (q) {
+      const hay = (a.title + " " + (isU ? a.desc : "")).toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  grid.innerHTML = "";
+  for (const a of filtered.slice(0, 200)) {
+    const isU = Boolean(unlockedAchievements[a.id]);
+    const card = document.createElement("div");
+    card.className = "ach-card" + (isU ? " unlocked" : "");
+    card.innerHTML = `
+      <div class="ach-card-icon">${isU ? a.icon : "🔒"}</div>
+      <div>
+        <div class="ach-card-title">${a.title}</div>
+        <div class="ach-card-desc">${isU ? a.desc : "??? — Hidden until unlocked"}</div>
+      </div>
+    `;
+    grid.appendChild(card);
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  ["achSearchInput", "achCatFilter", "achStateFilter"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener("input", renderAchievementsUI);
+      el.addEventListener("change", renderAchievementsUI);
+    }
+  });
+  const openStatsBtn = document.getElementById("openStatsBtn");
+  if (openStatsBtn) openStatsBtn.addEventListener("click", renderAchievementsUI);
+  renderAchievementsUI();
 });
