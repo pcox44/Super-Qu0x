@@ -8,7 +8,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=60" />
+  <link rel="stylesheet" href="style.css?v=63" />
 </head>
 <body>
   <!-- Clean Two-Tier Header -->
@@ -71,7 +71,9 @@
         <li><strong>🔄 Daily !x0uQ:</strong> Given today's Target (1–100), locked operator formula, and 5 predetermined rolled dice, deduce where each of your 5 dice belongs!</li>
         <li><strong>☣️ Daily Mutator:</strong> High-challenge daily puzzle with stacked Mutator constraints and expanded targets.</li>
         <li><strong>⛳ Golf (Daily):</strong> One daily hole with stroke-tiered scoring — score <strong>Par or better</strong> to clear the day, and replay anytime to push toward Albatross (−3)!</li>
+        <li><strong>⚡ Qu0x! 100 (Weekly):</strong> One shared set of 5 random dice each week (repeats allowed, all ops unlocked). Solve every integer from <strong>1–100</strong> in any order, with escalating lightning pulses every 10 solved and a full thunderstorm at 100/100!</li>
         <li><strong>🗺️ Campaign:</strong> 1,000 procedural mutator levels across 20 Worlds (Level 1 of every World unlocked!) with a <strong>1 / 2 / 3 Star</strong> efficiency rating.</li>
+        <li><strong>🔗 Chain:</strong> 100 5-round chain levels with Campaign-style rules. Rounds 1–4 keep targets strictly under 20, and each solved target replaces a smaller die in the next round. Round 5 is a higher Finale target!</li>
         <li><strong>⏱️ Timed:</strong> Sprint through 5, 10, 15, 25, or 50 Qu0x!s as fast as possible.</li>
         <li><strong>⛳ Golf (18 holes):</strong> 20 full 18-hole courses with stroke-tiered scoring & hole retries! Costs: <code>+ − ( )</code> = 1, <code>* /</code> = 2, <code>^ !</code> = 3.</li>
         <li><strong>🧪 Sandbox:</strong> Build custom boards with your choice of dice count (3–6), target range, and operator locks.</li>
@@ -131,23 +133,31 @@
 
     <!-- TARGET CHAIN MODE PANEL -->
     <div id="chainPanel" class="mode-panel hidden">
-      <div class="day-nav-row">
-        <div class="chain-level-nav">
-          <button id="prevChainLvlBtn" class="action-pill-btn secondary" title="Previous Chain Level">◀</button>
-          <select id="chainLevelSelect" class="chain-level-select" title="Jump to any Chain Level (1–1000)"></select>
-          <button id="nextChainLvlBtn" class="action-pill-btn secondary" title="Next Chain Level">▶</button>
+      <div class="campaign-top-row">
+        <button id="prevChainLvlBtn" class="action-pill-btn secondary" title="Previous Chain Level">◀</button>
+        <div class="campaign-title-group">
+          <div id="chainWorldBadge" class="world-badge">Chain • Level 1 / 100</div>
+          <div id="chainStageTitle" class="stage-title">Round 1 / 5</div>
         </div>
-        <div class="day-info-stack">
-          <span id="chainRoundBadge" class="mode-badge">🔗 Chain Lv. 1 — Round 1 / 5</span>
-          <span id="chainCarryBadge" class="sub-badge">Rounds 1–4: target 1–19 (carry-over) • Round 5 Finale: big target!</span>
-        </div>
+        <button id="nextChainLvlBtn" class="action-pill-btn secondary" title="Next Chain Level">▶</button>
+        <button id="toggleChainBrowserBtn" class="action-pill-btn">📋 Levels</button>
         <button id="restartChainBtn" class="action-pill-btn secondary" title="Restart current Chain Level from Round 1">🔄 Restart</button>
       </div>
-      <div class="chain-rule-row">
-        <span class="mutator-label">Active Rule:</span>
-        <span id="chainRuleBadge" class="mutator-badge">Standard Ops</span>
+
+      <div class="campaign-rule-row">
+        <span id="chainRuleBadge" class="mutator-badge">Standard Rules</span>
+        <span id="chainCarryBadge" class="par-badge">Round 1: Fresh dice • Target carries into Round 2!</span>
       </div>
+
       <div id="chainStepsRow" class="chain-steps-row"></div>
+
+      <div id="chainBrowser" class="campaign-browser hidden">
+        <div class="browser-controls">
+          <span class="sub-badge">100 Chain Levels — Click any level to jump</span>
+          <button id="chainJumpLatestBtn" class="action-pill-btn secondary">🚀 Next Open</button>
+        </div>
+        <div id="chainLevelGrid" class="campaign-level-grid"></div>
+      </div>
     </div>
 
     <!-- TIMED MODE PANEL -->
@@ -360,7 +370,7 @@
       <div class="scoreboard hidden" id="chainScoreboard">
         <p><strong>Chain Step:</strong> <span id="chainSbStep">1 / 5</span></p>
         <p><strong>Carry-Over Die:</strong> <span id="chainSbCarry">None (Round 1)</span></p>
-        <p><strong>Chain Levels Cleared:</strong> <span id="chainSbCompleted">0 / 1000</span></p>
+        <p><strong>Chain Levels Cleared:</strong> <span id="chainSbCompleted">0 / 100</span></p>
         <p><strong>Total Qu0x!s (All Modes):</strong> <span class="global-total-qu0x">0</span></p>
       </div>
       <div class="scoreboard hidden" id="timedScoreboard">
@@ -570,6 +580,6 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-  <script src="script.js?v=60"></script>
+  <script src="script.js?v=63"></script>
 </body>
 </html>

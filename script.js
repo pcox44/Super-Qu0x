@@ -273,8 +273,8 @@ ${expr}`);
 }
 
 
-// ==================== TARGET CHAIN MODE (1,000 LEVELS, RESTRICTIONS & FINALE TARGET) ====================
-const TOTAL_CHAIN_LEVELS = 1000;
+// ==================== TARGET CHAIN MODE (100 LEVELS, RESTRICTIONS & FINALE TARGET) ====================
+const TOTAL_CHAIN_LEVELS = 100;
 const CHAIN_TOTAL_STEPS = 5;
 let currentChainLevelIdx = 0; // 0..999
 let chainStep = 1; // 1..5
@@ -342,10 +342,9 @@ function buildChainBoard() {
     alternateParityDice: Boolean(rule.alternateParityDice)
   };
 
-  const baseDice = Array.from({ length: chainCarryVal !== null ? 4 : 5 }, () => Math.floor(rand() * 6) + 1);
-  if (chainCarryVal !== null) {
-    baseDice.push(chainCarryVal);
-  }
+  const carryDice = chainHistory.slice(-4);
+  const smallCount = Math.max(0, 5 - carryDice.length);
+  const baseDice = Array.from({ length: smallCount }, () => Math.floor(rand() * 6) + 1).concat(carryDice);
 
   // Rounds 1-4 stay strictly < 20 so carry-over silk dice stay 1..19.
   // Round 5 Finale jumps up to a higher boss target scaled by level!
@@ -376,13 +375,32 @@ function buildChainBoard() {
   target = isFinale ? puz.target : Math.max(1, Math.min(19, puz.target));
 }
 
+function renderChainLevelGrid() {
+  const grid = document.getElementById("chainLevelGrid");
+  if (!grid) return;
+  grid.innerHTML = "";
+  for (let i = 0; i < TOTAL_CHAIN_LEVELS; i++) {
+    const btn = document.createElement("button");
+    const isCleared = Boolean(chainClearedLevels[i]);
+    btn.className = "level-tile" + (i === currentChainLevelIdx ? " active-tile" : "") + (isCleared ? " cleared-tile" : "");
+    btn.innerHTML = `<span class="tile-num">${i + 1}</span>${isCleared ? '<span class="tile-stars">✅</span>' : ''}`;
+    btn.title = `Chain Level ${i + 1} — ${getChainLevelConfig(i).worldName}`;
+    btn.onclick = () => {
+      startChainLevel(i);
+      const browser = document.getElementById("chainBrowser");
+      if (browser) browser.classList.add("hidden");
+    };
+    grid.appendChild(btn);
+  }
+}
+
 function renderChainUI() {
-  populateChainLevelSelect();
   const cfg = getChainLevelConfig(currentChainLevelIdx);
   const isFinale = chainStep === CHAIN_TOTAL_STEPS;
   const clearedCount = Object.keys(chainClearedLevels).length;
 
-  const badge = document.getElementById("chainRoundBadge");
+  const worldBadge = document.getElementById("chainWorldBadge");
+  const stageTitle = document.getElementById("chainStageTitle");
   const carry = document.getElementById("chainCarryBadge");
   const ruleBadge = document.getElementById("chainRuleBadge");
   const stepsRow = document.getElementById("chainStepsRow");
@@ -392,23 +410,27 @@ function renderChainUI() {
   const prevBtn = document.getElementById("prevChainLvlBtn");
   const nextBtn = document.getElementById("nextChainLvlBtn");
 
-  if (badge) {
-    badge.innerText = isFinale
-      ? `👑 Chain Lv. ${currentChainLevelIdx + 1} — FINALE (Round 5 / 5)`
-      : `🔗 Chain Lv. ${currentChainLevelIdx + 1} — Round ${chainStep} / ${CHAIN_TOTAL_STEPS}`;
+  if (worldBadge) {
+    worldBadge.innerText = `Chain • Level ${currentChainLevelIdx + 1} / ${TOTAL_CHAIN_LEVELS}`;
+  }
+  if (stageTitle) {
+    stageTitle.innerText = isFinale
+      ? `👑 FINALE — Round 5 / ${CHAIN_TOTAL_STEPS}`
+      : `Round ${chainStep} / ${CHAIN_TOTAL_STEPS} • ${cfg.worldName}`;
   }
   if (carry) {
+    const carryList = chainHistory.slice(-4);
     if (isFinale) {
-      carry.innerText = `Finale Boss Target (${target}) with Carry-Over Silk Die #${chainCarryVal}!`;
-    } else if (chainCarryVal !== null) {
-      carry.innerText = `Carry-Over Silk Die: #${chainCarryVal} • Rounds 1–4 stay < 20!`;
+      carry.innerText = `Finale Target (${target}) • Carry-Over Dice: ${carryList.join(", ")}`;
+    } else if (carryList.length > 0) {
+      carry.innerText = `Carry-Over Dice (${carryList.length}/4): ${carryList.join(", ")} • Rounds 1–4 stay < 20!`;
     } else {
-      carry.innerText = `Round 1: Fresh dice • Target (${target}) carries into Round 2 as a Silk Die!`;
+      carry.innerText = `Round 1: Fresh dice • Target (${target}) carries into Round 2!`;
     }
   }
   if (ruleBadge) ruleBadge.innerText = cfg.rule.label || "Standard Rules";
   if (sbStep) sbStep.innerText = `${chainStep} / ${CHAIN_TOTAL_STEPS}`;
-  if (sbCarry) sbCarry.innerText = chainCarryVal !== null ? `#${chainCarryVal} (Silk)` : "None (Round 1)";
+  if (sbCarry) sbCarry.innerText = chainHistory.length > 0 ? chainHistory.slice(-4).map(v => `${v}`).join(", ") : "None (Round 1)";
   if (sbDone) sbDone.innerText = `${clearedCount} / ${TOTAL_CHAIN_LEVELS}`;
   if (prevBtn) prevBtn.disabled = currentChainLevelIdx <= 0;
   if (nextBtn) nextBtn.disabled = currentChainLevelIdx >= TOTAL_CHAIN_LEVELS - 1;
@@ -430,6 +452,7 @@ function renderChainUI() {
       stepsRow.appendChild(pill);
     }
   }
+  renderChainLevelGrid();
 }
 
 // ==================== GLOBAL STATE ====================
@@ -2698,12 +2721,17 @@ function handleDieClick(idx, dieElement) {
   // Fix #5: Clicking an already-used (faded) die removes its last occurrence from the expression!
   if (usedDice.includes(idx)) {
     if (activeConstraints && activeConstraints.diceOrderLocked) return;
-    const digitChar = diceValues[idx].toString();
+    const digitStr = diceValues[idx].toString();
     const expr = expressionBox.innerText;
-    const lastPos = expr.lastIndexOf(digitChar);
-    if (lastPos !== -1) {
+    const tokenRe = new RegExp(`(?<!\\d)${digitStr}(?!\\d)`, "g");
+    let lastMatch = null;
+    let m;
+    while ((m = tokenRe.exec(expr)) !== null) {
+      lastMatch = m;
+    }
+    if (lastMatch !== null) {
       playSoundFX("back");
-      const updated = (expr.slice(0, lastPos) + expr.slice(lastPos + 1)).replace(/\s{2,}/g, " ").trim();
+      const updated = (expr.slice(0, lastMatch.index) + expr.slice(lastMatch.index + digitStr.length)).replace(/\s{2,}/g, " ").trim();
       expressionBox.innerText = updated;
       usedDice = usedDice.filter(i => i !== idx);
       dieElement.classList.remove("faded");
@@ -2987,16 +3015,19 @@ function handleBackspace() {
 
   let expr = expressionBox.innerText.trimEnd();
   if (expr.length === 0) return;
-  const removed = expr[expr.length - 1];
-  if (/\d/.test(removed)) {
-    const idx = usedDice.findLast(i => diceValues[i].toString() === removed);
+  const trailingNumMatch = expr.match(/(\d+)$/);
+  if (trailingNumMatch) {
+    const numStr = trailingNumMatch[1];
+    const idx = usedDice.findLast(i => diceValues[i].toString() === numStr);
     if (idx !== undefined) {
       usedDice = usedDice.filter(i => i !== idx);
       const dieEl = document.querySelector(`.die[data-index="${idx}"]`);
       if (dieEl) dieEl.classList.remove("faded");
     }
+    expressionBox.innerText = expr.slice(0, -numStr.length).trimEnd();
+  } else {
+    expressionBox.innerText = expr.slice(0, -1).trimEnd();
   }
-  expressionBox.innerText = expr.slice(0, -1).trimEnd();
   evaluateExpression();
   updateConstraintButtonStates();
   updateDiceOrderLockUI();
@@ -5510,6 +5541,29 @@ document.addEventListener("DOMContentLoaded", () => {
   if (sel) {
     sel.addEventListener("change", (e) => {
       startChainLevel(Number(e.target.value));
+    });
+  }
+});
+
+
+document.addEventListener("DOMContentLoaded", () => {
+  const toggleBtn = document.getElementById("toggleChainBrowserBtn");
+  const browser = document.getElementById("chainBrowser");
+  const jumpBtn = document.getElementById("chainJumpLatestBtn");
+  if (toggleBtn && browser) {
+    toggleBtn.addEventListener("click", () => {
+      browser.classList.toggle("hidden");
+      if (!browser.classList.contains("hidden")) renderChainLevelGrid();
+    });
+  }
+  if (jumpBtn) {
+    jumpBtn.addEventListener("click", () => {
+      let nextOpen = 0;
+      for (let i = 0; i < TOTAL_CHAIN_LEVELS; i++) {
+        if (!chainClearedLevels[i]) { nextOpen = i; break; }
+      }
+      startChainLevel(nextOpen);
+      if (browser) browser.classList.add("hidden");
     });
   }
 });
