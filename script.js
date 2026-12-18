@@ -4466,9 +4466,12 @@ function updateStatsModal() {
   });
 }
 
-document.getElementById("achFilterSelect").addEventListener("change", () => {
-  updateStatsModal();
-});
+const _legacyAchFilterEl = document.getElementById("achFilterSelect");
+if (_legacyAchFilterEl) {
+  _legacyAchFilterEl.addEventListener("change", () => {
+    updateStatsModal();
+  });
+}
 
 function toggleStatsModal(show) {
   const modal = document.getElementById("statsModal");
