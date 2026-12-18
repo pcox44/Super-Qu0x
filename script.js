@@ -377,24 +377,23 @@ function buildChainBoard() {
   const baseRand = mulberry32(baseSeed);
   const starterDice = Array.from({ length: 5 }, () => Math.floor(baseRand() * 6) + 1);
 
-  // Each solved round swaps one starter die out for a random 7–9 die:
+  // Each solved round swaps one starter die out for a random 7–12 die:
   // R1: 5 starter (1–6)
-  // R2: 4 starter + 1 new (7–9)
-  // R3: 3 starter + 2 new (7–9)
-  // R4: 2 starter + 3 new (7–9)
-  // R5 (Finale): 1 starter + 4 new (7–9)
+  // R2: 4 starter + 1 new (7–12)
+  // R3: 3 starter + 2 new (7–12)
+  // R4: 2 starter + 3 new (7–12)
+  // R5 (Finale): 1 starter + 4 new (7–12)
   const carryDice = [];
   for (let r = 1; r < chainStep; r++) {
     const swapRand = mulberry32((currentChainLevelIdx + 1) * 7717 + r * 997);
-    carryDice.push(7 + Math.floor(swapRand() * 3)); // 7, 8, or 9
+    carryDice.push(7 + Math.floor(swapRand() * 6)); // 7, 8, 9, 10, 11, or 12
   }
   const keepCount = Math.max(0, 5 - carryDice.length);
   const baseDice = starterDice.slice(0, keepCount).concat(carryDice);
 
-  // Random targets across all 5 rounds (Round 5 Finale jumps even higher!)
-  const diffBoost = Math.floor((currentChainLevelIdx / TOTAL_CHAIN_LEVELS) * 180);
-  const minT = isFinale ? (40 + Math.floor(diffBoost * 0.4)) : 10;
-  const maxT = isFinale ? (140 + diffBoost) : (85 + Math.floor(diffBoost * 0.45));
+  // Targets for Chain can be anything 1–100!
+  const minT = 1;
+  const maxT = 100;
 
   const puz = generateSolvablePuzzle({
     seed: seed + 77,
@@ -468,15 +467,15 @@ function renderChainUI() {
   const swappedList = [];
   for (let r = 1; r < chainStep; r++) {
     const swapRand = mulberry32((currentChainLevelIdx + 1) * 7717 + r * 997);
-    swappedList.push(7 + Math.floor(swapRand() * 3));
+    swappedList.push(7 + Math.floor(swapRand() * 6));
   }
   if (carry) {
     if (isFinale) {
-      carry.innerText = `Finale Target (${target}) • 4 Swapped Dice (7–9): ${swappedList.join(", ")}`;
+      carry.innerText = `Finale Target (${target}) • 4 Swapped Dice (7–12): ${swappedList.join(", ")}`;
     } else if (swappedList.length > 0) {
-      carry.innerText = `Swapped Dice (${swappedList.length}/4): ${swappedList.join(", ")} • Random targets!`;
+      carry.innerText = `Swapped Dice (${swappedList.length}/4): ${swappedList.join(", ")} • Targets 1–100!`;
     } else {
-      carry.innerText = `Round 1: 5 starter dice • Each solve swaps 1 die for a random 7–9!`;
+      carry.innerText = `Round 1: 5 starter dice • Each solve swaps 1 die for a random 7–12!`;
     }
   }
   if (ruleBadge) ruleBadge.innerText = cfg.rule.label || "Standard Rules";
