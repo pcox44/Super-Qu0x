@@ -2979,7 +2979,7 @@ function evaluateExpressionSafe(expr) {
       expect(')');
       return val;
     }
-    if (/^\d$/.test(current)) {
+    if (/^\d+$/.test(current)) {
       pos++;
       return Number(current);
     }
