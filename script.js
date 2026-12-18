@@ -4247,7 +4247,17 @@ function renderSandboxManualDiceInputs() {
   const count = Number(countEl.value) || 5;
   const existing = Array.from(wrap.querySelectorAll(".sb-manual-die-input")).map(i => i.value);
   wrap.innerHTML = "";
+
   for (let i = 0; i < count; i++) {
+    const stepper = document.createElement("div");
+    stepper.className = "sb-die-stepper";
+
+    const upBtn = document.createElement("button");
+    upBtn.type = "button";
+    upBtn.className = "sb-die-arrow";
+    upBtn.textContent = "▲";
+    upBtn.setAttribute("aria-label", `Increase Die ${i + 1}`);
+
     const inp = document.createElement("input");
     inp.type = "number";
     inp.min = "1";
@@ -4256,7 +4266,33 @@ function renderSandboxManualDiceInputs() {
     inp.className = "sb-manual-die-input";
     inp.setAttribute("aria-label", `Die ${i + 1}`);
     if (existing[i] !== undefined) inp.value = existing[i];
-    wrap.appendChild(inp);
+
+    const downBtn = document.createElement("button");
+    downBtn.type = "button";
+    downBtn.className = "sb-die-arrow";
+    downBtn.textContent = "▼";
+    downBtn.setAttribute("aria-label", `Decrease Die ${i + 1}`);
+
+    const stepDie = (delta) => {
+      const cur = parseInt(inp.value, 10);
+      let next;
+      if (Number.isNaN(cur)) {
+        next = delta > 0 ? 1 : 9;
+      } else {
+        next = cur + delta;
+        if (next > 9) next = 1;
+        if (next < 1) next = 9;
+      }
+      inp.value = String(next);
+      inp.dispatchEvent(new Event("input", { bubbles: true }));
+      inp.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+
+    upBtn.addEventListener("click", () => stepDie(1));
+    downBtn.addEventListener("click", () => stepDie(-1));
+
+    stepper.append(upBtn, inp, downBtn);
+    wrap.appendChild(stepper);
   }
 }
 
@@ -5057,6 +5093,14 @@ function renderGame(day) {
 }
 
 // ==================== MODE SWITCHING ====================
+function updateModeRulesList(mode) {
+  document.querySelectorAll("#modeRulesList li").forEach(li => {
+    const modes = (li.getAttribute("data-modes") || "").split(/\s+/);
+    const show = modes.includes(mode);
+    li.classList.toggle("hidden", !show);
+  });
+}
+
 function switchMode(newMode) {
   if (timedInterval) {
     clearInterval(timedInterval);
@@ -5071,11 +5115,7 @@ function switchMode(newMode) {
     tab.classList.toggle("active", tab.dataset.mode === newMode);
   });
 
-  document.querySelectorAll("#modeRulesList li").forEach(li => {
-    const modes = (li.getAttribute("data-modes") || "").split(/\s+/);
-    const show = modes.includes("all") || modes.includes(newMode);
-    li.classList.toggle("hidden", !show);
-  });
+  updateModeRulesList(newMode);
 
   const isDayMode = newMode === "daily" || newMode === "reverse" || newMode === "elite" || newMode === "dailygolf";
   document.getElementById("dayNavPanel").classList.toggle("hidden", !isDayMode);
@@ -6045,4 +6085,5 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   syncAllProgressAchievements(true);
   renderAchievementsUI();
+  updateModeRulesList(currentMode);
 });
