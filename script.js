@@ -2130,6 +2130,12 @@ function generateSandboxBoard() {
     if (plusBox) plusBox.checked = true;
   }
 
+  const manualInputs = Array.from(document.querySelectorAll(".sb-manual-die-input"));
+  const manualDice = manualInputs
+    .map(inp => parseInt(inp.value, 10))
+    .filter(n => !Number.isNaN(n) && n >= 1 && n <= 9);
+  const useManualDice = manualDice.length === diceCount;
+
   const puzzle = generateSolvablePuzzle({
     diceCount,
     minTarget: minT,
@@ -2139,9 +2145,11 @@ function generateSandboxBoard() {
 
   requiredDiceCount = diceCount;
   activeConstraints = { blockedOps, requiredOps: [], maxOps: {} };
-  diceValues = puzzle.dice;
+  diceValues = useManualDice ? manualDice : puzzle.dice;
   target = puzzle.target;
-  document.getElementById("sbDiceInfo").innerText = `${diceCount} Dice (Target ${minT}–${maxT})`;
+  document.getElementById("sbDiceInfo").innerText = useManualDice
+    ? `${diceCount} Custom Dice (Target ${minT}–${maxT})`
+    : `${diceCount} Dice (Target ${minT}–${maxT})`;
 }
 
 // ==================== PUZZLE LOADING BY MODE ====================
@@ -3432,6 +3440,7 @@ function submit() {
     timedSolvedCount++;
     const goalNum = Number(timedFormat);
     document.getElementById("timedProgress").innerText = `${timedSolvedCount} / ${goalNum}`;
+    checkProgressAchievements();
     if (timedSolvedCount >= goalNum) finishTimedRun();
     else loadNextTimedBoard();
     return;
@@ -3450,6 +3459,7 @@ function submit() {
       localStorage.setItem("qu0xCampaignStars", JSON.stringify(campaignStars));
     }
 
+    checkProgressAchievements();
     animateQu0x(currentCampaignIdx + 100);
     renderCampaignUI();
 
@@ -3489,6 +3499,8 @@ function submit() {
       else if (tier.key === "eagle") golfStats.eagles++;
       else if (tier.key === "birdie") golfStats.birdies++;
       localStorage.setItem("qu0xGolfStats", JSON.stringify(golfStats));
+      recordGolfHoleAchievements(diff);
+      checkProgressAchievements();
     }
 
     animateQu0x((activeGolfCourseIdx + 1) * 100 + activeGolfHoleIdx);
@@ -3524,6 +3536,9 @@ function submit() {
         newBestFlag = true;
       }
       localStorage.setItem("qu0xGolfStats", JSON.stringify(golfStats));
+      const roundDiffs = golfRoundStrokes.map((s, idx) => s - golfRoundPars[idx]);
+      recordGolfRoundAchievements(roundDiffs, roundRel);
+      checkProgressAchievements();
       clearSavedGolfCourseProgress(activeGolfCourseIdx);
       renderGolfUI();
 
@@ -4212,6 +4227,38 @@ document.getElementById("restartRoundBtn").addEventListener("click", () => {
 });
 
 // ==================== SANDBOX LISTENERS ====================
+function renderSandboxManualDiceInputs() {
+  const wrap = document.getElementById("sbManualDiceInputs");
+  const countEl = document.getElementById("sbDiceCount");
+  if (!wrap || !countEl) return;
+  const count = Number(countEl.value) || 5;
+  const existing = Array.from(wrap.querySelectorAll(".sb-manual-die-input")).map(i => i.value);
+  wrap.innerHTML = "";
+  for (let i = 0; i < count; i++) {
+    const inp = document.createElement("input");
+    inp.type = "number";
+    inp.min = "1";
+    inp.max = "9";
+    inp.placeholder = "?";
+    inp.className = "sb-manual-die-input";
+    inp.setAttribute("aria-label", `Die ${i + 1}`);
+    if (existing[i] !== undefined) inp.value = existing[i];
+    wrap.appendChild(inp);
+  }
+}
+
+const sbDiceCountEl = document.getElementById("sbDiceCount");
+if (sbDiceCountEl) {
+  sbDiceCountEl.addEventListener("change", renderSandboxManualDiceInputs);
+  renderSandboxManualDiceInputs();
+}
+const sbClearManualDiceBtn = document.getElementById("sbClearManualDiceBtn");
+if (sbClearManualDiceBtn) {
+  sbClearManualDiceBtn.addEventListener("click", () => {
+    document.querySelectorAll(".sb-manual-die-input").forEach(inp => { inp.value = ""; });
+  });
+}
+
 document.getElementById("sbGenerateBtn").addEventListener("click", () => {
   if (window.history && window.history.replaceState) {
     window.history.replaceState({}, "", window.location.pathname);
@@ -5010,6 +5057,12 @@ function switchMode(newMode) {
     tab.classList.toggle("active", tab.dataset.mode === newMode);
   });
 
+  document.querySelectorAll("#modeRulesList li").forEach(li => {
+    const modes = (li.getAttribute("data-modes") || "").split(/\s+/);
+    const show = modes.includes("all") || modes.includes(newMode);
+    li.classList.toggle("hidden", !show);
+  });
+
   const isDayMode = newMode === "daily" || newMode === "reverse" || newMode === "elite" || newMode === "dailygolf";
   document.getElementById("dayNavPanel").classList.toggle("hidden", !isDayMode);
   document.getElementById("eliteRuleRow").classList.toggle("hidden", newMode !== "elite");
@@ -5687,10 +5740,29 @@ function buildAll500Achievements() {
     );
     fillerIdx++;
   }
-  // Ensure exact 1-400 visible (title + description) and 401-500 semi-hidden (title revealed, description hidden until unlocked)
+  // Ensure exact 400 normal + 100 secret split
   const result = list.slice(0, 500);
-  for (let i = 0; i < result.length; i++) {
-    result[i].isHidden = i >= 400;
+  let secretCount = result.filter(a => a.isHidden).length;
+  // Promote goofy/golf feats to secret if we have fewer than 100
+  for (let i = 0; i < result.length && secretCount < 100; i++) {
+    if (!result[i].isHidden && (result[i].cat === "goofy" || result[i].cat === "golf")) {
+      result[i].isHidden = true;
+      secretCount++;
+    }
+  }
+  // If still fewer than 100 secrets, mark the last remaining items until we hit 100
+  for (let i = result.length - 1; i >= 0 && secretCount < 100; i--) {
+    if (!result[i].isHidden) {
+      result[i].isHidden = true;
+      secretCount++;
+    }
+  }
+  // If more than 100 secrets, un-hide extras from the end
+  for (let i = result.length - 1; i >= 0 && secretCount > 100; i--) {
+    if (result[i].isHidden) {
+      result[i].isHidden = false;
+      secretCount--;
+    }
   }
   return result;
 }

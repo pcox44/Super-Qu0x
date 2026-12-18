@@ -66,18 +66,18 @@
     <!-- Collapsible Rules & Shortcuts -->
     <details class="instructions" id="instructionsBox">
       <summary>📘 Mode Rules & Keyboard Shortcuts</summary>
-      <ul>
-        <li><strong>🎲 Daily Qu0x!:</strong> Use all 5 dice once with <strong>+, −, ×, ÷, ^, !, ( )</strong> to match today's Target (1–100).</li>
-        <li><strong>🔄 Daily !x0uQ:</strong> Given today's Target (1–100), locked operator formula, and 5 predetermined rolled dice, deduce where each of your 5 dice belongs!</li>
-        <li><strong>☣️ Daily Mutator:</strong> High-challenge daily puzzle with stacked Mutator constraints and expanded targets.</li>
-        <li><strong>⛳ Golf (Daily):</strong> One daily hole with stroke-tiered scoring — score <strong>Par or better</strong> to clear the day, and replay anytime to push toward Albatross (−3)!</li>
-        <li><strong>⚡ Qu0x! 100 (Weekly):</strong> One shared set of 5 random dice each week (repeats allowed, all ops unlocked). Solve every integer from <strong>1–100</strong> in any order, with escalating lightning pulses every 10 solved and a full thunderstorm at 100/100!</li>
-        <li><strong>🗺️ Campaign:</strong> 1,000 procedural mutator levels across 20 Worlds (Level 1 of every World unlocked!) — clear levels to unlock your way through all 1,000 stages.</li>
-        <li><strong>🔢 Qu0x9:</strong> 1,000 procedural levels using 5 dice rolled from <strong>1–9</strong> with rotating affixes throughout every 50-level set and a full 1,000-level browser!</li>
-        <li><strong>⏱️ Timed:</strong> Sprint through 5, 10, 15, 25, or 50 Qu0x!s as fast as possible.</li>
-        <li><strong>⛳ Golf (18):</strong> 20 full 18-hole courses with stroke-tiered scoring & hole retries! Costs: <code>+ − ( )</code> = 1, <code>* /</code> = 2, <code>^ !</code> = 3.</li>
-        <li><strong>🧪 Sandbox:</strong> Build custom boards with your choice of dice count (3–6), target range, and operator locks.</li>
-        <li><strong>⌨️ Shortcuts:</strong> Type digits & operators directly, <code>Backspace</code> to undo, <code>Esc</code> to clear, <code>Enter</code> to submit.</li>
+      <ul id="modeRulesList">
+        <li data-modes="daily"><strong>🎲 Daily Qu0x!:</strong> Use all 5 dice once with <strong>+, −, ×, ÷, ^, !, ( )</strong> to match today's Target (1–100). Score as close to 0 away as possible!</li>
+        <li data-modes="reverse"><strong>🔄 Daily !x0uQ:</strong> Given today's Target (1–100), a locked operator formula, and 5 predetermined rolled dice, deduce where each die belongs to make the equation true.</li>
+        <li data-modes="elite"><strong>☣️ Daily Mutator:</strong> High-challenge daily puzzle with stacked Mutator constraints (blocked or required operators) and expanded targets.</li>
+        <li data-modes="dailygolf"><strong>⛳ Golf (Daily):</strong> One daily hole with stroke-tiered scoring — score <strong>Par or better</strong> to clear the day, and replay anytime to push toward Albatross (−3)! Costs: <code>+ − ( )</code> = 1, <code>* /</code> = 2, <code>^ !</code> = 3.</li>
+        <li data-modes="weekly100"><strong>⚡ Qu0x! 100 (Weekly):</strong> One shared set of 5 random dice each week (repeats allowed, all ops unlocked). Solve every integer from <strong>1–100</strong> in any order, with escalating lightning pulses every 10 solved and a full thunderstorm at 100/100!</li>
+        <li data-modes="campaign"><strong>🗺️ Campaign:</strong> 1,000 procedural mutator levels across 20 Worlds (Level 1 of every World unlocked!) — earn up to 3 stars per stage and unlock your way through all 1,000 levels.</li>
+        <li data-modes="qu0x9"><strong>🔢 Qu0x9:</strong> 1,000 procedural levels using 5 dice rolled from <strong>1–9</strong> with rotating affixes throughout every 50-level set and a full 1,000-level browser!</li>
+        <li data-modes="timed"><strong>⏱️ Timed:</strong> Sprint through 5, 10, 15, 25, or 50 Qu0x!s as fast as possible against the clock.</li>
+        <li data-modes="golf"><strong>⛳ Golf (18):</strong> 20 full 18-hole courses with stroke-tiered scoring & hole retries! Costs: <code>+ − ( )</code> = 1, <code>* /</code> = 2, <code>^ !</code> = 3. Complete all 18 holes to record your round score.</li>
+        <li data-modes="sandbox"><strong>🧪 Sandbox:</strong> Build custom boards with your choice of dice count (3–6), manual dice values (1–9), target range, and operator locks.</li>
+        <li data-modes="all"><strong>⌨️ Shortcuts:</strong> Type digits & operators directly, <code>Backspace</code> to undo, <code>Esc</code> to clear, <code>Enter</code> to submit.</li>
       </ul>
     </details>
 
@@ -271,6 +271,12 @@
         </div>
         <button id="sbGenerateBtn" class="action-pill-btn">🎲 New Board</button>
         <button id="sbShareBoardBtn" class="action-pill-btn secondary" title="Copy a direct link to play this exact Sandbox board">🔗 Share</button>
+      </div>
+
+      <div class="sandbox-dice-picker-row">
+        <span class="sb-ops-label"><strong>Manual Dice (optional):</strong></span>
+        <div id="sbManualDiceInputs" class="sb-manual-dice-inputs"></div>
+        <button id="sbClearManualDiceBtn" type="button" class="action-pill-btn secondary" title="Clear manual dice to roll randomly">🎲 Random</button>
       </div>
 
       <div class="sandbox-ops-row">
