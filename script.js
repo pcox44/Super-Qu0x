@@ -11,7 +11,8 @@ const QU0X_DATA_KEYS = [
   "qu0xCampaignStars",
   "qu0xSandboxSolved",
   "qu0xGolfStats",
-  "qu0xGolfInProgress"
+  "qu0xGolfInProgress",
+  "qu0xWeekly100Data"
 ];
 
 let currentUserProfile = JSON.parse(localStorage.getItem("qu0xCurrentUser") || "null");
@@ -73,6 +74,171 @@ const diceContainer = document.getElementById("diceContainer");
 const targetBox = document.getElementById("targetBox");
 const dropdown = document.getElementById("gameDropdown");
 const qu0xAnimation = document.getElementById("qu0xAnimation");
+
+
+// ==================== WEEKLY QU0X! 100 ENGINE ====================
+let weekly100Data = JSON.parse(localStorage.getItem("qu0xWeekly100Data") || "{}");
+let currentWeekIdx = 0;
+let maxWeekIdx = 0;
+let lastWeekly100SolvedNum = null;
+
+// Verified rich 5-die pools capable of covering 1..100 with (+, -, *, /, ^, !, ( ))
+const weekly100DieSets = [
+  [1, 2, 3, 4, 5],
+  [2, 3, 4, 5, 6],
+  [1, 2, 3, 5, 6],
+  [1, 2, 4, 5, 6],
+  [1, 3, 4, 5, 6],
+  [2, 2, 3, 4, 5],
+  [1, 2, 3, 4, 6],
+  [2, 3, 3, 4, 5]
+];
+
+function getWeekIndex(date) {
+  const start = new Date(2026, 10, 30); // Monday, Nov 30, 2026
+  const localMidnight = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const diffDays = Math.floor((localMidnight - start) / 86400000);
+  return Math.max(0, Math.floor(diffDays / 7));
+}
+
+function getWeekDateRangeLabel(weekIdx) {
+  const mon = new Date(2026, 10, 30 + weekIdx * 7);
+  const sun = new Date(2026, 10, 30 + weekIdx * 7 + 6);
+  const fmt = d => d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return `${fmt(mon)} – ${fmt(sun)}`;
+}
+
+function getWeekly100Dice(weekIdx) {
+  return weekly100DieSets[weekIdx % weekly100DieSets.length].slice();
+}
+
+function getWeekly100SolvedMap(weekIdx) {
+  if (!weekly100Data[weekIdx]) weekly100Data[weekIdx] = {};
+  return weekly100Data[weekIdx];
+}
+
+function getWeekly100SolvedCount(weekIdx) {
+  return Object.keys(getWeekly100SolvedMap(weekIdx)).length;
+}
+
+function getWeekly100CompletedWeeksCount() {
+  return Object.keys(weekly100Data).filter(k => Object.keys(weekly100Data[k] || {}).length >= 100).length;
+}
+
+function playThunderCrash() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+
+    // Synthesize roaring thunder rumble from filtered white noise
+    const duration = 2.6;
+    const bufferSize = ctx.sampleRate * duration;
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.95));
+    }
+
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(1400, now);
+    filter.frequency.exponentialRampToValueAtTime(110, now + duration);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.01, now);
+    gain.gain.linearRampToValueAtTime(0.9, now + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + duration);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    noise.start(now);
+
+    // Sharp electric crack overtone
+    const crackOsc = ctx.createOscillator();
+    const crackGain = ctx.createGain();
+    crackOsc.type = "sawtooth";
+    crackOsc.frequency.setValueAtTime(520, now);
+    crackOsc.frequency.exponentialRampToValueAtTime(45, now + 0.25);
+    crackGain.gain.setValueAtTime(0.35, now);
+    crackGain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+    crackOsc.connect(crackGain);
+    crackGain.connect(ctx.destination);
+    crackOsc.start(now);
+    crackOsc.stop(now + 0.26);
+  } catch (e) {}
+}
+
+function triggerElectricStormCelebration() {
+  playThunderCrash();
+  const existing = document.getElementById("electricStormOverlay");
+  if (existing) existing.remove();
+  const overlay = document.createElement("div");
+  overlay.id = "electricStormOverlay";
+  overlay.className = "electric-storm-overlay";
+  overlay.innerHTML = `
+    <div class="electric-storm-bolts">⚡🌩️⚡🌩️⚡</div>
+    <div class="electric-storm-title">QU0X! 100 COMPLETE!</div>
+  `;
+  document.body.appendChild(overlay);
+  setTimeout(() => {
+    overlay.remove();
+  }, 3700);
+}
+
+function renderWeekly100UI() {
+  maxWeekIdx = getWeekIndex(new Date());
+  if (currentWeekIdx > maxWeekIdx) currentWeekIdx = maxWeekIdx;
+  if (currentWeekIdx < 0) currentWeekIdx = 0;
+
+  const solvedMap = getWeekly100SolvedMap(currentWeekIdx);
+  const solvedCount = Object.keys(solvedMap).length;
+
+  const bannerEl = document.getElementById("weekly100Banner");
+  const rangeEl = document.getElementById("weekly100DateRange");
+  const progTxt = document.getElementById("weekly100ProgressText");
+  const progFill = document.getElementById("weekly100ProgressFill");
+  const prevBtn = document.getElementById("prevWeekBtn");
+  const nextBtn = document.getElementById("nextWeekBtn");
+  const grid = document.getElementById("weekly100Grid");
+
+  if (bannerEl) bannerEl.innerText = `⚡ Qu0x! 100 (Weekly) — Week #${currentWeekIdx + 1}`;
+  if (rangeEl) rangeEl.innerText = getWeekDateRangeLabel(currentWeekIdx);
+  if (progTxt) progTxt.innerText = `${solvedCount} / 100 Solved`;
+  if (progFill) progFill.style.width = `${solvedCount}%`;
+  if (prevBtn) prevBtn.disabled = currentWeekIdx <= 0;
+  if (nextBtn) nextBtn.disabled = currentWeekIdx >= maxWeekIdx;
+
+  const sbSolved = document.getElementById("weekly100SbSolved");
+  const sbRem = document.getElementById("weekly100SbRemaining");
+  const sbWeeks = document.getElementById("weekly100SbWeeksDone");
+  if (sbSolved) sbSolved.innerText = `${solvedCount} / 100`;
+  if (sbRem) sbRem.innerText = `${100 - solvedCount}`;
+  if (sbWeeks) sbWeeks.innerText = `${getWeekly100CompletedWeeksCount()}`;
+
+  if (grid) {
+    grid.innerHTML = "";
+    for (let n = 1; n <= 100; n++) {
+      const cell = document.createElement("div");
+      const expr = solvedMap[n];
+      cell.className = "w100-cell" + (expr ? " solved" : "") + (n === lastWeekly100SolvedNum ? " just-solved" : "");
+      cell.innerText = n;
+      cell.title = expr ? `${n} = ${expr}` : `Target ${n} — Unsolved`;
+      if (expr) {
+        cell.onclick = () => {
+          alert(`#${n} solved with:
+${expr}`);
+        };
+      }
+      grid.appendChild(cell);
+    }
+  }
+}
 
 // ==================== GLOBAL STATE ====================
 // Modes: 'daily' | 'reverse' | 'elite' | 'campaign' | 'timed' | 'golf' | 'sandbox'
@@ -2054,6 +2220,13 @@ function generatePuzzle(day) {
     target = holeData.target;
     golfHolePar = holeData.par;
     golfRoundPars[activeGolfHoleIdx] = golfHolePar;
+  } else if (currentMode === "weekly100") {
+    maxWeekIdx = getWeekIndex(new Date());
+    if (currentWeekIdx > maxWeekIdx) currentWeekIdx = maxWeekIdx;
+    diceValues = getWeekly100Dice(currentWeekIdx);
+    requiredDiceCount = 5;
+    target = null;
+    activeConstraints = null;
   } else if (currentMode === "sandbox") {
     generateSandboxBoard();
   }
@@ -2956,6 +3129,37 @@ function submit() {
     return;
   }
 
+  if (currentMode === "weekly100") {
+    const val = Number(evaluationBox.innerText);
+    if (!Number.isFinite(val) || !Number.isInteger(val) || val < 1 || val > 100) {
+      alert(`Result (${evaluationBox.innerText}) must be a whole number from 1 to 100!`);
+      return;
+    }
+    const solvedMap = getWeekly100SolvedMap(currentWeekIdx);
+    if (solvedMap[val]) {
+      alert(`${val} is already solved with: ${solvedMap[val]}`);
+      return;
+    }
+    const expr = expressionBox.innerText.trim();
+    solvedMap[val] = expr;
+    weekly100Data[currentWeekIdx] = solvedMap;
+    localStorage.setItem("qu0xWeekly100Data", JSON.stringify(weekly100Data));
+    lastWeekly100SolvedNum = val;
+
+    const totalDone = Object.keys(solvedMap).length;
+    if (totalDone >= 100) {
+      triggerElectricStormCelebration();
+    } else {
+      playSoundFX("win_daily");
+    }
+    expressionBox.innerText = "";
+    usedDice = [];
+    renderDice();
+    evaluateExpression();
+    renderWeekly100UI();
+    return;
+  }
+
   if (currentMode === "dailygolf") {
     if (score !== 0) {
       alert(`Off target by ${score}. Aim for ${target} in as few strokes as possible!`);
@@ -3135,7 +3339,7 @@ function loadNextTimedBoard() {
   evaluationBox.innerText = "?";
   generatePuzzle(0);
   renderDice();
-  targetBox.innerText = `🎯 Target: ${target}`;
+  targetBox.innerText = currentMode === "weekly100" ? `⚡ Target: Any unsolved (1–100)` : `🎯 Target: ${target}`;
   updateConstraintButtonStates();
 }
 
@@ -4552,6 +4756,7 @@ function renderGame(day) {
   if (currentMode === "campaign") renderCampaignUI();
   if (currentMode === "timed") updateTimedScoreboard();
   if (currentMode === "golf") renderGolfUI();
+  if (currentMode === "weekly100") renderWeekly100UI();
 
   updateConstraintButtonStates();
 }
@@ -4593,6 +4798,7 @@ function switchMode(newMode) {
     document.getElementById("modeBannerTitle").innerText = titles[newMode];
   }
 
+  document.getElementById("weekly100Panel").classList.toggle("hidden", newMode !== "weekly100");
   document.getElementById("timedPanel").classList.toggle("hidden", newMode !== "timed");
   document.getElementById("campaignPanel").classList.toggle("hidden", newMode !== "campaign");
   document.getElementById("golfPanel").classList.toggle("hidden", newMode !== "golf");
@@ -4602,6 +4808,7 @@ function switchMode(newMode) {
   document.getElementById("reverseScoreboard").classList.toggle("hidden", newMode !== "reverse");
   document.getElementById("eliteScoreboard").classList.toggle("hidden", newMode !== "elite");
   document.getElementById("dailyGolfScoreboard").classList.toggle("hidden", newMode !== "dailygolf");
+  document.getElementById("weekly100Scoreboard").classList.toggle("hidden", newMode !== "weekly100");
   document.getElementById("timedScoreboard").classList.toggle("hidden", newMode !== "timed");
   document.getElementById("campaignScoreboard").classList.toggle("hidden", newMode !== "campaign");
   document.getElementById("golfScoreboard").classList.toggle("hidden", newMode !== "golf");
@@ -4617,6 +4824,12 @@ function switchMode(newMode) {
   if (newMode === "campaign") {
     currentCampaignIdx = getHighestUnlockedCampaignIdx();
     browserWorldIdx = Math.floor(currentCampaignIdx / LEVELS_PER_WORLD);
+  }
+
+  if (newMode === "weekly100") {
+    maxWeekIdx = getWeekIndex(new Date());
+    currentWeekIdx = maxWeekIdx;
+    lastWeekly100SolvedNum = null;
   }
 
   if (newMode === "golf") {
@@ -4994,3 +5207,28 @@ document.getElementById("logoutBtn").addEventListener("click", () => {
 });
 
 updateHeaderAuthButton();
+
+
+document.addEventListener("DOMContentLoaded", () => {
+  const prevWeekBtn = document.getElementById("prevWeekBtn");
+  const nextWeekBtn = document.getElementById("nextWeekBtn");
+  if (prevWeekBtn) {
+    prevWeekBtn.addEventListener("click", () => {
+      if (currentWeekIdx > 0) {
+        currentWeekIdx--;
+        lastWeekly100SolvedNum = null;
+        renderGame(currentDay);
+      }
+    });
+  }
+  if (nextWeekBtn) {
+    nextWeekBtn.addEventListener("click", () => {
+      maxWeekIdx = getWeekIndex(new Date());
+      if (currentWeekIdx < maxWeekIdx) {
+        currentWeekIdx++;
+        lastWeekly100SolvedNum = null;
+        renderGame(currentDay);
+      }
+    });
+  }
+});

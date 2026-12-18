@@ -8,7 +8,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=56" />
+  <link rel="stylesheet" href="style.css?v=57" />
 </head>
 <body>
   <!-- Clean Two-Tier Header -->
@@ -45,6 +45,7 @@
           <button class="mode-tab" data-mode="reverse">🔄 !x0uQ</button>
           <button class="mode-tab" data-mode="elite">☣️ Mutator</button>
           <button class="mode-tab" data-mode="dailygolf">⛳ Golf</button>
+          <button class="mode-tab" data-mode="weekly100">⚡ Qu0x! 100 (Weekly)</button>
         </div>
       </div>
 
@@ -105,6 +106,26 @@
       </div>
       <div id="dailyGolfSolvedBanner" class="golf-hole-solved-banner hidden"></div>
       <div id="dailyGolfTierStrip" class="golf-tier-strip hidden"></div>
+    </div>
+
+    <!-- WEEKLY QU0X! 100 PANEL -->
+    <div id="weekly100Panel" class="mode-panel hidden">
+      <div class="day-nav-row">
+        <button id="prevWeekBtn" class="action-pill-btn secondary" title="Previous Week">◀</button>
+        <div class="day-info-stack">
+          <span id="weekly100Banner" class="mode-badge">⚡ Qu0x! 100 (Weekly) — Week #1</span>
+          <span id="weekly100DateRange" class="sub-badge">Mon–Sun</span>
+        </div>
+        <button id="nextWeekBtn" class="action-pill-btn secondary" title="Next Week">▶</button>
+      </div>
+      <div class="weekly100-progress-row">
+        <span class="weekly100-progress-text" id="weekly100ProgressText">0 / 100 Solved</span>
+        <div class="weekly100-progress-bar">
+          <div id="weekly100ProgressFill" class="weekly100-progress-fill" style="width: 0%;"></div>
+        </div>
+        <span class="weekly100-hint">Use all 5 dice • Any order • All ops unlocked!</span>
+      </div>
+      <div id="weekly100Grid" class="weekly100-grid"></div>
     </div>
 
     <!-- TIMED MODE PANEL -->
@@ -306,6 +327,13 @@
         <p><strong>Total Qu0x!s (All Modes):</strong> <span class="global-total-qu0x">0</span></p>
       </div>
 
+
+      <div class="scoreboard hidden" id="weekly100Scoreboard">
+        <p><strong>Week Progress:</strong> <span id="weekly100SbSolved">0 / 100</span></p>
+        <p><strong>Remaining:</strong> <span id="weekly100SbRemaining">100</span></p>
+        <p><strong>Weeks Completed:</strong> <span id="weekly100SbWeeksDone">0</span></p>
+        <p><strong>Total Qu0x!s (All Modes):</strong> <span class="global-total-qu0x">0</span></p>
+      </div>
       <div class="scoreboard hidden" id="timedScoreboard">
         <p><strong>5 Sprint:</strong> <span id="rec5">N/A</span></p>
         <p><strong>10 Sprint:</strong> <span id="rec10">N/A</span></p>
@@ -513,6 +541,6 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-  <script src="script.js?v=56"></script>
+  <script src="script.js?v=57"></script>
 </body>
 </html>
