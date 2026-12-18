@@ -12,7 +12,9 @@ const QU0X_DATA_KEYS = [
   "qu0xSandboxSolved",
   "qu0xGolfStats",
   "qu0xGolfInProgress",
-  "qu0xWeekly100Data"
+  "qu0xWeekly100Data",
+  "qu0xChainsCompleted",
+  "qu0xChainCleared"
 ];
 
 let currentUserProfile = JSON.parse(localStorage.getItem("qu0xCurrentUser") || "null");
@@ -82,17 +84,7 @@ let currentWeekIdx = 0;
 let maxWeekIdx = 0;
 let lastWeekly100SolvedNum = null;
 
-// Verified rich 5-die pools capable of covering 1..100 with (+, -, *, /, ^, !, ( ))
-const weekly100DieSets = [
-  [1, 2, 3, 4, 5],
-  [2, 3, 4, 5, 6],
-  [1, 2, 3, 5, 6],
-  [1, 2, 4, 5, 6],
-  [1, 3, 4, 5, 6],
-  [2, 2, 3, 4, 5],
-  [1, 2, 3, 4, 6],
-  [2, 3, 3, 4, 5]
-];
+// Seeded random 5-die roll per week (1–6, repeats allowed)
 
 function getWeekIndex(date) {
   const start = new Date(2026, 10, 30); // Monday, Nov 30, 2026
@@ -109,7 +101,8 @@ function getWeekDateRangeLabel(weekIdx) {
 }
 
 function getWeekly100Dice(weekIdx) {
-  return weekly100DieSets[weekIdx % weekly100DieSets.length].slice();
+  const rand = mulberry32((weekIdx + 1) * 91573 + 100);
+  return Array.from({ length: 5 }, () => Math.floor(rand() * 6) + 1);
 }
 
 function getWeekly100SolvedMap(weekIdx) {
@@ -191,6 +184,45 @@ function triggerElectricStormCelebration() {
   }, 3700);
 }
 
+function playElectricZap(intensity = 1) {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(360 + intensity * 60, now);
+    osc.frequency.exponentialRampToValueAtTime(75, now + 0.18 + intensity * 0.04);
+    gain.gain.setValueAtTime(0.16, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22 + intensity * 0.04);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.24 + intensity * 0.04);
+  } catch (e) {}
+}
+
+function triggerElectricMilestone(count) {
+  const tier = Math.floor(count / 10);
+  playElectricZap(Math.min(5, tier * 0.6));
+  const existing = document.getElementById("electricMilestoneOverlay");
+  if (existing) existing.remove();
+  const overlay = document.createElement("div");
+  overlay.id = "electricMilestoneOverlay";
+  overlay.className = "electric-milestone-overlay";
+  const bolts = count >= 70 ? "⚡⚡🌩️⚡⚡" : (count >= 40 ? "⚡🌩️⚡" : "⚡✨⚡");
+  overlay.innerHTML = `
+    <div class="electric-milestone-bolts">${bolts}</div>
+    <div class="electric-milestone-title">${count} / 100 — CHARGING UP!</div>
+  `;
+  document.body.appendChild(overlay);
+  setTimeout(() => {
+    overlay.remove();
+  }, 1500);
+}
+
 function renderWeekly100UI() {
   maxWeekIdx = getWeekIndex(new Date());
   if (currentWeekIdx > maxWeekIdx) currentWeekIdx = maxWeekIdx;
@@ -236,6 +268,166 @@ ${expr}`);
         };
       }
       grid.appendChild(cell);
+    }
+  }
+}
+
+
+// ==================== TARGET CHAIN MODE (1,000 LEVELS, RESTRICTIONS & FINALE TARGET) ====================
+const TOTAL_CHAIN_LEVELS = 1000;
+const CHAIN_TOTAL_STEPS = 5;
+let currentChainLevelIdx = 0; // 0..999
+let chainStep = 1; // 1..5
+let chainCarryVal = null; // Previous target (1..19) carried into next round's 5 dice
+let chainHistory = []; // Array of solved target numbers in current chain
+let chainClearedLevels = JSON.parse(localStorage.getItem("qu0xChainCleared") || "{}");
+let chainsCompletedCount = Number(localStorage.getItem("qu0xChainsCompleted") || 0);
+
+function getChainLevelConfig(levelIdx) {
+  const cfg = getCampaignLevelConfig(levelIdx);
+  const rule = cfg.rule || { label: "Standard Rules", minTarget: 1, maxTarget: 19 };
+  return {
+    levelIdx,
+    worldName: cfg.worldName,
+    rule
+  };
+}
+
+function populateChainLevelSelect() {
+  const sel = document.getElementById("chainLevelSelect");
+  if (!sel || sel.options.length === TOTAL_CHAIN_LEVELS) {
+    if (sel) sel.value = String(currentChainLevelIdx);
+    return;
+  }
+  sel.innerHTML = "";
+  for (let i = 0; i < TOTAL_CHAIN_LEVELS; i++) {
+    const opt = document.createElement("option");
+    opt.value = String(i);
+    const donePrefix = chainClearedLevels[i] ? "✅ " : "";
+    const cfg = getChainLevelConfig(i);
+    opt.text = `${donePrefix}Chain Lv. ${i + 1} (${cfg.worldName})`;
+    sel.appendChild(opt);
+  }
+  sel.value = String(currentChainLevelIdx);
+}
+
+function startChainLevel(levelIdx) {
+  currentChainLevelIdx = Math.max(0, Math.min(TOTAL_CHAIN_LEVELS - 1, levelIdx));
+  chainStep = 1;
+  chainCarryVal = null;
+  chainHistory = [];
+  renderGame(currentDay);
+}
+
+function startNewChain() {
+  startChainLevel(currentChainLevelIdx);
+}
+
+function buildChainBoard() {
+  const cfg = getChainLevelConfig(currentChainLevelIdx);
+  const rule = cfg.rule;
+  const isFinale = chainStep === CHAIN_TOTAL_STEPS;
+  const seed = (currentChainLevelIdx + 1) * 61211 + chainStep * 1319;
+  const rand = mulberry32(seed);
+
+  activeConstraints = {
+    blockedOps: rule.blockedOps || [],
+    requiredOps: rule.requiredOps || [],
+    maxOps: rule.maxOps || {},
+    diceOrderLocked: Boolean(rule.diceOrderLocked),
+    maxDistinctOps: typeof rule.maxDistinctOps === "number" ? rule.maxDistinctOps : null,
+    mustRepeatOp: Boolean(rule.mustRepeatOp),
+    maxTotalOps: typeof rule.maxTotalOps === "number" ? rule.maxTotalOps : null,
+    requireNestedParens: Boolean(rule.requireNestedParens),
+    alternateParityDice: Boolean(rule.alternateParityDice)
+  };
+
+  const baseDice = Array.from({ length: chainCarryVal !== null ? 4 : 5 }, () => Math.floor(rand() * 6) + 1);
+  if (chainCarryVal !== null) {
+    baseDice.push(chainCarryVal);
+  }
+
+  // Rounds 1-4 stay strictly < 20 so carry-over silk dice stay 1..19.
+  // Round 5 Finale jumps up to a higher boss target scaled by level!
+  const diffBoost = Math.floor((currentChainLevelIdx / TOTAL_CHAIN_LEVELS) * 180);
+  const minT = isFinale ? (25 + Math.floor(diffBoost * 0.35)) : 1;
+  const maxT = isFinale ? (120 + diffBoost) : 19;
+
+  const puz = generateSolvablePuzzle({
+    seed: seed + 77,
+    diceCount: baseDice.length,
+    minTarget: minT,
+    maxTarget: maxT,
+    blockedOps: activeConstraints.blockedOps,
+    requiredOps: activeConstraints.requiredOps,
+    maxOps: activeConstraints.maxOps,
+    diceOrderLocked: activeConstraints.diceOrderLocked,
+    maxDistinctOps: activeConstraints.maxDistinctOps,
+    mustRepeatOp: activeConstraints.mustRepeatOp,
+    maxTotalOps: activeConstraints.maxTotalOps,
+    requireNestedParens: activeConstraints.requireNestedParens,
+    alternateParityDice: activeConstraints.alternateParityDice,
+    allowFact: true,
+    allowPow: true
+  });
+
+  diceValues = baseDice.slice();
+  requiredDiceCount = diceValues.length;
+  target = isFinale ? puz.target : Math.max(1, Math.min(19, puz.target));
+}
+
+function renderChainUI() {
+  populateChainLevelSelect();
+  const cfg = getChainLevelConfig(currentChainLevelIdx);
+  const isFinale = chainStep === CHAIN_TOTAL_STEPS;
+  const clearedCount = Object.keys(chainClearedLevels).length;
+
+  const badge = document.getElementById("chainRoundBadge");
+  const carry = document.getElementById("chainCarryBadge");
+  const ruleBadge = document.getElementById("chainRuleBadge");
+  const stepsRow = document.getElementById("chainStepsRow");
+  const sbStep = document.getElementById("chainSbStep");
+  const sbCarry = document.getElementById("chainSbCarry");
+  const sbDone = document.getElementById("chainSbCompleted");
+  const prevBtn = document.getElementById("prevChainLvlBtn");
+  const nextBtn = document.getElementById("nextChainLvlBtn");
+
+  if (badge) {
+    badge.innerText = isFinale
+      ? `👑 Chain Lv. ${currentChainLevelIdx + 1} — FINALE (Round 5 / 5)`
+      : `🔗 Chain Lv. ${currentChainLevelIdx + 1} — Round ${chainStep} / ${CHAIN_TOTAL_STEPS}`;
+  }
+  if (carry) {
+    if (isFinale) {
+      carry.innerText = `Finale Boss Target (${target}) with Carry-Over Silk Die #${chainCarryVal}!`;
+    } else if (chainCarryVal !== null) {
+      carry.innerText = `Carry-Over Silk Die: #${chainCarryVal} • Rounds 1–4 stay < 20!`;
+    } else {
+      carry.innerText = `Round 1: Fresh dice • Target (${target}) carries into Round 2 as a Silk Die!`;
+    }
+  }
+  if (ruleBadge) ruleBadge.innerText = cfg.rule.label || "Standard Rules";
+  if (sbStep) sbStep.innerText = `${chainStep} / ${CHAIN_TOTAL_STEPS}`;
+  if (sbCarry) sbCarry.innerText = chainCarryVal !== null ? `#${chainCarryVal} (Silk)` : "None (Round 1)";
+  if (sbDone) sbDone.innerText = `${clearedCount} / ${TOTAL_CHAIN_LEVELS}`;
+  if (prevBtn) prevBtn.disabled = currentChainLevelIdx <= 0;
+  if (nextBtn) nextBtn.disabled = currentChainLevelIdx >= TOTAL_CHAIN_LEVELS - 1;
+
+  if (stepsRow) {
+    stepsRow.innerHTML = "";
+    for (let s = 1; s <= CHAIN_TOTAL_STEPS; s++) {
+      const pill = document.createElement("span");
+      pill.className = "chain-step-pill";
+      if (s < chainStep) {
+        pill.classList.add("done");
+        pill.innerText = `✓ R${s}: ${chainHistory[s - 1] ?? ""}`;
+      } else if (s === chainStep) {
+        pill.classList.add("active");
+        pill.innerText = s === CHAIN_TOTAL_STEPS ? `👑 R5: ${target}` : `R${s}: ${target}`;
+      } else {
+        pill.innerText = s === CHAIN_TOTAL_STEPS ? `👑 R5` : `R${s}`;
+      }
+      stepsRow.appendChild(pill);
     }
   }
 }
@@ -2227,6 +2419,8 @@ function generatePuzzle(day) {
     requiredDiceCount = 5;
     target = null;
     activeConstraints = null;
+  } else if (currentMode === "chain") {
+    buildChainBoard();
   } else if (currentMode === "sandbox") {
     generateSandboxBoard();
   }
@@ -2330,17 +2524,36 @@ function updateDiceOrderLockUI() {
 }
 
 function styleDie(die, val) {
+  // Standard North American thoroughbred racing saddlecloth silk colors (1–19)
   const styles = {
-    1: { bg: "red", fg: "white" },
-    2: { bg: "white", fg: "black" },
-    3: { bg: "blue", fg: "white" },
-    4: { bg: "yellow", fg: "black" },
-    5: { bg: "green", fg: "white" },
-    6: { bg: "black", fg: "yellow" }
+    1:  { bg: "red",     fg: "white" },
+    2:  { bg: "white",   fg: "black" },
+    3:  { bg: "blue",    fg: "white" },
+    4:  { bg: "yellow",  fg: "black" },
+    5:  { bg: "green",   fg: "white" },
+    6:  { bg: "black",   fg: "yellow" },
+    7:  { bg: "#f97316", fg: "#111111" }, // Orange w/ black
+    8:  { bg: "#f472b6", fg: "#111111" }, // Pink w/ black
+    9:  { bg: "#06b6d4", fg: "#111111" }, // Turquoise w/ black
+    10: { bg: "#7c3aed", fg: "#ffffff" }, // Purple w/ white
+    11: { bg: "#9ca3af", fg: "#dc2626" }, // Gray w/ red
+    12: { bg: "#84cc16", fg: "#111111" }, // Lime w/ black
+    13: { bg: "#78350f", fg: "#ffffff" }, // Brown w/ white
+    14: { bg: "#7f1d1d", fg: "#facc15" }, // Maroon w/ yellow
+    15: { bg: "#c4a484", fg: "#111111" }, // Khaki w/ black
+    16: { bg: "#93c5fd", fg: "#dc2626" }, // Copen/Light Blue w/ red
+    17: { bg: "#1e3a8a", fg: "#ffffff" }, // Navy w/ white
+    18: { bg: "#14532d", fg: "#facc15" }, // Forest Green w/ yellow
+    19: { bg: "#1d4ed8", fg: "#dc2626" }  // Royal Blue w/ red
   };
-  const style = styles[val];
+  const style = styles[val] || { bg: "#334155", fg: "#f8fafc" };
   die.style.backgroundColor = style.bg;
   die.style.color = style.fg;
+  if (val > 6) {
+    die.classList.add("silk-die");
+  } else {
+    die.classList.remove("silk-die");
+  }
 }
 
 // ==================== SLOT-BASED EXPRESSION RENDERING (!x0uQ) ====================
@@ -3149,6 +3362,8 @@ function submit() {
     const totalDone = Object.keys(solvedMap).length;
     if (totalDone >= 100) {
       triggerElectricStormCelebration();
+    } else if (totalDone % 10 === 0) {
+      triggerElectricMilestone(totalDone);
     } else {
       playSoundFX("win_daily");
     }
@@ -3198,6 +3413,29 @@ function submit() {
 
   if (score !== 0) {
     alert(`Close! Off by ${score}. Keep tweaking to hit ${target}!`);
+    return;
+  }
+
+  if (currentMode === "chain") {
+    chainHistory.push(target);
+    if (chainStep >= CHAIN_TOTAL_STEPS) {
+      chainClearedLevels[currentChainLevelIdx] = true;
+      localStorage.setItem("qu0xChainCleared", JSON.stringify(chainClearedLevels));
+      chainsCompletedCount = Object.keys(chainClearedLevels).length;
+      localStorage.setItem("qu0xChainsCompleted", String(chainsCompletedCount));
+      animateQu0x(currentChainLevelIdx + 5555);
+      alert(`👑 Chain Level ${currentChainLevelIdx + 1} Complete!\n${chainHistory.join(" → ")}`);
+      // Refresh dropdown checkmarks & advance to next level
+      const sel = document.getElementById("chainLevelSelect");
+      if (sel) sel.innerHTML = "";
+      const nextLvl = Math.min(TOTAL_CHAIN_LEVELS - 1, currentChainLevelIdx + 1);
+      startChainLevel(nextLvl);
+    } else {
+      chainCarryVal = target;
+      chainStep++;
+      playSoundFX("win_daily");
+      renderGame(currentDay);
+    }
     return;
   }
 
@@ -3339,7 +3577,10 @@ function loadNextTimedBoard() {
   evaluationBox.innerText = "?";
   generatePuzzle(0);
   renderDice();
-  targetBox.innerText = currentMode === "weekly100" ? `⚡ Target: Any unsolved (1–100)` : `🎯 Target: ${target}`;
+  targetBox.classList.toggle("hidden", currentMode === "weekly100");
+  if (currentMode !== "weekly100") {
+    targetBox.innerText = `🎯 Target: ${target}`;
+  }
   updateConstraintButtonStates();
 }
 
@@ -4757,6 +4998,7 @@ function renderGame(day) {
   if (currentMode === "timed") updateTimedScoreboard();
   if (currentMode === "golf") renderGolfUI();
   if (currentMode === "weekly100") renderWeekly100UI();
+  if (currentMode === "chain") renderChainUI();
 
   updateConstraintButtonStates();
 }
@@ -4799,6 +5041,8 @@ function switchMode(newMode) {
   }
 
   document.getElementById("weekly100Panel").classList.toggle("hidden", newMode !== "weekly100");
+  targetBox.classList.toggle("hidden", newMode === "weekly100");
+  document.getElementById("chainPanel").classList.toggle("hidden", newMode !== "chain");
   document.getElementById("timedPanel").classList.toggle("hidden", newMode !== "timed");
   document.getElementById("campaignPanel").classList.toggle("hidden", newMode !== "campaign");
   document.getElementById("golfPanel").classList.toggle("hidden", newMode !== "golf");
@@ -4809,6 +5053,7 @@ function switchMode(newMode) {
   document.getElementById("eliteScoreboard").classList.toggle("hidden", newMode !== "elite");
   document.getElementById("dailyGolfScoreboard").classList.toggle("hidden", newMode !== "dailygolf");
   document.getElementById("weekly100Scoreboard").classList.toggle("hidden", newMode !== "weekly100");
+  document.getElementById("chainScoreboard").classList.toggle("hidden", newMode !== "chain");
   document.getElementById("timedScoreboard").classList.toggle("hidden", newMode !== "timed");
   document.getElementById("campaignScoreboard").classList.toggle("hidden", newMode !== "campaign");
   document.getElementById("golfScoreboard").classList.toggle("hidden", newMode !== "golf");
@@ -4830,6 +5075,12 @@ function switchMode(newMode) {
     maxWeekIdx = getWeekIndex(new Date());
     currentWeekIdx = maxWeekIdx;
     lastWeekly100SolvedNum = null;
+  }
+
+  if (newMode === "chain") {
+    chainStep = 1;
+    chainCarryVal = null;
+    chainHistory = [];
   }
 
   if (newMode === "golf") {
@@ -5229,6 +5480,36 @@ document.addEventListener("DOMContentLoaded", () => {
         lastWeekly100SolvedNum = null;
         renderGame(currentDay);
       }
+    });
+  }
+});
+
+
+document.addEventListener("DOMContentLoaded", () => {
+  const restartChainBtn = document.getElementById("restartChainBtn");
+  if (restartChainBtn) {
+    restartChainBtn.addEventListener("click", () => startNewChain());
+  }
+});
+
+
+document.addEventListener("DOMContentLoaded", () => {
+  const prevBtn = document.getElementById("prevChainLvlBtn");
+  const nextBtn = document.getElementById("nextChainLvlBtn");
+  const sel = document.getElementById("chainLevelSelect");
+  if (prevBtn) {
+    prevBtn.addEventListener("click", () => {
+      if (currentChainLevelIdx > 0) startChainLevel(currentChainLevelIdx - 1);
+    });
+  }
+  if (nextBtn) {
+    nextBtn.addEventListener("click", () => {
+      if (currentChainLevelIdx < TOTAL_CHAIN_LEVELS - 1) startChainLevel(currentChainLevelIdx + 1);
+    });
+  }
+  if (sel) {
+    sel.addEventListener("change", (e) => {
+      startChainLevel(Number(e.target.value));
     });
   }
 });

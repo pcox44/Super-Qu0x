@@ -8,7 +8,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=57" />
+  <link rel="stylesheet" href="style.css?v=60" />
 </head>
 <body>
   <!-- Clean Two-Tier Header -->
@@ -54,6 +54,7 @@
         <div class="mode-section-buttons">
           <button class="mode-tab" data-mode="campaign">🗺️ Campaign</button>
           <button class="mode-tab" data-mode="golf">⛳ Golf (18 holes)</button>
+          <button class="mode-tab" data-mode="chain">🔗 Chain</button>
           <button class="mode-tab" data-mode="timed">⏱️ Timed</button>
           <button class="mode-tab" data-mode="sandbox">🧪 Sandbox</button>
         </div>
@@ -126,6 +127,27 @@
         <span class="weekly100-hint">Use all 5 dice • Any order • All ops unlocked!</span>
       </div>
       <div id="weekly100Grid" class="weekly100-grid"></div>
+    </div>
+
+    <!-- TARGET CHAIN MODE PANEL -->
+    <div id="chainPanel" class="mode-panel hidden">
+      <div class="day-nav-row">
+        <div class="chain-level-nav">
+          <button id="prevChainLvlBtn" class="action-pill-btn secondary" title="Previous Chain Level">◀</button>
+          <select id="chainLevelSelect" class="chain-level-select" title="Jump to any Chain Level (1–1000)"></select>
+          <button id="nextChainLvlBtn" class="action-pill-btn secondary" title="Next Chain Level">▶</button>
+        </div>
+        <div class="day-info-stack">
+          <span id="chainRoundBadge" class="mode-badge">🔗 Chain Lv. 1 — Round 1 / 5</span>
+          <span id="chainCarryBadge" class="sub-badge">Rounds 1–4: target 1–19 (carry-over) • Round 5 Finale: big target!</span>
+        </div>
+        <button id="restartChainBtn" class="action-pill-btn secondary" title="Restart current Chain Level from Round 1">🔄 Restart</button>
+      </div>
+      <div class="chain-rule-row">
+        <span class="mutator-label">Active Rule:</span>
+        <span id="chainRuleBadge" class="mutator-badge">Standard Ops</span>
+      </div>
+      <div id="chainStepsRow" class="chain-steps-row"></div>
     </div>
 
     <!-- TIMED MODE PANEL -->
@@ -332,6 +354,13 @@
         <p><strong>Week Progress:</strong> <span id="weekly100SbSolved">0 / 100</span></p>
         <p><strong>Remaining:</strong> <span id="weekly100SbRemaining">100</span></p>
         <p><strong>Weeks Completed:</strong> <span id="weekly100SbWeeksDone">0</span></p>
+        <p><strong>Total Qu0x!s (All Modes):</strong> <span class="global-total-qu0x">0</span></p>
+      </div>
+
+      <div class="scoreboard hidden" id="chainScoreboard">
+        <p><strong>Chain Step:</strong> <span id="chainSbStep">1 / 5</span></p>
+        <p><strong>Carry-Over Die:</strong> <span id="chainSbCarry">None (Round 1)</span></p>
+        <p><strong>Chain Levels Cleared:</strong> <span id="chainSbCompleted">0 / 1000</span></p>
         <p><strong>Total Qu0x!s (All Modes):</strong> <span class="global-total-qu0x">0</span></p>
       </div>
       <div class="scoreboard hidden" id="timedScoreboard">
@@ -541,6 +570,6 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-  <script src="script.js?v=57"></script>
+  <script src="script.js?v=60"></script>
 </body>
 </html>
