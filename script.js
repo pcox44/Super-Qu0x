@@ -14,7 +14,8 @@ const QU0X_DATA_KEYS = [
   "qu0xGolfInProgress",
   "qu0xWeekly100Data",
   "qu0xChainsCompleted",
-  "qu0xChainCleared"
+  "qu0xChainCleared",
+  "qu0xChainInProgress"
 ];
 
 let currentUserProfile = JSON.parse(localStorage.getItem("qu0xCurrentUser") || "null");
@@ -281,7 +282,28 @@ let chainStep = 1; // 1..5
 let chainCarryVal = null; // Previous target (1..19) carried into next round's 5 dice
 let chainHistory = []; // Array of solved target numbers in current chain
 let chainClearedLevels = JSON.parse(localStorage.getItem("qu0xChainCleared") || "{}");
+let chainInProgress = JSON.parse(localStorage.getItem("qu0xChainInProgress") || "{}");
 let chainsCompletedCount = Number(localStorage.getItem("qu0xChainsCompleted") || 0);
+
+function saveChainProgress(levelIdx) {
+  if (chainStep > 1 || chainHistory.length > 0) {
+    chainInProgress[levelIdx] = {
+      step: chainStep,
+      carryVal: chainCarryVal,
+      history: chainHistory.slice()
+    };
+  } else {
+    delete chainInProgress[levelIdx];
+  }
+  localStorage.setItem("qu0xChainInProgress", JSON.stringify(chainInProgress));
+}
+
+function clearChainProgress(levelIdx) {
+  if (chainInProgress[levelIdx]) {
+    delete chainInProgress[levelIdx];
+    localStorage.setItem("qu0xChainInProgress", JSON.stringify(chainInProgress));
+  }
+}
 
 function getChainLevelConfig(levelIdx) {
   const cfg = getCampaignLevelConfig(levelIdx);
@@ -311,16 +333,24 @@ function populateChainLevelSelect() {
   sel.value = String(currentChainLevelIdx);
 }
 
-function startChainLevel(levelIdx) {
+function startChainLevel(levelIdx, forceRestart = false) {
   currentChainLevelIdx = Math.max(0, Math.min(TOTAL_CHAIN_LEVELS - 1, levelIdx));
-  chainStep = 1;
-  chainCarryVal = null;
-  chainHistory = [];
+  const saved = !forceRestart ? chainInProgress[currentChainLevelIdx] : null;
+  if (saved && typeof saved.step === "number" && saved.step >= 1 && saved.step <= CHAIN_TOTAL_STEPS) {
+    chainStep = saved.step;
+    chainCarryVal = saved.carryVal ?? null;
+    chainHistory = Array.isArray(saved.history) ? saved.history.slice() : [];
+  } else {
+    chainStep = 1;
+    chainCarryVal = null;
+    chainHistory = [];
+    if (forceRestart) clearChainProgress(currentChainLevelIdx);
+  }
   renderGame(currentDay);
 }
 
 function startNewChain() {
-  startChainLevel(currentChainLevelIdx);
+  startChainLevel(currentChainLevelIdx, true);
 }
 
 function buildChainBoard() {
@@ -382,8 +412,11 @@ function renderChainLevelGrid() {
   for (let i = 0; i < TOTAL_CHAIN_LEVELS; i++) {
     const btn = document.createElement("button");
     const isCleared = Boolean(chainClearedLevels[i]);
+    const inProg = chainInProgress[i];
+    const hasProgress = Boolean(inProg && inProg.step > 1);
     btn.className = "level-tile" + (i === currentChainLevelIdx ? " active-tile" : "") + (isCleared ? " cleared-tile" : "");
-    btn.innerHTML = `<span class="tile-num">${i + 1}</span>${isCleared ? '<span class="tile-stars">✅</span>' : ''}`;
+    const badge = isCleared ? '<span class="tile-stars">✅</span>' : (hasProgress ? `<span class="tile-stars">R${inProg.step}</span>` : '');
+    btn.innerHTML = `<span class="tile-num">${i + 1}</span>${badge}`;
     btn.title = `Chain Level ${i + 1} — ${getChainLevelConfig(i).worldName}`;
     btn.onclick = () => {
       startChainLevel(i);
@@ -2567,7 +2600,8 @@ function styleDie(die, val) {
     16: { bg: "#93c5fd", fg: "#dc2626" }, // Copen/Light Blue w/ red
     17: { bg: "#1e3a8a", fg: "#ffffff" }, // Navy w/ white
     18: { bg: "#14532d", fg: "#facc15" }, // Forest Green w/ yellow
-    19: { bg: "#1d4ed8", fg: "#dc2626" }  // Royal Blue w/ red
+    19: { bg: "#1d4ed8", fg: "#dc2626" }, // Royal Blue w/ red
+    20: { bg: "#facc15", fg: "#111111" }  // Gold w/ black
   };
   const style = styles[val] || { bg: "#334155", fg: "#f8fafc" };
   die.style.backgroundColor = style.bg;
@@ -2795,7 +2829,7 @@ function addToExpression(char) {
 
   const expr = expressionBox.innerText;
   const lastChar = expr.slice(-1);
-  const isDigit = c => /\d/.test(c);
+  const isDigit = c => /^\d+$/.test(c);
 
   if (isDigit(char)) {
     if (isDigit(lastChar)) {
@@ -2831,7 +2865,10 @@ function evaluateExpressionSafe(expr) {
   const tokenPattern = /(\d+|\^|\+|\-|\*|\/|\(|\)|!+)/g;
   const rawTokens = expr.match(tokenPattern);
   if (!rawTokens) throw "Invalid expression";
-  if (rawTokens.some(t => /^\d{2,}$/.test(t))) throw "Cannot concatenate dice digits";
+  // Allow multi-digit dice values (e.g. 7–20 in Chain mode) when they exist in `diceValues`
+  if (rawTokens.some(t => /^\d{2,}$/.test(t) && !diceValues.includes(Number(t)))) {
+    throw "Cannot concatenate dice digits";
+  }
 
   // Insert implicit multiplication tokens for e.g. `2(3+4)`, `(2+3)(4+5)`, `(2+3)4`, `3!2`, `3!(2+1)`
   const tokens = [];
@@ -2840,8 +2877,8 @@ function evaluateExpressionSafe(expr) {
     tokens.push(cur);
     const next = rawTokens[i + 1];
     if (!next) continue;
-    const curEndsValue = /^\d$/.test(cur) || cur === ')' || /^!+$/.test(cur);
-    const nextStartsValue = /^\d$/.test(next) || next === '(';
+    const curEndsValue = /^\d+$/.test(cur) || cur === ')' || /^!+$/.test(cur);
+    const nextStartsValue = /^\d+$/.test(next) || next === '(';
     if (curEndsValue && nextStartsValue) {
       tokens.push('*');
     }
@@ -2896,6 +2933,10 @@ function evaluateExpressionSafe(expr) {
       pos++;
       // Right-associative exponentiation: 2^3^2 === 2^(3^2) === 512
       const exponent = parseUnary();
+      // Short-circuit mathematical identities even if a huge exponent overflows to Infinity!
+      if (base === 1) return 1;
+      if (base === 0 && exponent > 0) return 0;
+      if (exponent === 0) return 1;
       return Math.pow(base, exponent);
     }
     return base;
@@ -3267,8 +3308,8 @@ function submit() {
       }
     }
     if (activeConstraints.diceOrderLocked) {
-      const exprDigits = rawExpr.replace(/[^1-6]/g, "");
-      const expectedDigits = diceValues.join("");
+      const exprDigits = (rawExpr.match(/\d+/g) || []).join(",");
+      const expectedDigits = diceValues.join(",");
       if (exprDigits !== expectedDigits) {
         alert(`Rule Violation: Left-to-Right Dice Order Lock — use the dice in order (${diceValues.join(" → ")})!`);
         return;
@@ -3450,6 +3491,7 @@ function submit() {
   if (currentMode === "chain") {
     chainHistory.push(target);
     if (chainStep >= CHAIN_TOTAL_STEPS) {
+      clearChainProgress(currentChainLevelIdx);
       chainClearedLevels[currentChainLevelIdx] = true;
       localStorage.setItem("qu0xChainCleared", JSON.stringify(chainClearedLevels));
       chainsCompletedCount = Object.keys(chainClearedLevels).length;
@@ -3464,6 +3506,7 @@ function submit() {
     } else {
       chainCarryVal = target;
       chainStep++;
+      saveChainProgress(currentChainLevelIdx);
       playSoundFX("win_daily");
       renderGame(currentDay);
     }
@@ -5109,9 +5152,16 @@ function switchMode(newMode) {
   }
 
   if (newMode === "chain") {
-    chainStep = 1;
-    chainCarryVal = null;
-    chainHistory = [];
+    const saved = chainInProgress[currentChainLevelIdx];
+    if (saved && typeof saved.step === "number" && saved.step >= 1 && saved.step <= CHAIN_TOTAL_STEPS) {
+      chainStep = saved.step;
+      chainCarryVal = saved.carryVal ?? null;
+      chainHistory = Array.isArray(saved.history) ? saved.history.slice() : [];
+    } else {
+      chainStep = 1;
+      chainCarryVal = null;
+      chainHistory = [];
+    }
   }
 
   if (newMode === "golf") {
