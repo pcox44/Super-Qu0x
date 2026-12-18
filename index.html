@@ -8,7 +8,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=77" />
+  <link rel="stylesheet" href="style.css?v=78" />
 </head>
 <body>
   <!-- Clean Two-Tier Header -->
@@ -473,19 +473,7 @@
         </div>
       </div>
 
-      <div class="ach-header-row">
-        <h3>🏆 Achievements (<span id="achUnlockedCounter">0 / 0</span>)</h3>
-        <select id="achFilterSelect" class="day-dropdown">
-          <option value="all">All Categories</option>
-          <option value="general">🌟 General & Mastery</option>
-          <option value="daily">📅 Daily (Qu0x! / !x0uQ / Mutator / Golf)</option>
-          <option value="campaign">🗺️ Campaign</option>
-          <option value="golf">⛳ Golf (25 Courses)</option>
-          <option value="timed">⏱️ Timed Sprints</option>
-          <option value="sandbox">🧪 Sandbox</option>
-        </select>
-      </div>
-      <div id="achievementsList" class="achievements-list"></div>
+      
 
       <div class="modal-footer">
         <button id="resetProgressBtn" class="danger-btn">🗑️ Reset All Progress</button>
@@ -493,7 +481,7 @@
 
       <div class="ach-section-wrap">
         <div class="ach-header-row">
-          <h3 style="margin:0;">🏆 Achievements <span id="achProgressLabel">(0 / 500)</span></h3>
+          <h3 style="margin:0;">🏆 Achievements <span id="achProgressLabel">(0 / 500)</span> <span id="achSecretLabel" style="font-size:0.82rem;color:#c084fc;margin-left:6px;">🤫 Secret: 0 / 100</span></h3>
         </div>
         <div class="ach-controls-row">
           <input id="achSearchInput" class="ach-search-input" type="text" placeholder="Search 500 achievements..." />
@@ -511,6 +499,7 @@
             <option value="all">All</option>
             <option value="unlocked">Unlocked</option>
             <option value="locked">Locked</option>
+            <option value="secret">🤫 Secret (100)</option>
           </select>
         </div>
         <div id="achGrid" class="ach-grid"></div>
@@ -599,7 +588,7 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-  <script src="script.js?v=77"></script>
+  <script src="script.js?v=78"></script>
   <div id="achToastContainer" class="ach-toast-container"></div>
 </body>
 </html>

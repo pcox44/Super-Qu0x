@@ -4446,10 +4446,11 @@ function updateStatsModal() {
   const unlockedCount = allAchs.filter(a => a.unlocked).length;
   const achCtrEl = document.getElementById("achUnlockedCounter"); if (achCtrEl && typeof ALL_500_ACHIEVEMENTS !== "undefined") achCtrEl.innerText = `${Object.keys(unlockedAchievements).length} / ${ALL_500_ACHIEVEMENTS.length}`; if (typeof renderAchievementsUI === "function") renderAchievementsUI();
 
-  const filter = document.getElementById("achFilterSelect").value;
+  const filterEl = document.getElementById("achFilterSelect"); const filter = filterEl ? filterEl.value : "all";
   const filtered = filter === "all" ? allAchs : allAchs.filter(a => a.cat === filter);
 
   const list = document.getElementById("achievementsList");
+  if (!list) return;
   list.innerHTML = "";
   filtered.forEach(a => {
     const div = document.createElement("div");
@@ -5683,7 +5684,31 @@ function buildAll500Achievements() {
     );
     fillerIdx++;
   }
-  return list.slice(0, 500);
+  // Ensure exact 400 normal + 100 secret split
+  const result = list.slice(0, 500);
+  let secretCount = result.filter(a => a.isHidden).length;
+  // Promote goofy/golf feats to secret if we have fewer than 100
+  for (let i = 0; i < result.length && secretCount < 100; i++) {
+    if (!result[i].isHidden && (result[i].cat === "goofy" || result[i].cat === "golf")) {
+      result[i].isHidden = true;
+      secretCount++;
+    }
+  }
+  // If still fewer than 100 secrets, mark the last remaining items until we hit 100
+  for (let i = result.length - 1; i >= 0 && secretCount < 100; i--) {
+    if (!result[i].isHidden) {
+      result[i].isHidden = true;
+      secretCount++;
+    }
+  }
+  // If more than 100 secrets, un-hide extras from the end
+  for (let i = result.length - 1; i >= 0 && secretCount > 100; i--) {
+    if (result[i].isHidden) {
+      result[i].isHidden = false;
+      secretCount--;
+    }
+  }
+  return result;
 }
 
 const ALL_500_ACHIEVEMENTS = buildAll500Achievements();
@@ -5802,6 +5827,12 @@ function renderAchievementsUI() {
     const count = Object.keys(unlockedAchievements).length;
     label.innerText = `(${count} / ${ALL_500_ACHIEVEMENTS.length})`;
   }
+  const secretLabel = document.getElementById("achSecretLabel");
+  if (secretLabel) {
+    const secretTotal = ALL_500_ACHIEVEMENTS.filter(a => a.isHidden).length;
+    const secretUnlocked = ALL_500_ACHIEVEMENTS.filter(a => a.isHidden && Boolean(unlockedAchievements[a.id])).length;
+    secretLabel.innerText = `🤫 Secret: ${secretUnlocked} / ${secretTotal}`;
+  }
   if (!grid) return;
   const q = (document.getElementById("achSearchInput")?.value || "").trim().toLowerCase();
   const cat = document.getElementById("achCatFilter")?.value || "all";
@@ -5812,6 +5843,7 @@ function renderAchievementsUI() {
     if (cat !== "all" && a.cat !== cat) return false;
     if (state === "unlocked" && !isU) return false;
     if (state === "locked" && isU) return false;
+    if (state === "secret" && !a.isHidden) return false;
     if (q) {
       const showDesc = isU || !a.isHidden;
       const hay = (a.title + " " + (showDesc ? a.desc : "")).toLowerCase();
