@@ -5687,29 +5687,10 @@ function buildAll500Achievements() {
     );
     fillerIdx++;
   }
-  // Ensure exact 400 normal + 100 secret split
+  // Ensure exact 1-400 visible (title + description) and 401-500 semi-hidden (title revealed, description hidden until unlocked)
   const result = list.slice(0, 500);
-  let secretCount = result.filter(a => a.isHidden).length;
-  // Promote goofy/golf feats to secret if we have fewer than 100
-  for (let i = 0; i < result.length && secretCount < 100; i++) {
-    if (!result[i].isHidden && (result[i].cat === "goofy" || result[i].cat === "golf")) {
-      result[i].isHidden = true;
-      secretCount++;
-    }
-  }
-  // If still fewer than 100 secrets, mark the last remaining items until we hit 100
-  for (let i = result.length - 1; i >= 0 && secretCount < 100; i--) {
-    if (!result[i].isHidden) {
-      result[i].isHidden = true;
-      secretCount++;
-    }
-  }
-  // If more than 100 secrets, un-hide extras from the end
-  for (let i = result.length - 1; i >= 0 && secretCount > 100; i--) {
-    if (result[i].isHidden) {
-      result[i].isHidden = false;
-      secretCount--;
-    }
+  for (let i = 0; i < result.length; i++) {
+    result[i].isHidden = i >= 400;
   }
   return result;
 }
