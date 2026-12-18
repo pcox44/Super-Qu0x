@@ -269,6 +269,7 @@ ${expr}`);
       grid.appendChild(cell);
     }
   }
+  updateDailyModeTabStyles();
 }
 
 
@@ -3968,6 +3969,31 @@ function getGlobalTotalQu0xSolved() {
   return dailyCleared + reverseCleared + eliteCleared + dailyGolfCleared + campCleared + sandboxSolvedCount;
 }
 
+function updateDailyModeTabStyles() {
+  const todayIdx = getDayIndex(new Date());
+  const thisWeekIdx = getWeekIndex(new Date());
+
+  const dailyCompletion = {
+    daily: bestScores[todayIdx] === 0 || lockedDays[todayIdx]?.score === 0,
+    reverse: lockedReverseDays[todayIdx]?.score === 0,
+    elite: bestEliteScores[todayIdx] === 0 || lockedEliteDays[todayIdx]?.score === 0,
+    dailygolf: isDailyGolfBeaten(lockedDailyGolfDays[todayIdx])
+  };
+
+  Object.entries(dailyCompletion).forEach(([mode, isDone]) => {
+    const tab = document.querySelector(`.mode-tab[data-mode="${mode}"]`);
+    if (tab) {
+      tab.classList.toggle("completed-gold", Boolean(isDone));
+    }
+  });
+
+  const weeklyTab = document.querySelector('.mode-tab[data-mode="weekly100"]');
+  if (weeklyTab) {
+    const isWeeklyDone = getWeekly100SolvedCount(thisWeekIdx) >= 100;
+    weeklyTab.classList.toggle("completed-prismatic", isWeeklyDone);
+  }
+}
+
 function renderDailyHeatmap() {
   const grid = document.getElementById("dailyHeatmapGrid");
   const label = document.getElementById("heatmapMonthLabel");
@@ -4000,9 +4026,15 @@ function renderDailyHeatmap() {
       cell.innerText = dayNum;
     } else {
       const doneCount = getDailyModesCompletedForDay(diffDays);
-      cell.className = `hm-cell hm-${doneCount}`;
+      const weekIdx = getWeekIndex(cellDate);
+      const weekly100Done = getWeekly100SolvedCount(weekIdx) >= 100;
+      const isPrismatic = doneCount === 4 && weekly100Done;
+
+      cell.className = isPrismatic ? "hm-cell hm-prismatic" : `hm-cell hm-${doneCount}`;
       cell.innerText = dayNum;
-      cell.title = `Game #${diffDays + 1} (${monthNames[heatmapViewMonth]} ${dayNum}): ${doneCount}/4 Daily Modes Solved`;
+      cell.title = isPrismatic
+        ? `Game #${diffDays + 1} (${monthNames[heatmapViewMonth]} ${dayNum}): 4/4 Daily Modes + ⚡ Weekly 100 Complete!`
+        : `Game #${diffDays + 1} (${monthNames[heatmapViewMonth]} ${dayNum}): ${doneCount}/4 Daily Modes Solved`;
       cell.onclick = () => {
         toggleStatsModal(false);
         if (!["daily", "reverse", "elite", "dailygolf"].includes(currentMode)) {
@@ -5102,6 +5134,7 @@ function renderGame(day) {
   if (currentMode === "qu0x9") renderQu0x9UI();
 
   updateConstraintButtonStates();
+  updateDailyModeTabStyles();
 }
 
 // ==================== MODE SWITCHING ====================
