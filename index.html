@@ -63,7 +63,6 @@
             </div>
           </div>
           <button class="mode-tab" data-mode="sandbox">🧪 Sandbox</button>
-          <button class="mode-tab" data-mode="dive">🕳️ Dive</button>
         </div>
       </div>
     </nav>
@@ -85,7 +84,6 @@
         <li data-modes="countdown"><strong>⏳ Countdown:</strong> Start with <strong>1:00.0</strong> and earn <strong>+30s</strong> for every solve until time runs out. Chase your highest solve count!</li>
         <li data-modes="golf"><strong>⛳ Golf (18):</strong> 25 full 18-hole courses — each with its own unique affix, stroke-tiered scoring, hole retries, and auto-saved mid-round progress! Costs: <code>+ − ( )</code> = 1, <code>* /</code> = 2, <code>^ !</code> = 3.</li>
         <li data-modes="sandbox"><strong>🧪 Sandbox:</strong> Build and share custom boards with your choice of dice count (3–6), manual dice values (1–9), target range, and operator locks.</li>
-        <li data-modes="dive"><strong>🕳️ Dive Mode:</strong> Krillion-style negative depth descent! Evaluate to negative numbers to plunge deeper, build chains, and ascend for permanent multiplier boosts.</li>
         <li data-modes="all"><strong>🏆 512 Secret Achievements:</strong> All 512 achievements are hidden until unlocked — discover them by playing across modes, hitting milestones, or pulling off wild math! Track them in <strong>📊 Stats</strong>.</li>
         <li data-modes="all"><strong>⌨️ Shortcuts &amp; Math:</strong> Type digits &amp; operators directly (<code>!!</code>/<code>!!!</code> multi-factorials and implicit multiplication supported), <code>Backspace</code> to undo, <code>Esc</code> to clear, <code>Enter</code> to submit.</li>
       </ul>
@@ -272,21 +270,6 @@
       </div>
     </div>
 
-    <!-- DIVE MODE PANEL (KRILLION-STYLE NEGATIVE DESCENT) -->
-    <div id="divePanel" class="mode-panel hidden">
-      <div class="dive-header-row">
-        <span class="dive-badge" id="diveDepthBadge">🕳️ Depth: 0</span>
-        <span class="dive-badge" id="diveBestBadge">🏆 Best: 0</span>
-        <span class="dive-badge" id="diveMultBadge">⚡ Mult: 1.0x</span>
-        <span class="dive-badge" id="diveChainBadge">⛓️ Chain: 0</span>
-      </div>
-      <div class="dive-actions-row">
-        <button id="diveNextTargetBtn" class="action-pill-btn secondary" type="button">🎲 New Target</button>
-        <button id="diveAscendBtn" class="action-pill-btn" type="button">🫧 Ascend (+Mult)</button>
-        <button id="diveResetBtn" class="action-pill-btn secondary" type="button">🔄 Reset Run</button>
-      </div>
-      <div class="dive-hint" id="diveStatusText">Evaluate to a negative number to plunge! Reach deeper targets or ascend to lock in a multiplier.</div>
-    </div>
 
     <!-- SANDBOX MODE PANEL -->
     <div id="sandboxPanel" class="mode-panel hidden">
@@ -435,19 +418,6 @@
         <p><strong>Total Qu0x!s (All Modes):</strong> <span class="global-total-qu0x">0</span></p>
       </div>
 
-      <div class="scoreboard hidden" id="diveScoreboard">
-        <p><strong>Current Depth:</strong> <span id="diveSbDepth">0</span></p>
-        <p><strong>Deepest Record:</strong> <span id="diveSbBest">0</span></p>
-        <p><strong>Ascensions:</strong> <span id="diveSbAscensions">0</span></p>
-        <p><strong>Total Qu0x!s (All Modes):</strong> <span class="global-total-qu0x">0</span></p>
-      </div>
-
-      <div class="scoreboard hidden" id="sandboxScoreboard">
-        <p><strong>Sandbox Qu0x!s Solved:</strong> <span id="sbSolvedCount">0</span></p>
-        <p><strong>Active Board Dice:</strong> <span id="sbDiceInfo">5 Dice</span></p>
-        <p><strong>Total Qu0x!s (All Modes):</strong> <span class="global-total-qu0x">0</span></p>
-      </div>
-    </div>
       <div class="scoreboard hidden" id="countdownScoreboard">
         <h3>⏳ Countdown High Score</h3>
         <div class="score-grid">
@@ -555,7 +525,6 @@
             <option value="math">🧮 Math & Ops</option>
             <option value="timed">⏱️ Timed & Sandbox</option>
             <option value="countdown">⏳ Countdown</option>
-            <option value="dive">🕳️ Dive</option>
           </select>
           <select id="achStateFilter" class="ach-filter-select">
             <option value="all">All</option>
