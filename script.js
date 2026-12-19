@@ -5838,35 +5838,6 @@ function incAchCounter(key, by = 1) {
 }
 
 
-// --- Krillion-style Negative Dive Mode Helpers ---
-const DIVE_STORAGE_KEY = "qu0xDiveData";
-function formatKrillionNumber(n) {
-  if (!Number.isFinite(n)) return String(n);
-  const sign = n < 0 ? "-" : "";
-  const abs = Math.abs(n);
-  if (abs < 1e4) return String(n);
-  const suffixes = ["", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc", "Kr"];
-  const tier = Math.min(suffixes.length - 1, Math.floor(Math.log10(abs) / 3));
-  const scaled = abs / Math.pow(1000, tier);
-  return `${sign}${scaled.toFixed(2)}${suffixes[tier]}`;
-}
-function loadDiveData() {
-  try {
-    const raw = localStorage.getItem(DIVE_STORAGE_KEY);
-    const parsed = raw ? JSON.parse(raw) : {};
-    return {
-      bestDepth: typeof parsed.bestDepth === "number" ? parsed.bestDepth : 0,
-      multiplier: typeof parsed.multiplier === "number" && parsed.multiplier >= 1 ? parsed.multiplier : 1,
-      ascensions: typeof parsed.ascensions === "number" ? parsed.ascensions : 0,
-      chain: typeof parsed.chain === "number" ? parsed.chain : 0
-    };
-  } catch (_) {
-    return { bestDepth: 0, multiplier: 1, ascensions: 0, chain: 0 };
-  }
-}
-function saveDiveData(data) {
-  try { localStorage.setItem(DIVE_STORAGE_KEY, JSON.stringify(data)); } catch (_) {}
-}
 
 function buildAll512Achievements() {
   const list = [];
@@ -6284,15 +6255,6 @@ function buildAll512Achievements() {
   push("countdown_75", "timed", "⏳", "Countdown 75", "Solve 75 puzzles in a single Countdown run.", false);
   push("countdown_100", "timed", "⏳", "Countdown 100", "Solve 100 puzzles in a single Countdown run.", false);
 
-  // Dive mode achievements (brings total to 512)
-  push("dive_first_neg", "dive", "🕳️", "First Plunge", "Evaluate to a negative number in Dive mode.", true);
-  push("dive_depth_100", "dive", "📉", "Thermocline", "Reach -100 or deeper in Dive mode.", true);
-  push("dive_depth_1000", "dive", "🌊", "Midnight Zone", "Reach -1,000 or deeper in Dive mode.", true);
-  push("dive_depth_1e6", "dive", "🪫", "Abyssal Trench", "Reach -1,000,000 or deeper in Dive mode.", true);
-  push("dive_krillion_tier", "dive", "🪙", "Krillionaire (Inverse)", "Hit a Krillion-tier negative milestone in Dive mode.", true);
-  push("dive_chain_5", "dive", "⛓️", "Sinker Streak", "Chain 5 Dive targets in a row without a miss.", true);
-  push("dive_no_parens", "dive", "🪓", "Raw Descent", "Hit a negative Dive target using zero parentheses.", true);
-  push("dive_ascend_reset", "dive", "🫧", "Surface Breach", "Prestige/ascend from a Dive run with a new record.", true);
 
   // Deduplicate by id and normalized title (keep first occurrence)
   const seenIds = new Set();
