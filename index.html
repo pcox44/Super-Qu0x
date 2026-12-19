@@ -55,8 +55,13 @@
           <button class="mode-tab" data-mode="campaign">🗺️ Campaign</button>
           <button class="mode-tab" data-mode="qu0x9">🔢 Qu0x9</button>
           <button class="mode-tab" data-mode="golf">⛳ Golf (18)</button>
-          <button class="mode-tab" data-mode="timed">⏱️ Timed</button>
-          <button class="mode-tab" data-mode="countdown">⏳ Countdown</button>
+          <div class="mode-dropdown" id="timedModeDropdown">
+            <button class="mode-tab" type="button" id="timedDropdownBtn" data-mode="timed" aria-expanded="false" aria-haspopup="menu">⏱️ Timed ▾</button>
+            <div class="mode-dropdown-menu hidden" id="timedDropdownMenu" role="menu">
+              <button class="mode-dropdown-item" type="button" role="menuitem" data-mode="timed">50 Sprint</button>
+              <button class="mode-dropdown-item" type="button" role="menuitem" data-mode="countdown">Countdown</button>
+            </div>
+          </div>
           <button class="mode-tab" data-mode="sandbox">🧪 Sandbox</button>
         </div>
       </div>

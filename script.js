@@ -3798,6 +3798,12 @@ function finishCountdownRun() {
     countdownRecords.mostTimeLeftMs = finalRemMs;
   }
   localStorage.setItem("qu0xCountdownRecords", JSON.stringify(countdownRecords));
+  const countdownSolvesCapped = Math.min(100, countdownSolves);
+  [25, 50, 75, 100].forEach((threshold) => {
+    if (countdownSolvesCapped >= threshold) {
+      unlockAchievement(`countdown_${threshold}`);
+    }
+  });
 
   updateCountdownScoreboard();
   if (countdownSolves > 0) animateQu0x(countdownSolves * 37);
@@ -6071,7 +6077,7 @@ function buildAll500Achievements() {
   push("num_1776", "goofy", "🦅", "Freedom Math", "Submit an expression that evaluates to 1776.", true);
   push("num_88", "goofy", "⚡", "88 Miles Per Hour!", "Submit an expression that evaluates to 88.", true);
   push("num_50", "goofy", "🪙", "Fifty Cent", "Submit an expression that evaluates to 50.", true);
-  push("num_69_win", "goofy", "😏", "Nice... And Correct!", "Solve a puzzle whose exact target is 69.", true);
+  push("num_69_win", "goofy", "😏", "Target Locked: 69", "Solve a puzzle whose exact target is 69.", true);
   push("num_neg69", "goofy", "🙃", "Upside-Down Nice", "Submit an expression that evaluates to -69.", true);
   push("num_neg1", "goofy", "🪦", "RIP Bozo", "Submit an expression that evaluates to -1.", true);
   push("num_9001", "goofy", "🐉", "Strictly Over 9000", "Submit an expression evaluating to 9001 or higher without using '!'.", true);
@@ -6240,6 +6246,25 @@ function buildAll500Achievements() {
   push("mode_hopper", "goofy", "🌍", "Commitment Issues", "Solve at least 1 puzzle in 5 different game modes.", true);
   push("meta_50_secret", "goofy", "🏆", "Touch Grass? Never.", "Unlock 50 secret achievements.", true);
   push("meta_meme_lord", "goofy", "👑", "Meme Lord Supreme", "Unlock 200 secret achievements.", true);
+
+  // Countdown mode milestones (capped at 100)
+  push("countdown_25", "timed", "⏳", "Countdown 25", "Solve 25 puzzles in a single Countdown run.", false);
+  push("countdown_50", "timed", "⏳", "Countdown 50", "Solve 50 puzzles in a single Countdown run.", false);
+  push("countdown_75", "timed", "⏳", "Countdown 75", "Solve 75 puzzles in a single Countdown run.", false);
+  push("countdown_100", "timed", "⏳", "Countdown 100", "Solve 100 puzzles in a single Countdown run.", false);
+
+  // Deduplicate by id and normalized title (keep first occurrence)
+  const seenIds = new Set();
+  const seenTitles = new Set();
+  const deduped = [];
+  for (const item of list) {
+    const normTitle = String(item.title || "").trim().toLowerCase();
+    if (seenIds.has(item.id) || (normTitle && seenTitles.has(normTitle))) continue;
+    seenIds.add(item.id);
+    if (normTitle) seenTitles.add(normTitle);
+    deduped.push(item);
+  }
+  return deduped;
 
   return list;
 }
@@ -7039,3 +7064,43 @@ document.addEventListener("DOMContentLoaded", () => {
   renderAchievementsUI();
   updateModeRulesList(currentMode);
 });
+
+
+(function initTimedModeDropdown() {
+  const dropdown = document.getElementById("timedModeDropdown");
+  const btn = document.getElementById("timedDropdownBtn");
+  const menu = document.getElementById("timedDropdownMenu");
+  if (!dropdown || !btn || !menu) return;
+
+  function closeMenu() {
+    menu.classList.add("hidden");
+    btn.setAttribute("aria-expanded", "false");
+  }
+
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const willOpen = menu.classList.contains("hidden");
+    closeMenu();
+    if (willOpen) {
+      menu.classList.remove("hidden");
+      btn.setAttribute("aria-expanded", "true");
+    }
+  });
+
+  menu.querySelectorAll(".mode-dropdown-item").forEach((item) => {
+    item.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const targetMode = item.dataset.mode;
+      closeMenu();
+      if (targetMode && typeof switchMode === "function") {
+        switchMode(targetMode);
+      }
+    });
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!dropdown.contains(e.target)) {
+      closeMenu();
+    }
+  });
+})();
