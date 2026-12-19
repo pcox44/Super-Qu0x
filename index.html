@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0"/>
   <meta name="theme-color" content="#1e1e2e" />
   <title>Qu0x!</title>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@460;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@512;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=86" />
+  <link rel="stylesheet" href="style.css?v=84" />
 </head>
 <body>
   <!-- Clean Two-Tier Header -->
@@ -23,7 +23,7 @@
       <div class="header-utilities">
         <button id="openAuthBtn" class="header-icon-btn auth-header-btn" title="Sign In or Switch Account">👤 Sign In</button>
         <button id="soundToggleBtn" class="header-icon-btn" title="Toggle Sound Effects">🔊</button>
-        <button id="openStatsBtn" class="header-icon-btn" title="Stats, Heatmap & 460 Secret Achievements">📊 Stats</button>
+        <button id="openStatsBtn" class="header-icon-btn" title="Stats, Heatmap & 512 Secret Achievements">📊 Stats</button>
         <button id="openHelpBtn" class="header-icon-btn" title="How to Play">📘 Rules</button>
         <select id="themeSelector" class="theme-select" title="Select Theme">
           <option value="default">🎨 Default</option>
@@ -84,7 +84,7 @@
         <li data-modes="countdown"><strong>⏳ Countdown:</strong> Start with <strong>1:00.0</strong> and earn <strong>+30s</strong> for every solve until time runs out. Chase your highest solve count!</li>
         <li data-modes="golf"><strong>⛳ Golf (18):</strong> 25 full 18-hole courses — each with its own unique affix, stroke-tiered scoring, hole retries, and auto-saved mid-round progress! Costs: <code>+ − ( )</code> = 1, <code>* /</code> = 2, <code>^ !</code> = 3.</li>
         <li data-modes="sandbox"><strong>🧪 Sandbox:</strong> Build and share custom boards with your choice of dice count (3–6), manual dice values (1–9), target range, and operator locks.</li>
-        <li data-modes="all"><strong>🏆 460 Secret Achievements:</strong> All 460 achievements are hidden until unlocked — discover them by playing across modes, hitting milestones, or pulling off wild math! Track them in <strong>📊 Stats</strong>.</li>
+        <li data-modes="all"><strong>🏆 512 Secret Achievements:</strong> All 512 achievements are hidden until unlocked — discover them by playing across modes, hitting milestones, or pulling off wild math! Track them in <strong>📊 Stats</strong>.</li>
         <li data-modes="all"><strong>⌨️ Shortcuts &amp; Math:</strong> Type digits &amp; operators directly (<code>!!</code>/<code>!!!</code> multi-factorials and implicit multiplication supported), <code>Backspace</code> to undo, <code>Esc</code> to clear, <code>Enter</code> to submit.</li>
       </ul>
     </details>
@@ -270,7 +270,6 @@
       </div>
     </div>
 
-
     <!-- SANDBOX MODE PANEL -->
     <div id="sandboxPanel" class="mode-panel hidden">
       <div class="sandbox-grid">
@@ -285,7 +284,7 @@
         </div>
         <div class="sandbox-field">
           <label for="sbMinTarget"><strong>Min:</strong></label>
-          <input type="number" id="sbMinTarget" value="1" min="1" max="460" />
+          <input type="number" id="sbMinTarget" value="1" min="1" max="512" />
         </div>
         <div class="sandbox-field">
           <label for="sbMaxTarget"><strong>Max:</strong></label>
@@ -418,6 +417,12 @@
         <p><strong>Total Qu0x!s (All Modes):</strong> <span class="global-total-qu0x">0</span></p>
       </div>
 
+      <div class="scoreboard hidden" id="sandboxScoreboard">
+        <p><strong>Sandbox Qu0x!s Solved:</strong> <span id="sbSolvedCount">0</span></p>
+        <p><strong>Active Board Dice:</strong> <span id="sbDiceInfo">5 Dice</span></p>
+        <p><strong>Total Qu0x!s (All Modes):</strong> <span class="global-total-qu0x">0</span></p>
+      </div>
+    </div>
       <div class="scoreboard hidden" id="countdownScoreboard">
         <h3>⏳ Countdown High Score</h3>
         <div class="score-grid">
@@ -511,10 +516,10 @@
 
       <div class="ach-section-wrap">
         <div class="ach-header-row">
-          <h3 style="margin:0;">🏆 Secret Achievements <span id="achProgressLabel">(0 / 460)</span></h3>
+          <h3 style="margin:0;">🏆 Secret Achievements <span id="achProgressLabel">(0 / 512)</span></h3>
         </div>
         <div class="ach-controls-row">
-          <input id="achSearchInput" class="ach-search-input" type="text" placeholder="Search 460 secret achievements..." />
+          <input id="achSearchInput" class="ach-search-input" type="text" placeholder="Search 512 secret achievements..." />
           <select id="achCatFilter" class="ach-filter-select">
             <option value="all">All Categories</option>
             <option value="goofy">🤪 Goofy</option>
@@ -525,6 +530,7 @@
             <option value="math">🧮 Math & Ops</option>
             <option value="timed">⏱️ Timed & Sandbox</option>
             <option value="countdown">⏳ Countdown</option>
+            <option value="dive">🕳️ Dive</option>
           </select>
           <select id="achStateFilter" class="ach-filter-select">
             <option value="all">All</option>
@@ -618,7 +624,7 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-  <script src="script.js?v=86"></script>
+  <script src="script.js?v=84"></script>
   <div id="achToastContainer" class="ach-toast-container"></div>
 </body>
 </html>

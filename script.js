@@ -2431,7 +2431,8 @@ function generatePuzzle(day) {
     target = null;
     activeConstraints = null;
   } else if (currentMode === "qu0x9") {
-    buildQu0x9Board(); else if (currentMode === "sandbox") {
+    buildQu0x9Board();
+  } else if (currentMode === "sandbox") {
     generateSandboxBoard();
   }
 }
@@ -2960,6 +2961,7 @@ function evaluateExpression() {
     evaluationBox.innerText = Number.isFinite(result)
       ? (Number.isInteger(result) ? result : Number(result.toFixed(4)))
       : "?";
+
     if (!isNaN(result) && typeof target === "number") {
       const score = Math.abs(Number(result) - target);
       const proximity = 1 - (score / Math.max(target, 1));
@@ -4508,4150 +4510,218 @@ document.getElementById("sbShareBoardBtn").addEventListener("click", () => {
 
 // ==================== 150+ ACHIEVEMENTS SYSTEM ====================
 function buildAllAchievements() {
-  return [
-  {
-    "id": "goofy_off_1",
-    "category": "goofy",
-    "icon": "🤏",
-    "title": "A Hair's Breadth",
-    "description": "Submit an answer off by exactly 1.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "goofy_off_100",
-    "category": "goofy",
-    "icon": "💯",
-    "title": "Centurion of Wrong",
-    "description": "Submit an answer off by 100 or more.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "goofy_off_1000",
-    "category": "goofy",
-    "icon": "🛰️",
-    "title": "Low Earth Orbit",
-    "description": "Submit an answer off by 1,000 or more.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "goofy_off_100000",
-    "category": "goofy",
-    "icon": "🪐",
-    "title": "Wrong Solar System",
-    "description": "Submit an answer off by 100,000 or more.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "goofy_neg_submit",
-    "category": "goofy",
-    "icon": "🥶",
-    "title": "Below Sea Level",
-    "description": "Submit a negative result.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "goofy_huge_neg",
-    "category": "goofy",
-    "icon": "📉",
-    "title": "Financial Crisis",
-    "description": "Submit a result below -100.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "goofy_zero_submit",
-    "category": "goofy",
-    "icon": "🕳️",
-    "title": "Absolute Zero Effort",
-    "description": "Submit an answer evaluating to 0 when the target isn't 0.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "goofy_pow_tower",
-    "category": "goofy",
-    "icon": "🗼",
-    "title": "Babel's Exponent",
-    "description": "Submit an expression with 2 or more '^' operators.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "goofy_fact_fan",
-    "category": "goofy",
-    "icon": "❗",
-    "title": "Indoor Voice, Please",
-    "description": "Submit an expression with 2 or more '!' operators.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "goofy_paren_party",
-    "category": "goofy",
-    "icon": "🎀",
-    "title": "Russian Nesting Math",
-    "description": "Submit an expression with 3 or more pairs of parentheses.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "golf_bogey_bob",
-    "category": "golf",
-    "icon": "🏌️",
-    "title": "Bogey Bob",
-    "description": "Finish an 18-hole Golf course with ALL bogeys (+1 on every hole).",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "golf_all_albatross",
-    "category": "golf",
-    "icon": "🦅",
-    "title": "Albatross Armada",
-    "description": "Finish an 18-hole Golf course with ALL albatrosses (-3 on every hole).",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "golf_all_eagle",
-    "category": "golf",
-    "icon": "🦅",
-    "title": "Bald Eagle Dynasty",
-    "description": "Finish an 18-hole Golf course with ALL eagles (-2 on every hole).",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "golf_all_birdie",
-    "category": "golf",
-    "icon": "🐦",
-    "title": "Dawn Chorus",
-    "description": "Finish an 18-hole Golf course with ALL birdies (-1 on every hole).",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "golf_all_par",
-    "category": "golf",
-    "icon": "🎯",
-    "title": "Dead-Center Metronome",
-    "description": "Finish an 18-hole Golf course with ALL pars (0 on every hole).",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "golf_round_minus_50",
-    "category": "golf",
-    "icon": "🏆",
-    "title": "Break the Scorecard",
-    "description": "Score -50 or better in a single 18-hole Golf round.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "golf_round_minus_40",
-    "category": "golf",
-    "icon": "💎",
-    "title": "Unicorn on the Fairway",
-    "description": "Score -40 or better in a single 18-hole Golf round.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "golf_round_minus_30",
-    "category": "golf",
-    "icon": "🔥",
-    "title": "Green Jacket Reserved",
-    "description": "Score -30 or better in a single 18-hole Golf round.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "golf_round_minus_20",
-    "category": "golf",
-    "icon": "🌟",
-    "title": "Tour Card Acquired",
-    "description": "Score -20 or better in a single 18-hole Golf round.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "golf_round_minus_10",
-    "category": "golf",
-    "icon": "⛳",
-    "title": "Weekend Warrior No More",
-    "description": "Score -10 or better in a single 18-hole Golf round.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "golf_round_even",
-    "category": "golf",
-    "icon": "⚖️",
-    "title": "Thanos Would Approve",
-    "description": "Finish an 18-hole Golf round at exactly Even Par (0).",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "golf_round_plus_18",
-    "category": "golf",
-    "icon": "😅",
-    "title": "Scenic Cart Path",
-    "description": "Finish an 18-hole Golf round at +18 or worse.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "goofy_miss_5",
-    "category": "goofy",
-    "icon": "🤡",
-    "title": "Warming Up the Eraser",
-    "description": "Submit an incorrect answer 5 times.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "goofy_miss_50",
-    "category": "goofy",
-    "icon": "🤡",
-    "title": "The Calculator Blushed",
-    "description": "Submit an incorrect answer 50 times.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "goofy_miss_100",
-    "category": "goofy",
-    "icon": "🤡",
-    "title": "Grandmaster of Oops",
-    "description": "Submit an incorrect answer 100 times.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "fries_in_bag",
-    "category": "goofy",
-    "icon": "🍟",
-    "title": "Just Put the Fries in the Bag",
-    "description": "Submit 5 wrong answers in a row on the same puzzle.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "sir_wendys",
-    "category": "goofy",
-    "icon": "🍔",
-    "title": "Sir, This Is a Wendy's",
-    "description": "Trigger an expression overflow or invalid math meltdown (Infinity / NaN / factorial overflow).",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "bro_is_cooked",
-    "category": "goofy",
-    "icon": "🪦",
-    "title": "Bro Is Cooked",
-    "description": "Submit the exact same wrong answer twice in a row.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "gen_fumble",
-    "category": "goofy",
-    "icon": "📉",
-    "title": "Generational Fumble",
-    "description": "Be off by 1, then submit a second wrong answer that is even further away.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "brick_layup",
-    "category": "goofy",
-    "icon": "🧱",
-    "title": "Bricking Open Layups",
-    "description": "Submit a wrong answer on a puzzle where the target is 10 or less.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "delete_history",
-    "category": "goofy",
-    "icon": "🫣",
-    "title": "Delete the Browser History",
-    "description": "Submit the exact negative of the target (e.g. -24 when target is 24).",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "never_recover",
-    "category": "goofy",
-    "icon": "💸",
-    "title": "I Will Never Financially Recover",
-    "description": "Submit a result below -10,000.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "ight_head_out",
-    "category": "goofy",
-    "icon": "🚪",
-    "title": "Ight Imma Head Out",
-    "description": "Hit Clear 5 times on a single puzzle without submitting.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "def_insanity",
-    "category": "goofy",
-    "icon": "🤡",
-    "title": "Definition of Insanity",
-    "description": "Submit the exact same wrong answer 3 times in a row.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "minus_1000_aura",
-    "category": "goofy",
-    "icon": "📉",
-    "title": "-1000 Aura",
-    "description": "Submit an answer off by 1,000,000 or more.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "emotional_damage",
-    "category": "goofy",
-    "icon": "🪦",
-    "title": "Emotional Damage",
-    "description": "Break a 10+ solve streak with a wrong submission.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "double_it_next",
-    "category": "goofy",
-    "icon": "📉",
-    "title": "Double It and Give It to the Next Person",
-    "description": "Submit an answer that is exactly double the target.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "half_baked",
-    "category": "goofy",
-    "icon": "🪞",
-    "title": "Half-Baked",
-    "description": "Submit an answer that is exactly half the target.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "div_zero_enjoyer",
-    "category": "goofy",
-    "icon": "💣",
-    "title": "Divide by Zero Enjoyer",
-    "description": "Attempt to divide by 0 in an expression (e.g. 6/(3-3)).",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "entire_circus",
-    "category": "goofy",
-    "icon": "🎪",
-    "title": "You Are the Entire Circus",
-    "description": "Accumulate 250 total wrong submissions.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_69",
-    "category": "goofy",
-    "icon": "🍃",
-    "title": "Nice.",
-    "description": "Submit an expression that evaluates to 69.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_420",
-    "category": "goofy",
-    "icon": "🌿",
-    "title": "Blaze It",
-    "description": "Submit an expression that evaluates to 420.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_666",
-    "category": "goofy",
-    "icon": "😈",
-    "title": "Number of the Beast",
-    "description": "Submit an expression that evaluates to 666.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_777",
-    "category": "goofy",
-    "icon": "🎰",
-    "title": "Jackpot",
-    "description": "Submit an expression that evaluates to 777.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_1337",
-    "category": "goofy",
-    "icon": "💻",
-    "title": "1337 H4X0R",
-    "description": "Submit an expression that evaluates to 1337.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_404",
-    "category": "goofy",
-    "icon": "🚫",
-    "title": "404 Answer Not Found",
-    "description": "Submit an expression that evaluates to 404.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_over_9000",
-    "category": "goofy",
-    "icon": "💥",
-    "title": "It's Over 9000!",
-    "description": "Submit an expression that evaluates to more than 9000.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_42",
-    "category": "goofy",
-    "icon": "🌌",
-    "title": "Meaning of Life",
-    "description": "Submit an expression that evaluates to 42.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_314",
-    "category": "goofy",
-    "icon": "🥧",
-    "title": "Pi Day",
-    "description": "Submit an expression that evaluates to 314.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_67",
-    "category": "goofy",
-    "icon": "🤲",
-    "title": "Six Seven",
-    "description": "Submit an expression that evaluates to 67.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_21",
-    "category": "goofy",
-    "icon": "🤪",
-    "title": "What's 9 + 10?",
-    "description": "Submit an expression that evaluates to 21.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_25",
-    "category": "goofy",
-    "icon": "🧽",
-    "title": "Funnier Than 24",
-    "description": "Submit an expression that evaluates to 25.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_24",
-    "category": "goofy",
-    "icon": "🏀",
-    "title": "Kobe!",
-    "description": "Submit an expression that evaluates to 24.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_911",
-    "category": "goofy",
-    "icon": "🚓",
-    "title": "911 What's Your Emergency",
-    "description": "Submit an expression that evaluates to 911.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_747",
-    "category": "goofy",
-    "icon": "✈️",
-    "title": "Cleared for Takeoff",
-    "description": "Submit an expression that evaluates to 747.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_007",
-    "category": "goofy",
-    "icon": "🔫",
-    "title": "License to Math",
-    "description": "Submit an expression that evaluates to 7 using 3+ operators.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_13",
-    "category": "goofy",
-    "icon": "👻",
-    "title": "Unlucky 13",
-    "description": "Submit an expression that evaluates to 13.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_100",
-    "category": "goofy",
-    "icon": "💯",
-    "title": "Keep It 100",
-    "description": "Submit an expression that evaluates to 100.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_350",
-    "category": "goofy",
-    "icon": "💸",
-    "title": "Tree Fiddy",
-    "description": "Submit an expression that evaluates to 350.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_1984",
-    "category": "goofy",
-    "icon": "📺",
-    "title": "Literally 1984",
-    "description": "Submit an expression that evaluates to 1984.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_2000",
-    "category": "goofy",
-    "icon": "🪩",
-    "title": "Y2K Bug",
-    "description": "Submit an expression that evaluates to 2000.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_2026",
-    "category": "goofy",
-    "icon": "🔮",
-    "title": "2026 Vision",
-    "description": "Submit an expression that evaluates to 2026.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_20",
-    "category": "goofy",
-    "icon": "🎲",
-    "title": "Nat 20",
-    "description": "Submit an expression that evaluates to 20.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_nat1",
-    "category": "goofy",
-    "icon": "🎲",
-    "title": "Critical Fail",
-    "description": "Submit an expression that evaluates to 1 when the target isn't 1.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_11",
-    "category": "goofy",
-    "icon": "🎸",
-    "title": "Turn It Up to 11",
-    "description": "Submit an expression that evaluates to 11.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_blackjack",
-    "category": "goofy",
-    "icon": "🃏",
-    "title": "Blackjack",
-    "description": "Submit an expression that evaluates to 21 on your first attempt.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_million",
-    "category": "goofy",
-    "icon": "♾️",
-    "title": "To Infinity and Beyond",
-    "description": "Submit an expression that evaluates to 1,000,000 or more.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_neg273",
-    "category": "goofy",
-    "icon": "🥶",
-    "title": "Absolute Zero",
-    "description": "Submit an expression that evaluates to -273.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_212",
-    "category": "goofy",
-    "icon": "🌡️",
-    "title": "Boiling Point",
-    "description": "Submit an expression that evaluates to 212.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_451",
-    "category": "goofy",
-    "icon": "🔥",
-    "title": "Fahrenheit 451",
-    "description": "Submit an expression that evaluates to 451.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_51",
-    "category": "goofy",
-    "icon": "🛸",
-    "title": "Storm Area 51",
-    "description": "Submit an expression that evaluates to 51.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_66",
-    "category": "goofy",
-    "icon": "🛣️",
-    "title": "Execute Order 66",
-    "description": "Submit an expression that evaluates to 66.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_182",
-    "category": "goofy",
-    "icon": "🎸",
-    "title": "Blink-182",
-    "description": "Submit an expression that evaluates to 182.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_99",
-    "category": "goofy",
-    "icon": "🍺",
-    "title": "99 Problems But Math Ain't One",
-    "description": "Submit an expression that evaluates to 99.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_triple",
-    "category": "goofy",
-    "icon": "👑",
-    "title": "Angel Numbers",
-    "description": "Submit an expression that evaluates to 111, 222, 333, 444, 555, 888, or 999.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_binary",
-    "category": "goofy",
-    "icon": "🧬",
-    "title": "Binary Brain",
-    "description": "Submit an expression that evaluates to 101 or 110.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_256",
-    "category": "goofy",
-    "icon": "💾",
-    "title": "8-Bit Legend",
-    "description": "Submit an expression that evaluates to 256.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_1024",
-    "category": "goofy",
-    "icon": "💾",
-    "title": "Kilobyte",
-    "description": "Submit an expression that evaluates to 1024.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_365",
-    "category": "goofy",
-    "icon": "🕒",
-    "title": "365 Days a Year",
-    "description": "Submit an expression that evaluates to 365.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_360",
-    "category": "goofy",
-    "icon": "🔄",
-    "title": "360 No-Scope Number",
-    "description": "Submit an expression that evaluates to 360.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_180",
-    "category": "goofy",
-    "icon": "🪞",
-    "title": "Do a 180",
-    "description": "Submit an expression that evaluates to 180.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_64",
-    "category": "goofy",
-    "icon": "⛏️",
-    "title": "A Full Stack of Diamonds",
-    "description": "Submit an expression that evaluates to 64.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_300",
-    "category": "goofy",
-    "icon": "🛡️",
-    "title": "This Is Sparta!",
-    "description": "Submit an expression that evaluates to 300.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_500",
-    "category": "goofy",
-    "icon": "🏎️",
-    "title": "Indy 500",
-    "description": "Submit an expression that evaluates to 500.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_8008",
-    "category": "goofy",
-    "icon": "📟",
-    "title": "Calculator Classic",
-    "description": "Submit an expression that evaluates to 8008, 58008, or 80085.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_123",
-    "category": "goofy",
-    "icon": "🔢",
-    "title": "Easy as 1-2-3",
-    "description": "Submit an expression that evaluates to 123.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_321",
-    "category": "goofy",
-    "icon": "🚀",
-    "title": "Liftoff!",
-    "description": "Submit an expression that evaluates to 321.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_720",
-    "category": "goofy",
-    "icon": "🛹",
-    "title": "Tony Hawk 720",
-    "description": "Submit an expression that evaluates to 720.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_1776",
-    "category": "goofy",
-    "icon": "🦅",
-    "title": "Freedom Math",
-    "description": "Submit an expression that evaluates to 1776.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_88",
-    "category": "goofy",
-    "icon": "⚡",
-    "title": "88 Miles Per Hour!",
-    "description": "Submit an expression that evaluates to 88.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_50",
-    "category": "goofy",
-    "icon": "🪙",
-    "title": "Fifty Cent",
-    "description": "Submit an expression that evaluates to 50.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_69_win",
-    "category": "goofy",
-    "icon": "😏",
-    "title": "Target Locked: 69",
-    "description": "Solve a puzzle whose exact target is 69.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_neg69",
-    "category": "goofy",
-    "icon": "🙃",
-    "title": "Upside-Down Nice",
-    "description": "Submit an expression that evaluates to -69.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_neg1",
-    "category": "goofy",
-    "icon": "🪦",
-    "title": "RIP Bozo",
-    "description": "Submit an expression that evaluates to -1.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "num_9001",
-    "category": "goofy",
-    "icon": "🐉",
-    "title": "Strictly Over 9000",
-    "description": "Submit an expression evaluating to 9001 or higher without using '!'.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_only_plus",
-    "category": "math",
-    "icon": "➕",
-    "title": "Kindergarten Mode",
-    "description": "Solve a puzzle using ONLY '+' operators.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_only_minus",
-    "category": "math",
-    "icon": "➖",
-    "title": "Professional Hater",
-    "description": "Solve a puzzle using ONLY '-' operators.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_only_mul",
-    "category": "math",
-    "icon": "✖️",
-    "title": "Rabbit Math",
-    "description": "Solve a puzzle using ONLY '*' operators.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_only_div",
-    "category": "math",
-    "icon": "➗",
-    "title": "Divide and Conquer",
-    "description": "Solve a puzzle using ONLY '/' operators.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_only_pow",
-    "category": "math",
-    "icon": "🔺",
-    "title": "Unlimited Power!",
-    "description": "Solve a puzzle using ONLY '^' operators.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_4_plus",
-    "category": "math",
-    "icon": "🚂",
-    "title": "Addition Merchant",
-    "description": "Use 4 or more '+' signs in a single winning expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_4_minus",
-    "category": "math",
-    "icon": "📉",
-    "title": "Subtraction Spiral",
-    "description": "Use 4 or more '-' signs in a single winning expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_3_mul",
-    "category": "math",
-    "icon": "✖️",
-    "title": "Multiplier Glitch",
-    "description": "Use 3 or more '*' signs in a single winning expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_2_div",
-    "category": "math",
-    "icon": "🍕",
-    "title": "Pizza Slicer",
-    "description": "Use 2 or more '/' signs in a single winning expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_double_fact",
-    "category": "math",
-    "icon": "‼️",
-    "title": "Double Exclamation",
-    "description": "Solve a puzzle using a double factorial ('!!').",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_3_fact",
-    "category": "math",
-    "icon": "❗",
-    "title": "WHY ARE WE YELLING",
-    "description": "Solve a puzzle using 3 or more '!' characters.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_two_facts",
-    "category": "math",
-    "icon": "📢",
-    "title": "Full Caps Lock",
-    "description": "Solve a puzzle using two separate factorials (e.g. 3! + 4!).",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_triple_fact",
-    "category": "math",
-    "icon": "🧨",
-    "title": "Triple Threat",
-    "description": "Solve a puzzle using a triple factorial ('!!!').",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_pow_and_fact",
-    "category": "math",
-    "icon": "💥",
-    "title": "Nuke It From Orbit",
-    "description": "Use both '^' and '!' in the same winning expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_tower_pow",
-    "category": "math",
-    "icon": "🗼",
-    "title": "Tower of Power",
-    "description": "Solve a puzzle with '^' used twice.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_ogre_layers",
-    "category": "math",
-    "icon": "🧅",
-    "title": "Ogres Have Layers",
-    "description": "Solve a puzzle with 3 or more pairs of parentheses.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_4_parens",
-    "category": "math",
-    "icon": "🎩",
-    "title": "Russian Matryoshka",
-    "description": "Solve a puzzle with 4 or more pairs of parentheses.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_gift_wrapped",
-    "category": "math",
-    "icon": "🎀",
-    "title": "Gift Wrapped",
-    "description": "Wrap your entire winning expression in outer parentheses like (2+3*4).",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_pemdas_police",
-    "category": "math",
-    "icon": "🧮",
-    "title": "PEMDAS Police",
-    "description": "Solve a puzzle using 3+ operators and zero parentheses.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_all_four",
-    "category": "math",
-    "icon": "🎰",
-    "title": "Avatar: Master of 4 Ops",
-    "description": "Use +, -, *, and / all in the same winning expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_chaos_agent",
-    "category": "math",
-    "icon": "🎲",
-    "title": "Chaos Agent",
-    "description": "Use +, -, *, /, and ^ all in the same winning expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_rainbow",
-    "category": "math",
-    "icon": "🌈",
-    "title": "Taste the Rainbow",
-    "description": "Use +, -, *, /, ^, and ! all in the same winning expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_cancel_culture",
-    "category": "math",
-    "icon": "⚖️",
-    "title": "Cancel Culture",
-    "description": "Include a digit subtracted from itself (like 5-5) in a winning expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_self_divided",
-    "category": "math",
-    "icon": "👯",
-    "title": "Self-Divided",
-    "description": "Include a digit divided by itself (like 4/4) in a winning expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_identity_crisis",
-    "category": "math",
-    "icon": "🧼",
-    "title": "Identity Crisis",
-    "description": "Include '*1' or '/1' in a winning expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_power_of_one",
-    "category": "math",
-    "icon": "🔋",
-    "title": "Power of One",
-    "description": "Include '^1' in a winning expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_zero_power",
-    "category": "math",
-    "icon": "🕳️",
-    "title": "Anything to the Zero",
-    "description": "Raise a number to '(a-a)' (power of 0) in a winning expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_ouroboros",
-    "category": "math",
-    "icon": "🐍",
-    "title": "Ouroboros",
-    "description": "Multiply and divide by the same digit in a winning expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_double_neg",
-    "category": "math",
-    "icon": "🔄",
-    "title": "Two Wrongs Make a Right",
-    "description": "Subtract a negative group like 5-(1-3) in a winning expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_sqrt_hack",
-    "category": "math",
-    "icon": "🧊",
-    "title": "Square Root? Never Heard of Her",
-    "description": "Raise a number to '(1/2)' in a winning expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_neg_exp",
-    "category": "math",
-    "icon": "🧙",
-    "title": "Forbidden Alchemy",
-    "description": "Solve a puzzle using a negative exponent like 2^(1-2).",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_palindrome",
-    "category": "math",
-    "icon": "🪞",
-    "title": "Palindrome",
-    "description": "Submit a valid expression that reads the same forwards and backwards.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_stairway_1",
-    "category": "math",
-    "icon": "🪜",
-    "title": "Stairway to Nowhere",
-    "description": "Submit an expression with 4+ operators that evaluates to 1.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_wall_text",
-    "category": "math",
-    "icon": "🧱",
-    "title": "I Ain't Reading All That",
-    "description": "Solve a puzzle with an expression 18+ characters long.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_minimalist",
-    "category": "math",
-    "icon": "🤏",
-    "title": "Minimalist",
-    "description": "Solve a puzzle with an expression 9 characters or shorter.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_overcomplicated",
-    "category": "math",
-    "icon": "🎭",
-    "title": "Doing Too Much",
-    "description": "Solve a target under 10 using at least 5 operator characters.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_hydrogen_bomb",
-    "category": "math",
-    "icon": "🧨",
-    "title": "Hydrogen Bomb vs Coughing Baby",
-    "description": "Solve a target under 20 while using '!' or '^'.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_same_digit_3",
-    "category": "math",
-    "icon": "🔁",
-    "title": "Ctrl+C Ctrl+V",
-    "description": "Solve a puzzle where the same digit appears 3+ times in your expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_ascending",
-    "category": "math",
-    "icon": "🎹",
-    "title": "Glow Up",
-    "description": "Solve a puzzle where the dice digits in your expression are strictly increasing.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_descending",
-    "category": "math",
-    "icon": "⛷️",
-    "title": "Downhill From Here",
-    "description": "Solve a puzzle where the dice digits in your expression are strictly decreasing.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_all_evens",
-    "category": "math",
-    "icon": "🎲",
-    "title": "I Can't Even",
-    "description": "Solve a puzzle using only even digits (2, 4, 6, 8).",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_all_odds",
-    "category": "math",
-    "icon": "🎲",
-    "title": "Oddly Specific",
-    "description": "Solve a puzzle using only odd digits (1, 3, 5, 7, 9).",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_snake_eyes",
-    "category": "math",
-    "icon": "🐍",
-    "title": "Snake Eyes",
-    "description": "Solve a puzzle that uses two 1s in the expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_boxcars",
-    "category": "math",
-    "icon": "🚂",
-    "title": "Boxcars",
-    "description": "Solve a puzzle that uses two 6s in the expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_yahtzee",
-    "category": "math",
-    "icon": "🎲",
-    "title": "Yahtzee!",
-    "description": "Solve a puzzle where 4 or more dice used are the exact same digit.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_nested_parens",
-    "category": "math",
-    "icon": "🏗️",
-    "title": "Inception",
-    "description": "Put parentheses directly inside parentheses ((...)) in a winning expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_twin_brackets",
-    "category": "math",
-    "icon": "👯",
-    "title": "Twin Brackets",
-    "description": "Use two separate parenthesized groups like (a+b)*(c+d) in a winning expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_pm_balance",
-    "category": "math",
-    "icon": "🥊",
-    "title": "Yin and Yang",
-    "description": "Use an equal number of '+' and '-' operators (at least 2 each) in a winning expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_md_balance",
-    "category": "math",
-    "icon": "⚖️",
-    "title": "Perfectly Balanced Ops",
-    "description": "Use an equal number of '*' and '/' operators (at least 2 each) in a winning expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_no_mul_big",
-    "category": "math",
-    "icon": "🧊",
-    "title": "Anti-Multiplication Agenda",
-    "description": "Solve a target over 50 without using '*', '^', or '!'.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_no_plus_big",
-    "category": "math",
-    "icon": "🚫",
-    "title": "No Positivity Allowed",
-    "description": "Solve a target over 50 without using '+'.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_no_minus_big",
-    "category": "math",
-    "icon": "🚫",
-    "title": "Good Vibes Only",
-    "description": "Solve a target over 50 without using '-'.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_fact_carry",
-    "category": "math",
-    "icon": "🔥",
-    "title": "Factorial Carry Job",
-    "description": "Solve a target over 100 using '!' without '*' or '^'.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_pow_carry",
-    "category": "math",
-    "icon": "⚡",
-    "title": "Exponent Carry Job",
-    "description": "Solve a target over 100 using '^' without '*' or '!'.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_cube_it",
-    "category": "math",
-    "icon": "🧊",
-    "title": "Minecraft Cube",
-    "description": "Include '^3' in a winning expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_square_up",
-    "category": "math",
-    "icon": "🥊",
-    "title": "Square Up",
-    "description": "Include '^2' in a winning expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_fourth_dim",
-    "category": "math",
-    "icon": "🚀",
-    "title": "4D Chess",
-    "description": "Include '^4' in a winning expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_one_sided",
-    "category": "math",
-    "icon": "1️⃣",
-    "title": "Bookend Ones",
-    "description": "Solve a puzzle where the expression starts with '1' and ends with '1'.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_mirror_ends",
-    "category": "math",
-    "icon": "🎭",
-    "title": "Symmetric Bookends",
-    "description": "Solve a puzzle where the first and last characters are the same digit.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_big_boom",
-    "category": "math",
-    "icon": "🧨",
-    "title": "Big Boom",
-    "description": "Use '5!' or '6!' in a winning expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_baby_fact",
-    "category": "math",
-    "icon": "🤏",
-    "title": "Baby Factorial",
-    "description": "Use '2!' or '3!' in a winning expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_useless_fact",
-    "category": "math",
-    "icon": "🤡",
-    "title": "1! = 1, Genius",
-    "description": "Use '1!' in a winning expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_end_div",
-    "category": "math",
-    "icon": "📉",
-    "title": "Tax Bracket",
-    "description": "End your winning expression with /2, /3, /4, /5, or /6.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_end_pm1",
-    "category": "math",
-    "icon": "📈",
-    "title": "Just a Little Off the Top",
-    "description": "End your winning expression with +1 or -1.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_alt_ops",
-    "category": "math",
-    "icon": "🔀",
-    "title": "Can't Make Up My Mind",
-    "description": "Solve a puzzle where no two adjacent operators are the same (4+ ops).",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_3_same_row",
-    "category": "math",
-    "icon": "🧱",
-    "title": "Spamming the Same Button",
-    "description": "Use the exact same operator 3 times in a row (e.g. a+b+c+d).",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_plus_then_minus",
-    "category": "math",
-    "icon": "🎢",
-    "title": "Emotional Rollercoaster",
-    "description": "Use +, -, +, - in that order in a winning expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_start_paren",
-    "category": "math",
-    "icon": "🎬",
-    "title": "Opening Act",
-    "description": "Start your winning expression with '(' and end it with ')'.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_div_by_1",
-    "category": "math",
-    "icon": "🧻",
-    "title": "Dividing by 1 For Safety",
-    "description": "Include '/1' in a winning expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "op_mul_by_1",
-    "category": "math",
-    "icon": "🧻",
-    "title": "Multiplying by 1 For Emotional Support",
-    "description": "Include '*1' in a winning expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "easy_3_streak",
-    "category": "math",
-    "icon": "😎",
-    "title": "It's Easy",
-    "description": "Solve 3 puzzles in a row on the very first attempt.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "easy_light_work",
-    "category": "math",
-    "icon": "💅",
-    "title": "Light Work",
-    "description": "Solve 5 puzzles in a row with zero wrong submissions and zero clears/backspaces.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "easy_no_reaction",
-    "category": "math",
-    "icon": "🥱",
-    "title": "Light Work, No Reaction",
-    "description": "Solve a 3-digit target on your first attempt with zero backspaces.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "easy_galaxy_brain",
-    "category": "math",
-    "icon": "🧠",
-    "title": "Galaxy Brain",
-    "description": "Solve a puzzle on the first try using '^', '!', and parentheses together.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "easy_let_him_cook",
-    "category": "math",
-    "icon": "👨‍🍳",
-    "title": "Let Him Cook",
-    "description": "Solve 15 puzzles in a row without a single mistake.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "easy_nah_id_win",
-    "category": "math",
-    "icon": "👑",
-    "title": "Nah, I'd Win",
-    "description": "Solve a puzzle on the first try right after failing the previous puzzle 3+ times.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "easy_cinema",
-    "category": "math",
-    "icon": "🎬",
-    "title": "Absolute Cinema",
-    "description": "Solve a puzzle with a target over 100 on your first attempt.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "easy_business",
-    "category": "math",
-    "icon": "💼",
-    "title": "Standing on Business",
-    "description": "Solve 25 puzzles in a row with zero mistakes.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "easy_stonks",
-    "category": "math",
-    "icon": "📈",
-    "title": "Stonks",
-    "description": "Solve a puzzle with a target over 200 on your first attempt.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "easy_gigachad",
-    "category": "math",
-    "icon": "🗿",
-    "title": "Gigachad",
-    "description": "Solve a puzzle using only '+' and '*' on the first try.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "easy_noscope",
-    "category": "math",
-    "icon": "🎯",
-    "title": "360 No-Scope",
-    "description": "Solve a puzzle using only '/' and '*' on the first try.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "easy_wait_worked",
-    "category": "math",
-    "icon": "🧙",
-    "title": "Wait, That Worked?",
-    "description": "Solve a puzzle using a factorial ('!') on the first try.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "easy_hold_beer",
-    "category": "math",
-    "icon": "🍺",
-    "title": "Hold My Beer",
-    "description": "Solve a puzzle using 3+ pairs of parentheses on the first try.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "easy_plus_1000_aura",
-    "category": "math",
-    "icon": "✨",
-    "title": "+1000 Aura",
-    "description": "Solve 50 puzzles in a row without a single wrong submission.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "easy_so_back",
-    "category": "math",
-    "icon": "🚀",
-    "title": "We Are So Back",
-    "description": "Solve 5 puzzles in a row right after a 3-miss blunder.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "easy_um_actually",
-    "category": "math",
-    "icon": "🤓",
-    "title": "Um, Actually",
-    "description": "Solve a puzzle on the first try while including '*1' or '/1'.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "easy_built_diff",
-    "category": "math",
-    "icon": "🎩",
-    "title": "Built Different",
-    "description": "Solve a puzzle using division ('/') on the first try.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "easy_main_char",
-    "category": "daily",
-    "icon": "🦸",
-    "title": "Main Character Syndrome",
-    "description": "Solve 3 Daily puzzles in a row on the first attempt.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "easy_beethoven",
-    "category": "math",
-    "icon": "🎹",
-    "title": "Beethoven of Numbers",
-    "description": "Solve 10 puzzles in a row without hitting Clear or Backspace.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "easy_goat",
-    "category": "math",
-    "icon": "🐐",
-    "title": "The GOAT",
-    "description": "Solve 100 puzzles in a row with zero wrong submissions.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "easy_silent_assassin",
-    "category": "math",
-    "icon": "🥷",
-    "title": "Silent Assassin",
-    "description": "Solve a puzzle on the first try using '-' and '/' only.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "easy_too_spicy",
-    "category": "math",
-    "icon": "🌶️",
-    "title": "Too Spicy",
-    "description": "Solve a puzzle using two '^' operators on the first try.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "easy_flawless",
-    "category": "campaign",
-    "icon": "💎",
-    "title": "Flawless Victory",
-    "description": "Clear 5 Campaign or Qu0x9 levels in a row with zero misses.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "easy_one_punch",
-    "category": "math",
-    "icon": "🥊",
-    "title": "One Punch Man",
-    "description": "Solve 20 puzzles on your very first attempt.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "easy_button_masher",
-    "category": "goofy",
-    "icon": "🖱️",
-    "title": "Button Masher",
-    "description": "Hit Clear/Backspace 50 times in a single session and still solve a puzzle.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "golf_good_round",
-    "category": "golf",
-    "icon": "⛳",
-    "title": "Good Round",
-    "description": "Finish an 18-hole Golf round with at least one Albatross and at least one Bogey.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "golf_parkour",
-    "category": "golf",
-    "icon": "🎢",
-    "title": "Parkour!",
-    "description": "Score a Birdie or better immediately after a Bogey (3 times in one round).",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "golf_front_nine",
-    "category": "golf",
-    "icon": "🏌️",
-    "title": "Front Nine Merchant",
-    "description": "Finish the front 9 under par, then finish the back 9 over par.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "golf_back_nine",
-    "category": "golf",
-    "icon": "🔥",
-    "title": "Back Nine Demon",
-    "description": "Finish the front 9 over par, then rally to finish the 18-hole round under par.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "golf_strictly_biz",
-    "category": "golf",
-    "icon": "💼",
-    "title": "Strictly Business",
-    "description": "Finish an 18-hole Golf round with zero Bogeys.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "golf_cardio_only",
-    "category": "golf",
-    "icon": "💀",
-    "title": "Cardio Only",
-    "description": "Finish an 18-hole Golf round with zero Birdies, Eagles, or Albatrosses.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "golf_all_vibes",
-    "category": "golf",
-    "icon": "🎲",
-    "title": "All Vibes, No Consistency",
-    "description": "Record an Albatross, Eagle, Birdie, Par, and Bogey all in the same 18-hole round.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "golf_clutch_gene",
-    "category": "golf",
-    "icon": "🏁",
-    "title": "Clutch Gene",
-    "description": "Score a Birdie or better on Hole 18 after bogeying Hole 17.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "golf_bunker",
-    "category": "golf",
-    "icon": "🏖️",
-    "title": "Living in the Bunker",
-    "description": "Score 5 Bogeys in a row during a single Golf round.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "golf_happy_gilmore",
-    "category": "golf",
-    "icon": "🐊",
-    "title": "Happy Gilmore",
-    "description": "Score 3 Albatrosses in a single 18-hole Golf round.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "golf_jekyll_hyde",
-    "category": "golf",
-    "icon": "🎭",
-    "title": "Jekyll and Hyde",
-    "description": "Score an Albatross (-3) and a Bogey (+1) on back-to-back holes.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "golf_bounce_back",
-    "category": "golf",
-    "icon": "🪃",
-    "title": "Bounce Back",
-    "description": "Score an Eagle (-2) immediately after a Bogey (+1).",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "golf_choke_artist",
-    "category": "golf",
-    "icon": "📉",
-    "title": "Choke Artist",
-    "description": "Enter Hole 18 under par and finish the round over par.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "golf_club_lake",
-    "category": "golf",
-    "icon": "🧂",
-    "title": "Throw the Club in the Lake",
-    "description": "Bogey Holes 16, 17, and 18 in the same round.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "golf_murica",
-    "category": "golf",
-    "icon": "🦅",
-    "title": "Murica",
-    "description": "Score 3 Eagles in a row in a single Golf round.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "golf_twitter",
-    "category": "golf",
-    "icon": "🐦",
-    "title": "Twitter Feed",
-    "description": "Score 5 Birdies in a row in a single Golf round.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "golf_boringly_consistent",
-    "category": "golf",
-    "icon": "😐",
-    "title": "Boringly Consistent",
-    "description": "Score 6 Pars in a row in a single Golf round.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "golf_lucky_7",
-    "category": "golf",
-    "icon": "🎰",
-    "title": "Lucky 7s",
-    "description": "Finish an 18-hole Golf round at exactly -7.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "golf_eight_ball",
-    "category": "golf",
-    "icon": "🎱",
-    "title": "Behind the Eight Ball",
-    "description": "Finish an 18-hole Golf round at exactly +8.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "golf_frosty_start",
-    "category": "golf",
-    "icon": "🧊",
-    "title": "Frosty Start",
-    "description": "Bogey Hole 1, then finish the round -10 or better.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "golf_walkoff",
-    "category": "golf",
-    "icon": "🎆",
-    "title": "Walk-Off",
-    "description": "Score an Albatross on Hole 18.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "golf_double_bogey_energy",
-    "category": "golf",
-    "icon": "🤡",
-    "title": "Cart Path Enjoyer",
-    "description": "Finish an 18-hole round with 10+ Bogeys.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "golf_jurassic_par",
-    "category": "golf",
-    "icon": "🦖",
-    "title": "Jurassic Par",
-    "description": "Score 12 or more Pars in a single 18-hole round.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "golf_fore",
-    "category": "golf",
-    "icon": "🏌️",
-    "title": "Fore!",
-    "description": "Score a Bogey on Hole 1 and a Bogey on Hole 18 in the same round.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "golf_daily_albatross",
-    "category": "golf",
-    "icon": "🦅",
-    "title": "Daily Albatross",
-    "description": "Score an Albatross (-3 or better) on a Daily Golf puzzle.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "clk_1111",
-    "category": "goofy",
-    "icon": "⏱️",
-    "title": "Make a Wish",
-    "description": "Solve a puzzle at 11:11 (AM or PM).",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "clk_420",
-    "category": "goofy",
-    "icon": "🌿",
-    "title": "It's 4:20 Somewhere",
-    "description": "Solve a puzzle at 4:20 (AM or PM).",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "clk_3am",
-    "category": "goofy",
-    "icon": "👹",
-    "title": "3 AM Challenge",
-    "description": "Solve a puzzle during the 3:00 AM hour.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "clk_night_owl",
-    "category": "goofy",
-    "icon": "🦉",
-    "title": "Sleep Is for the Weak",
-    "description": "Solve a puzzle between 2:00 AM and 4:59 AM.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "clk_cinderella",
-    "category": "goofy",
-    "icon": "🕛",
-    "title": "Cinderella",
-    "description": "Solve a puzzle between 11:55 PM and 12:05 AM.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "clk_boss_dollar",
-    "category": "goofy",
-    "icon": "🥪",
-    "title": "Boss Makes a Dollar, I Make a Dime",
-    "description": "Solve a puzzle between 9:00 AM and 5:00 PM on a weekday.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "clk_lunch_bandit",
-    "category": "daily",
-    "icon": "🌮",
-    "title": "Lunch Break Bandit",
-    "description": "Solve a Daily puzzle between 12:00 PM and 12:59 PM.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "clk_tgif",
-    "category": "goofy",
-    "icon": "🎉",
-    "title": "TGIF",
-    "description": "Solve a puzzle on a Friday evening after 5:00 PM.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "clk_mondays",
-    "category": "goofy",
-    "icon": "😩",
-    "title": "Case of the Mondays",
-    "description": "Submit a wrong answer on a Monday morning before 10:00 AM.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "clk_fri13",
-    "category": "goofy",
-    "icon": "🗓️",
-    "title": "Friday the 13th",
-    "description": "Solve a puzzle on the 13th of any month.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "clk_buzzer_daily",
-    "category": "daily",
-    "icon": "🏃",
-    "title": "Procrastination King",
-    "description": "Solve a Daily puzzle after 11:00 PM local time.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "clk_early_bird",
-    "category": "goofy",
-    "icon": "🐓",
-    "title": "Who's Up This Early?",
-    "description": "Solve a puzzle between 5:00 AM and 6:59 AM.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "clk_touch_grass",
-    "category": "goofy",
-    "icon": "🌱",
-    "title": "Touch Grass",
-    "description": "Solve 50 puzzles in a single calendar day.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "clk_chronically_online",
-    "category": "goofy",
-    "icon": "🧟",
-    "title": "Chronically Online",
-    "description": "Solve 100 puzzles in a single calendar day.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "clk_midnight_snack",
-    "category": "goofy",
-    "icon": "🌙",
-    "title": "One More Before Bed",
-    "description": "Solve 5 puzzles after 11:00 PM in one night.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "timed_pb",
-    "category": "timed",
-    "icon": "⏱️",
-    "title": "Built for Speed",
-    "description": "Beat your previous best time in a Timed Sprint.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "timed_clean",
-    "category": "timed",
-    "icon": "⏱️",
-    "title": "Zero Penalties, Pure Gas",
-    "description": "Finish a Timed Sprint with zero wrong submissions.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "timed_penalty_box",
-    "category": "timed",
-    "icon": "⏱️",
-    "title": "Penalty Box",
-    "description": "Rack up 3+ wrong submissions during a single Timed Sprint.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "timed_sub60",
-    "category": "timed",
-    "icon": "⏱️",
-    "title": "Sub-Minute Sprint",
-    "description": "Finish a 5-puzzle Timed Sprint in under 60 seconds.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "timed_turbo",
-    "category": "timed",
-    "icon": "⏱️",
-    "title": "Turbo Mode",
-    "description": "Finish a 5-puzzle Timed Sprint in under 35 seconds.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "timed_photo_finish",
-    "category": "timed",
-    "icon": "⏱️",
-    "title": "Photo Finish",
-    "description": "Finish a Timed Sprint within 2 seconds of your previous best time.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "mode_w100_50",
-    "category": "daily",
-    "icon": "⚡",
-    "title": "Whoa-oh, We're Halfway There",
-    "description": "Reach 50/100 in Weekly 100.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "mode_w100_100",
-    "category": "daily",
-    "icon": "⚡",
-    "title": "No Life, Just 100",
-    "description": "Complete all 100/100 puzzles in Weekly 100.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "mode_camp_hardstuck",
-    "category": "campaign",
-    "icon": "🗺️",
-    "title": "Hardstuck",
-    "description": "Fail the same Campaign level 5 times before clearing it.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "mode_q9_nine_lives",
-    "category": "qu0x9",
-    "icon": "🔢",
-    "title": "Nine Lives",
-    "description": "Clear a Qu0x9 level after 3+ wrong attempts.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "mode_q9_789",
-    "category": "qu0x9",
-    "icon": "🔢",
-    "title": "Seven Ate Nine",
-    "description": "Use 7, 8, and 9 all in the same winning Qu0x9 expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "mode_rev_first",
-    "category": "daily",
-    "icon": "🔁",
-    "title": "Backwards Brain",
-    "description": "Solve a !x0uQ (Reverse) puzzle on the first try.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "mode_rev_10",
-    "category": "daily",
-    "icon": "🔁",
-    "title": "Uno Reverse Card",
-    "description": "Solve 10 !x0uQ (Reverse) puzzles total.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "mode_elite_1",
-    "category": "daily",
-    "icon": "☣️",
-    "title": "Mutant Certified",
-    "description": "Solve a Daily Mutator puzzle.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "mode_elite_10",
-    "category": "daily",
-    "icon": "☣️",
-    "title": "Built for the Spotlight",
-    "description": "Solve 10 Daily Mutator puzzles total.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "mode_sb_mad",
-    "category": "timed",
-    "icon": "🧪",
-    "title": "Mad Scientist",
-    "description": "Solve 5 puzzles in Sandbox mode.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "mode_daily_bread",
-    "category": "daily",
-    "icon": "📅",
-    "title": "Daily Bread",
-    "description": "Solve a Daily puzzle with zero wrong attempts.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "mode_hopper",
-    "category": "goofy",
-    "icon": "🌍",
-    "title": "Commitment Issues",
-    "description": "Solve at least 1 puzzle in 5 different game modes.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "meta_50_secret",
-    "category": "goofy",
-    "icon": "🏆",
-    "title": "Touch Grass? Never.",
-    "description": "Unlock 50 secret achievements.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "meta_meme_lord",
-    "category": "goofy",
-    "icon": "👑",
-    "title": "Meme Lord Supreme",
-    "description": "Unlock 200 secret achievements.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "countdown_25",
-    "category": "timed",
-    "icon": "⏳",
-    "title": "Countdown 25",
-    "description": "Solve 25 puzzles in a single Countdown run.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "countdown_50",
-    "category": "timed",
-    "icon": "⏳",
-    "title": "Countdown 50",
-    "description": "Solve 50 puzzles in a single Countdown run.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "countdown_75",
-    "category": "timed",
-    "icon": "⏳",
-    "title": "Countdown 75",
-    "description": "Solve 75 puzzles in a single Countdown run.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "countdown_100",
-    "category": "timed",
-    "icon": "⏳",
-    "title": "Countdown 100",
-    "description": "Solve 100 puzzles in a single Countdown run.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "pop_zelda_secret",
-    "category": "goofy",
-    "icon": "🗝️",
-    "title": "It's a Secret to Everybody",
-    "description": "Unlock your first hidden achievement in Qu0x.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_portal_cake",
-    "category": "math",
-    "icon": "🎂",
-    "title": "The Cake Is a Lie",
-    "description": "Hit an exact target with a 0-remainder rounding trick.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_mgs_snake",
-    "category": "goofy",
-    "icon": "📦",
-    "title": "Snake? SNAAKE!",
-    "description": "Lose a 5+ streak on the very last puzzle.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_bttf_flux",
-    "category": "math",
-    "icon": "⚡",
-    "title": "Flux Capacitor Approved",
-    "description": "Solve a puzzle in under 3 seconds.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_matrix_pill",
-    "category": "math",
-    "icon": "💊",
-    "title": "Red Pill Math",
-    "description": "Solve a puzzle using negative numbers and exponents.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_lotr_precious",
-    "category": "goofy",
-    "icon": "💍",
-    "title": "My Precious Target",
-    "description": "Spend over 2 minutes staring at a single puzzle.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_sw_odds",
-    "category": "math",
-    "icon": "🎲",
-    "title": "Never Tell Me the Odds",
-    "description": "Clear a board with 3+ mutators active.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_terminator_back",
-    "category": "goofy",
-    "icon": "🕶️",
-    "title": "I'll Be Back",
-    "description": "Retry and solve a puzzle after 3 wrong attempts.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_bbt_bazinga",
-    "category": "math",
-    "icon": "💥",
-    "title": "Bazinga!",
-    "description": "Nail a puzzle on the very first try.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "camp_clear_100",
-    "category": "campaign",
-    "icon": "🗺️",
-    "title": "Bridge Builder",
-    "description": "Clear 100 Campaign levels.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "pop_friends_break",
-    "category": "daily",
-    "icon": "🛋️",
-    "title": "We Were on a Break!",
-    "description": "Return to Daily puzzles after missing 3+ days.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_office_parkour",
-    "category": "goofy",
-    "icon": "🤸",
-    "title": "Hardcore Parkour!",
-    "description": "Use 4+ different operators in one expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_darksouls_bonfire",
-    "category": "campaign",
-    "icon": "🔥",
-    "title": "Bonfire Lit",
-    "description": "Reach a checkpoint in Campaign mode.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_mario_1up",
-    "category": "math",
-    "icon": "🍄",
-    "title": "1-UP Calculation",
-    "description": "Solve a puzzle whose target is 100.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_skyrim_arrow",
-    "category": "goofy",
-    "icon": "🏹",
-    "title": "Arrow to the Knee",
-    "description": "Fail a Golf hole by over +5 strokes.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_witcher_toss",
-    "category": "golf",
-    "icon": "🪙",
-    "title": "Toss a Coin",
-    "description": "Finish a Golf round with exact even par.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_breakingbad_cook",
-    "category": "math",
-    "icon": "🧪",
-    "title": "Say My Name",
-    "description": "Craft an expression using exact prime factors.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_stranger_upside",
-    "category": "goofy",
-    "icon": "🙃",
-    "title": "The Upside Down",
-    "description": "Submit a negative answer when the target is positive.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_inception_limbo",
-    "category": "math",
-    "icon": "🌀",
-    "title": "Kick in Limbo",
-    "description": "Nest 3+ sets of parentheses in one solve.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "camp_clear_200",
-    "category": "campaign",
-    "icon": "🗺️",
-    "title": "Boss Breaker",
-    "description": "Clear 200 Campaign levels.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "pop_ghostbusters_proton",
-    "category": "timed",
-    "icon": "👻",
-    "title": "Don't Cross the Streams",
-    "description": "Solve 3 Timed puzzles back-to-back with zero clears.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_dune_spice",
-    "category": "campaign",
-    "icon": "🏜️",
-    "title": "The Spice Must Flow",
-    "description": "Clear 5 Campaign levels in one sitting.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_halo_finish",
-    "category": "timed",
-    "icon": "🛡️",
-    "title": "Finish This Fight",
-    "description": "Solve a Timed puzzle with less than 2 seconds left.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_simpsons_doh",
-    "category": "goofy",
-    "icon": "🍩",
-    "title": "D'oh!",
-    "description": "Submit the exact same wrong answer twice in a row.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "camp_clear_300",
-    "category": "campaign",
-    "icon": "🗺️",
-    "title": "Archipelago Ace",
-    "description": "Clear 300 Campaign levels.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "pop_seinfeld_soup",
-    "category": "goofy",
-    "icon": "🥣",
-    "title": "No Math for You!",
-    "description": "Submit an empty or invalid expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_doctorwho_tardis",
-    "category": "daily",
-    "icon": "🟦",
-    "title": "Bigger on the Inside",
-    "description": "Solve both Daily and Weekly 100 on the same day.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_hp_expelliarmus",
-    "category": "math",
-    "icon": "🪄",
-    "title": "Expelliarmus",
-    "description": "Cancel out two identical terms in a solve.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_starwars_highground",
-    "category": "campaign",
-    "icon": "⛰️",
-    "title": "I Have the High Ground",
-    "description": "Clear a Campaign level in 1 move.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_pokemon_catch",
-    "category": "daily",
-    "icon": "🔴",
-    "title": "Gotta Solve 'Em All",
-    "description": "Complete a full week of Daily puzzles.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_elden_maidenless",
-    "category": "goofy",
-    "icon": "⚔️",
-    "title": "No Maidens?",
-    "description": "Reset your streak to 0 before reaching 3.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_zelda_secret_1",
-    "category": "goofy",
-    "icon": "🗝️",
-    "title": "It's a Secret to Everybody (Remix 1)",
-    "description": "Unlock your first hidden achievement in Qu0x.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_portal_cake_2",
-    "category": "math",
-    "icon": "🎂",
-    "title": "The Cake Is a Lie (Remix 2)",
-    "description": "Hit an exact target with a 0-remainder rounding trick.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_mgs_snake_3",
-    "category": "goofy",
-    "icon": "📦",
-    "title": "Snake? SNAAKE! (Remix 3)",
-    "description": "Lose a 5+ streak on the very last puzzle.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_bttf_flux_4",
-    "category": "math",
-    "icon": "⚡",
-    "title": "Flux Capacitor Approved (Remix 4)",
-    "description": "Solve a puzzle in under 3 seconds.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_matrix_pill_5",
-    "category": "math",
-    "icon": "💊",
-    "title": "Red Pill Math (Remix 5)",
-    "description": "Solve a puzzle using negative numbers and exponents.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_lotr_precious_6",
-    "category": "goofy",
-    "icon": "💍",
-    "title": "My Precious Target (Remix 6)",
-    "description": "Spend over 2 minutes staring at a single puzzle.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_sw_odds_7",
-    "category": "math",
-    "icon": "🎲",
-    "title": "Never Tell Me the Odds (Remix 7)",
-    "description": "Clear a board with 3+ mutators active.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_terminator_back_8",
-    "category": "goofy",
-    "icon": "🕶️",
-    "title": "I'll Be Back (Remix 8)",
-    "description": "Retry and solve a puzzle after 3 wrong attempts.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_bbt_bazinga_9",
-    "category": "math",
-    "icon": "💥",
-    "title": "Bazinga! (Remix 9)",
-    "description": "Nail a puzzle on the very first try.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_friends_break_10",
-    "category": "daily",
-    "icon": "🛋️",
-    "title": "We Were on a Break! (Remix 10)",
-    "description": "Return to Daily puzzles after missing 3+ days.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_office_parkour_11",
-    "category": "goofy",
-    "icon": "🤸",
-    "title": "Hardcore Parkour! (Remix 11)",
-    "description": "Use 4+ different operators in one expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_darksouls_bonfire_12",
-    "category": "campaign",
-    "icon": "🔥",
-    "title": "Bonfire Lit (Remix 12)",
-    "description": "Reach a checkpoint in Campaign mode.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_mario_1up_13",
-    "category": "math",
-    "icon": "🍄",
-    "title": "1-UP Calculation (Remix 13)",
-    "description": "Solve a puzzle whose target is 100.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_skyrim_arrow_14",
-    "category": "goofy",
-    "icon": "🏹",
-    "title": "Arrow to the Knee (Remix 14)",
-    "description": "Fail a Golf hole by over +5 strokes.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_witcher_toss_15",
-    "category": "golf",
-    "icon": "🪙",
-    "title": "Toss a Coin (Remix 15)",
-    "description": "Finish a Golf round with exact even par.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_breakingbad_cook_16",
-    "category": "math",
-    "icon": "🧪",
-    "title": "Say My Name (Remix 16)",
-    "description": "Craft an expression using exact prime factors.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_stranger_upside_17",
-    "category": "goofy",
-    "icon": "🙃",
-    "title": "The Upside Down (Remix 17)",
-    "description": "Submit a negative answer when the target is positive.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_inception_limbo_18",
-    "category": "math",
-    "icon": "🌀",
-    "title": "Kick in Limbo (Remix 18)",
-    "description": "Nest 3+ sets of parentheses in one solve.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_ghostbusters_proton_19",
-    "category": "timed",
-    "icon": "👻",
-    "title": "Don't Cross the Streams (Remix 19)",
-    "description": "Solve 3 Timed puzzles back-to-back with zero clears.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_dune_spice_20",
-    "category": "campaign",
-    "icon": "🏜️",
-    "title": "The Spice Must Flow (Remix 20)",
-    "description": "Clear 5 Campaign levels in one sitting.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_halo_finish_21",
-    "category": "timed",
-    "icon": "🛡️",
-    "title": "Finish This Fight (Remix 21)",
-    "description": "Solve a Timed puzzle with less than 2 seconds left.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_simpsons_doh_22",
-    "category": "goofy",
-    "icon": "🍩",
-    "title": "D'oh! (Remix 22)",
-    "description": "Submit the exact same wrong answer twice in a row.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_seinfeld_soup_23",
-    "category": "goofy",
-    "icon": "🥣",
-    "title": "No Math for You! (Remix 23)",
-    "description": "Submit an empty or invalid expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_doctorwho_tardis_24",
-    "category": "daily",
-    "icon": "🟦",
-    "title": "Bigger on the Inside (Remix 24)",
-    "description": "Solve both Daily and Weekly 100 on the same day.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_hp_expelliarmus_25",
-    "category": "math",
-    "icon": "🪄",
-    "title": "Expelliarmus (Remix 25)",
-    "description": "Cancel out two identical terms in a solve.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_starwars_highground_26",
-    "category": "campaign",
-    "icon": "⛰️",
-    "title": "I Have the High Ground (Remix 26)",
-    "description": "Clear a Campaign level in 1 move.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_pokemon_catch_27",
-    "category": "daily",
-    "icon": "🔴",
-    "title": "Gotta Solve 'Em All (Remix 27)",
-    "description": "Complete a full week of Daily puzzles.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_elden_maidenless_28",
-    "category": "goofy",
-    "icon": "⚔️",
-    "title": "No Maidens? (Remix 28)",
-    "description": "Reset your streak to 0 before reaching 3.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_zelda_secret_29",
-    "category": "goofy",
-    "icon": "🗝️",
-    "title": "It's a Secret to Everybody (Remix 29)",
-    "description": "Unlock your first hidden achievement in Qu0x.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_portal_cake_30",
-    "category": "math",
-    "icon": "🎂",
-    "title": "The Cake Is a Lie (Remix 30)",
-    "description": "Hit an exact target with a 0-remainder rounding trick.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_mgs_snake_31",
-    "category": "goofy",
-    "icon": "📦",
-    "title": "Snake? SNAAKE! (Remix 31)",
-    "description": "Lose a 5+ streak on the very last puzzle.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_bttf_flux_32",
-    "category": "math",
-    "icon": "⚡",
-    "title": "Flux Capacitor Approved (Remix 32)",
-    "description": "Solve a puzzle in under 3 seconds.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_matrix_pill_33",
-    "category": "math",
-    "icon": "💊",
-    "title": "Red Pill Math (Remix 33)",
-    "description": "Solve a puzzle using negative numbers and exponents.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_lotr_precious_34",
-    "category": "goofy",
-    "icon": "💍",
-    "title": "My Precious Target (Remix 34)",
-    "description": "Spend over 2 minutes staring at a single puzzle.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_sw_odds_35",
-    "category": "math",
-    "icon": "🎲",
-    "title": "Never Tell Me the Odds (Remix 35)",
-    "description": "Clear a board with 3+ mutators active.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_terminator_back_36",
-    "category": "goofy",
-    "icon": "🕶️",
-    "title": "I'll Be Back (Remix 36)",
-    "description": "Retry and solve a puzzle after 3 wrong attempts.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_bbt_bazinga_37",
-    "category": "math",
-    "icon": "💥",
-    "title": "Bazinga! (Remix 37)",
-    "description": "Nail a puzzle on the very first try.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_friends_break_38",
-    "category": "daily",
-    "icon": "🛋️",
-    "title": "We Were on a Break! (Remix 38)",
-    "description": "Return to Daily puzzles after missing 3+ days.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "qu0x9_clear_100",
-    "category": "qu0x9",
-    "icon": "🔢",
-    "title": "Heavy Pip Handler",
-    "description": "Clear 100 Qu0x9 levels.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "pop_office_parkour_39",
-    "category": "goofy",
-    "icon": "🤸",
-    "title": "Hardcore Parkour! (Remix 39)",
-    "description": "Use 4+ different operators in one expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_darksouls_bonfire_40",
-    "category": "campaign",
-    "icon": "🔥",
-    "title": "Bonfire Lit (Remix 40)",
-    "description": "Reach a checkpoint in Campaign mode.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_mario_1up_41",
-    "category": "math",
-    "icon": "🍄",
-    "title": "1-UP Calculation (Remix 41)",
-    "description": "Solve a puzzle whose target is 100.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_skyrim_arrow_42",
-    "category": "goofy",
-    "icon": "🏹",
-    "title": "Arrow to the Knee (Remix 42)",
-    "description": "Fail a Golf hole by over +5 strokes.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_witcher_toss_43",
-    "category": "golf",
-    "icon": "🪙",
-    "title": "Toss a Coin (Remix 43)",
-    "description": "Finish a Golf round with exact even par.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_breakingbad_cook_44",
-    "category": "math",
-    "icon": "🧪",
-    "title": "Say My Name (Remix 44)",
-    "description": "Craft an expression using exact prime factors.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_stranger_upside_45",
-    "category": "goofy",
-    "icon": "🙃",
-    "title": "The Upside Down (Remix 45)",
-    "description": "Submit a negative answer when the target is positive.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_inception_limbo_46",
-    "category": "math",
-    "icon": "🌀",
-    "title": "Kick in Limbo (Remix 46)",
-    "description": "Nest 3+ sets of parentheses in one solve.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_ghostbusters_proton_47",
-    "category": "timed",
-    "icon": "👻",
-    "title": "Don't Cross the Streams (Remix 47)",
-    "description": "Solve 3 Timed puzzles back-to-back with zero clears.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "qu0x9_clear_200",
-    "category": "qu0x9",
-    "icon": "🔢",
-    "title": "Big Digit Boss",
-    "description": "Clear 200 Qu0x9 levels.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "pop_dune_spice_48",
-    "category": "campaign",
-    "icon": "🏜️",
-    "title": "The Spice Must Flow (Remix 48)",
-    "description": "Clear 5 Campaign levels in one sitting.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_halo_finish_49",
-    "category": "timed",
-    "icon": "🛡️",
-    "title": "Finish This Fight (Remix 49)",
-    "description": "Solve a Timed puzzle with less than 2 seconds left.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_simpsons_doh_50",
-    "category": "goofy",
-    "icon": "🍩",
-    "title": "D'oh! (Remix 50)",
-    "description": "Submit the exact same wrong answer twice in a row.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_seinfeld_soup_51",
-    "category": "goofy",
-    "icon": "🥣",
-    "title": "No Math for You! (Remix 51)",
-    "description": "Submit an empty or invalid expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "qu0x9_clear_300",
-    "category": "qu0x9",
-    "icon": "🔢",
-    "title": "Chaos Calibrator",
-    "description": "Clear 300 Qu0x9 levels.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "pop_doctorwho_tardis_52",
-    "category": "daily",
-    "icon": "🟦",
-    "title": "Bigger on the Inside (Remix 52)",
-    "description": "Solve both Daily and Weekly 100 on the same day.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_hp_expelliarmus_53",
-    "category": "math",
-    "icon": "🪄",
-    "title": "Expelliarmus (Remix 53)",
-    "description": "Cancel out two identical terms in a solve.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_starwars_highground_54",
-    "category": "campaign",
-    "icon": "⛰️",
-    "title": "I Have the High Ground (Remix 54)",
-    "description": "Clear a Campaign level in 1 move.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_pokemon_catch_55",
-    "category": "daily",
-    "icon": "🔴",
-    "title": "Gotta Solve 'Em All (Remix 55)",
-    "description": "Complete a full week of Daily puzzles.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_elden_maidenless_56",
-    "category": "goofy",
-    "icon": "⚔️",
-    "title": "No Maidens? (Remix 56)",
-    "description": "Reset your streak to 0 before reaching 3.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_zelda_secret_57",
-    "category": "goofy",
-    "icon": "🗝️",
-    "title": "It's a Secret to Everybody (Remix 57)",
-    "description": "Unlock your first hidden achievement in Qu0x.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_portal_cake_58",
-    "category": "math",
-    "icon": "🎂",
-    "title": "The Cake Is a Lie (Remix 58)",
-    "description": "Hit an exact target with a 0-remainder rounding trick.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_mgs_snake_59",
-    "category": "goofy",
-    "icon": "📦",
-    "title": "Snake? SNAAKE! (Remix 59)",
-    "description": "Lose a 5+ streak on the very last puzzle.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_bttf_flux_60",
-    "category": "math",
-    "icon": "⚡",
-    "title": "Flux Capacitor Approved (Remix 60)",
-    "description": "Solve a puzzle in under 3 seconds.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_matrix_pill_61",
-    "category": "math",
-    "icon": "💊",
-    "title": "Red Pill Math (Remix 61)",
-    "description": "Solve a puzzle using negative numbers and exponents.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_lotr_precious_62",
-    "category": "goofy",
-    "icon": "💍",
-    "title": "My Precious Target (Remix 62)",
-    "description": "Spend over 2 minutes staring at a single puzzle.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_sw_odds_63",
-    "category": "math",
-    "icon": "🎲",
-    "title": "Never Tell Me the Odds (Remix 63)",
-    "description": "Clear a board with 3+ mutators active.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_terminator_back_64",
-    "category": "goofy",
-    "icon": "🕶️",
-    "title": "I'll Be Back (Remix 64)",
-    "description": "Retry and solve a puzzle after 3 wrong attempts.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_bbt_bazinga_65",
-    "category": "math",
-    "icon": "💥",
-    "title": "Bazinga! (Remix 65)",
-    "description": "Nail a puzzle on the very first try.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_friends_break_66",
-    "category": "daily",
-    "icon": "🛋️",
-    "title": "We Were on a Break! (Remix 66)",
-    "description": "Return to Daily puzzles after missing 3+ days.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_office_parkour_67",
-    "category": "goofy",
-    "icon": "🤸",
-    "title": "Hardcore Parkour! (Remix 67)",
-    "description": "Use 4+ different operators in one expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_darksouls_bonfire_68",
-    "category": "campaign",
-    "icon": "🔥",
-    "title": "Bonfire Lit (Remix 68)",
-    "description": "Reach a checkpoint in Campaign mode.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_mario_1up_69",
-    "category": "math",
-    "icon": "🍄",
-    "title": "1-UP Calculation (Remix 69)",
-    "description": "Solve a puzzle whose target is 100.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_skyrim_arrow_70",
-    "category": "goofy",
-    "icon": "🏹",
-    "title": "Arrow to the Knee (Remix 70)",
-    "description": "Fail a Golf hole by over +5 strokes.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_witcher_toss_71",
-    "category": "golf",
-    "icon": "🪙",
-    "title": "Toss a Coin (Remix 71)",
-    "description": "Finish a Golf round with exact even par.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_breakingbad_cook_72",
-    "category": "math",
-    "icon": "🧪",
-    "title": "Say My Name (Remix 72)",
-    "description": "Craft an expression using exact prime factors.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_stranger_upside_73",
-    "category": "goofy",
-    "icon": "🙃",
-    "title": "The Upside Down (Remix 73)",
-    "description": "Submit a negative answer when the target is positive.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_inception_limbo_74",
-    "category": "math",
-    "icon": "🌀",
-    "title": "Kick in Limbo (Remix 74)",
-    "description": "Nest 3+ sets of parentheses in one solve.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_ghostbusters_proton_75",
-    "category": "timed",
-    "icon": "👻",
-    "title": "Don't Cross the Streams (Remix 75)",
-    "description": "Solve 3 Timed puzzles back-to-back with zero clears.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_dune_spice_76",
-    "category": "campaign",
-    "icon": "🏜️",
-    "title": "The Spice Must Flow (Remix 76)",
-    "description": "Clear 5 Campaign levels in one sitting.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_halo_finish_77",
-    "category": "timed",
-    "icon": "🛡️",
-    "title": "Finish This Fight (Remix 77)",
-    "description": "Solve a Timed puzzle with less than 2 seconds left.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_simpsons_doh_78",
-    "category": "goofy",
-    "icon": "🍩",
-    "title": "D'oh! (Remix 78)",
-    "description": "Submit the exact same wrong answer twice in a row.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_seinfeld_soup_79",
-    "category": "goofy",
-    "icon": "🥣",
-    "title": "No Math for You! (Remix 79)",
-    "description": "Submit an empty or invalid expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_doctorwho_tardis_80",
-    "category": "daily",
-    "icon": "🟦",
-    "title": "Bigger on the Inside (Remix 80)",
-    "description": "Solve both Daily and Weekly 100 on the same day.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_hp_expelliarmus_81",
-    "category": "math",
-    "icon": "🪄",
-    "title": "Expelliarmus (Remix 81)",
-    "description": "Cancel out two identical terms in a solve.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_starwars_highground_82",
-    "category": "campaign",
-    "icon": "⛰️",
-    "title": "I Have the High Ground (Remix 82)",
-    "description": "Clear a Campaign level in 1 move.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_pokemon_catch_83",
-    "category": "daily",
-    "icon": "🔴",
-    "title": "Gotta Solve 'Em All (Remix 83)",
-    "description": "Complete a full week of Daily puzzles.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_elden_maidenless_84",
-    "category": "goofy",
-    "icon": "⚔️",
-    "title": "No Maidens? (Remix 84)",
-    "description": "Reset your streak to 0 before reaching 3.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_zelda_secret_85",
-    "category": "goofy",
-    "icon": "🗝️",
-    "title": "It's a Secret to Everybody (Remix 85)",
-    "description": "Unlock your first hidden achievement in Qu0x.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_portal_cake_86",
-    "category": "math",
-    "icon": "🎂",
-    "title": "The Cake Is a Lie (Remix 86)",
-    "description": "Hit an exact target with a 0-remainder rounding trick.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "daily_solve_1",
-    "category": "daily",
-    "icon": "📅",
-    "title": "Morning Coffee",
-    "description": "Solve 1 Daily puzzle.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "daily_solve_2",
-    "category": "daily",
-    "icon": "📅",
-    "title": "Brain Stretcher",
-    "description": "Solve 2 Daily puzzles.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "daily_solve_3",
-    "category": "daily",
-    "icon": "📅",
-    "title": "Habit Forming",
-    "description": "Solve 3 Daily puzzles.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "daily_solve_5",
-    "category": "daily",
-    "icon": "📅",
-    "title": "No Skip Day",
-    "description": "Solve 5 Daily puzzles.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "daily_solve_7",
-    "category": "daily",
-    "icon": "📅",
-    "title": "Alarm Clock Rival",
-    "description": "Solve 7 Daily puzzles.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "daily_solve_10",
-    "category": "daily",
-    "icon": "📅",
-    "title": "Lunch Break Legend",
-    "description": "Solve 10 Daily puzzles.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "daily_solve_14",
-    "category": "daily",
-    "icon": "📅",
-    "title": "Routine Royalty",
-    "description": "Solve 14 Daily puzzles.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "daily_solve_20",
-    "category": "daily",
-    "icon": "📅",
-    "title": "Calendar Collector",
-    "description": "Solve 20 Daily puzzles.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "daily_solve_25",
-    "category": "daily",
-    "icon": "📅",
-    "title": "Daily Ritual",
-    "description": "Solve 25 Daily puzzles.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "daily_solve_30",
-    "category": "daily",
-    "icon": "📅",
-    "title": "Clockwork Mind",
-    "description": "Solve 30 Daily puzzles.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "daily_solve_40",
-    "category": "daily",
-    "icon": "📅",
-    "title": "Sunrise Solver",
-    "description": "Solve 40 Daily puzzles.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "daily_solve_50",
-    "category": "daily",
-    "icon": "📅",
-    "title": "Espresso Shot",
-    "description": "Solve 50 Daily puzzles.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "daily_solve_60",
-    "category": "daily",
-    "icon": "📅",
-    "title": "Deskside Ritual",
-    "description": "Solve 60 Daily puzzles.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "daily_solve_75",
-    "category": "daily",
-    "icon": "📅",
-    "title": "Steady Cadence",
-    "description": "Solve 75 Daily puzzles.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "daily_solve_90",
-    "category": "daily",
-    "icon": "📅",
-    "title": "Weekday Warrior",
-    "description": "Solve 90 Daily puzzles.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "daily_solve_100",
-    "category": "daily",
-    "icon": "📅",
-    "title": "Weekend Regular",
-    "description": "Solve 100 Daily puzzles.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "daily_solve_125",
-    "category": "daily",
-    "icon": "📅",
-    "title": "Datebook Devotee",
-    "description": "Solve 125 Daily puzzles.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "daily_solve_150",
-    "category": "daily",
-    "icon": "📅",
-    "title": "Chronicle Keeper",
-    "description": "Solve 150 Daily puzzles.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "daily_solve_200",
-    "category": "daily",
-    "icon": "📅",
-    "title": "Year-Round Ace",
-    "description": "Solve 200 Daily puzzles.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "daily_solve_250",
-    "category": "daily",
-    "icon": "📅",
-    "title": "Timeless Legend",
-    "description": "Solve 250 Daily puzzles.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "weekly100_prog_5",
-    "category": "daily",
-    "icon": "⚡",
-    "title": "Spark Plug",
-    "description": "Reach 5/100 in Qu0x! 100 (Weekly).",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "weekly100_prog_10",
-    "category": "daily",
-    "icon": "⚡",
-    "title": "Static Shock",
-    "description": "Reach 10/100 in Qu0x! 100 (Weekly).",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "weekly100_prog_15",
-    "category": "daily",
-    "icon": "⚡",
-    "title": "Double Digits",
-    "description": "Reach 15/100 in Qu0x! 100 (Weekly).",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "weekly100_prog_20",
-    "category": "daily",
-    "icon": "⚡",
-    "title": "Quarter Charge",
-    "description": "Reach 20/100 in Qu0x! 100 (Weekly).",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "weekly100_prog_25",
-    "category": "daily",
-    "icon": "⚡",
-    "title": "Silver Wire",
-    "description": "Reach 25/100 in Qu0x! 100 (Weekly).",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "weekly100_prog_30",
-    "category": "daily",
-    "icon": "⚡",
-    "title": "Copper Coil",
-    "description": "Reach 30/100 in Qu0x! 100 (Weekly).",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "weekly100_prog_40",
-    "category": "daily",
-    "icon": "⚡",
-    "title": "Voltage Rising",
-    "description": "Reach 40/100 in Qu0x! 100 (Weekly).",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "weekly100_prog_50",
-    "category": "daily",
-    "icon": "⚡",
-    "title": "Arc Flash",
-    "description": "Reach 50/100 in Qu0x! 100 (Weekly).",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "weekly100_prog_60",
-    "category": "daily",
-    "icon": "⚡",
-    "title": "Neon Surge",
-    "description": "Reach 60/100 in Qu0x! 100 (Weekly).",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "weekly100_prog_70",
-    "category": "daily",
-    "icon": "⚡",
-    "title": "Overclocked",
-    "description": "Reach 70/100 in Qu0x! 100 (Weekly).",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "weekly100_prog_80",
-    "category": "daily",
-    "icon": "⚡",
-    "title": "High Current",
-    "description": "Reach 80/100 in Qu0x! 100 (Weekly).",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "weekly100_prog_90",
-    "category": "daily",
-    "icon": "⚡",
-    "title": "Megawatt",
-    "description": "Reach 90/100 in Qu0x! 100 (Weekly).",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "weekly100_prog_100",
-    "category": "daily",
-    "icon": "⚡",
-    "title": "Storm Chaser",
-    "description": "Reach 100/100 in Qu0x! 100 (Weekly).",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "daily_streak_2",
-    "category": "daily",
-    "icon": "🔥",
-    "title": "First Spark",
-    "description": "Reach a Daily Streak of 2 days.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "daily_streak_3",
-    "category": "daily",
-    "icon": "🔥",
-    "title": "Two in a Row",
-    "description": "Reach a Daily Streak of 3 days.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "daily_streak_5",
-    "category": "daily",
-    "icon": "🔥",
-    "title": "Hat Trick",
-    "description": "Reach a Daily Streak of 5 days.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "daily_streak_7",
-    "category": "daily",
-    "icon": "🔥",
-    "title": "Four-Leaf Run",
-    "description": "Reach a Daily Streak of 7 days.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "daily_streak_10",
-    "category": "daily",
-    "icon": "🔥",
-    "title": "Workweek Warrior",
-    "description": "Reach a Daily Streak of 10 days.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "daily_streak_14",
-    "category": "daily",
-    "icon": "🔥",
-    "title": "Almost a Week",
-    "description": "Reach a Daily Streak of 14 days.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "daily_streak_21",
-    "category": "daily",
-    "icon": "🔥",
-    "title": "Lucky Week",
-    "description": "Reach a Daily Streak of 21 days.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "daily_streak_30",
-    "category": "daily",
-    "icon": "🔥",
-    "title": "Ten-Day Habit",
-    "description": "Reach a Daily Streak of 30 days.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "daily_streak_45",
-    "category": "daily",
-    "icon": "🔥",
-    "title": "Fortnight",
-    "description": "Reach a Daily Streak of 45 days.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "daily_streak_60",
-    "category": "daily",
-    "icon": "🔥",
-    "title": "Three-Week Lock",
-    "description": "Reach a Daily Streak of 60 days.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "daily_streak_90",
-    "category": "daily",
-    "icon": "🔥",
-    "title": "Monthly Menace",
-    "description": "Reach a Daily Streak of 90 days.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "daily_streak_180",
-    "category": "daily",
-    "icon": "🔥",
-    "title": "45-Day Heater",
-    "description": "Reach a Daily Streak of 180 days.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "daily_streak_365",
-    "category": "daily",
-    "icon": "🔥",
-    "title": "Two-Month Legend",
-    "description": "Reach a Daily Streak of 365 days.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "golf_course_1",
-    "category": "golf",
-    "icon": "🏌️",
-    "title": "First Tee Jitters",
-    "description": "Complete 1 full 18-hole Golf round.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "golf_course_2",
-    "category": "golf",
-    "icon": "🏌️",
-    "title": "Back Nine Believer",
-    "description": "Complete 2 full 18-hole Golf rounds.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "golf_course_3",
-    "category": "golf",
-    "icon": "🏌️",
-    "title": "Caddie's Favorite",
-    "description": "Complete 3 full 18-hole Golf rounds.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "golf_course_4",
-    "category": "golf",
-    "icon": "🏌️",
-    "title": "Cart Regular",
-    "description": "Complete 4 full 18-hole Golf rounds.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "golf_course_5",
-    "category": "golf",
-    "icon": "🏌️",
-    "title": "Clubhouse Legend",
-    "description": "Complete 5 full 18-hole Golf rounds.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "golf_course_6",
-    "category": "golf",
-    "icon": "🏌️",
-    "title": "Sunrise Tee Time",
-    "description": "Complete 6 full 18-hole Golf rounds.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "golf_course_7",
-    "category": "golf",
-    "icon": "🏌️",
-    "title": "Dew Sweeper",
-    "description": "Complete 7 full 18-hole Golf rounds.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "golf_course_8",
-    "category": "golf",
-    "icon": "🏌️",
-    "title": "Rain Check Refused",
-    "description": "Complete 8 full 18-hole Golf rounds.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "golf_course_9",
-    "category": "golf",
-    "icon": "🏌️",
-    "title": "Links Nomad",
-    "description": "Complete 9 full 18-hole Golf rounds.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "golf_course_10",
-    "category": "golf",
-    "icon": "🏌️",
-    "title": "Bermuda Triangle",
-    "description": "Complete 10 full 18-hole Golf rounds.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "golf_course_11",
-    "category": "golf",
-    "icon": "🏌️",
-    "title": "Bunker Architect",
-    "description": "Complete 11 full 18-hole Golf rounds.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "golf_course_12",
-    "category": "golf",
-    "icon": "🏌️",
-    "title": "Flagstick Hunter",
-    "description": "Complete 12 full 18-hole Golf rounds.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "golf_course_13",
-    "category": "golf",
-    "icon": "🏌️",
-    "title": "Twilight Round",
-    "description": "Complete 13 full 18-hole Golf rounds.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "golf_course_14",
-    "category": "golf",
-    "icon": "🏌️",
-    "title": "Playoff Ready",
-    "description": "Complete 14 full 18-hole Golf rounds.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "golf_course_15",
-    "category": "golf",
-    "icon": "🏌️",
-    "title": "Hall of Fame Swings",
-    "description": "Complete 15 full 18-hole Golf rounds.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "pop_mgs_snake_87",
-    "category": "goofy",
-    "icon": "📦",
-    "title": "Snake? SNAAKE! (Remix 87)",
-    "description": "Lose a 5+ streak on the very last puzzle.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_bttf_flux_88",
-    "category": "math",
-    "icon": "⚡",
-    "title": "Flux Capacitor Approved (Remix 88)",
-    "description": "Solve a puzzle in under 3 seconds.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_matrix_pill_89",
-    "category": "math",
-    "icon": "💊",
-    "title": "Red Pill Math (Remix 89)",
-    "description": "Solve a puzzle using negative numbers and exponents.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_lotr_precious_90",
-    "category": "goofy",
-    "icon": "💍",
-    "title": "My Precious Target (Remix 90)",
-    "description": "Spend over 2 minutes staring at a single puzzle.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_sw_odds_91",
-    "category": "math",
-    "icon": "🎲",
-    "title": "Never Tell Me the Odds (Remix 91)",
-    "description": "Clear a board with 3+ mutators active.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "math_solve_100",
-    "category": "math",
-    "icon": "🧮",
-    "title": "Decimal Dodger",
-    "description": "Solve 100 total puzzles across all modes.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "pop_terminator_back_92",
-    "category": "goofy",
-    "icon": "🕶️",
-    "title": "I'll Be Back (Remix 92)",
-    "description": "Retry and solve a puzzle after 3 wrong attempts.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "math_solve_200",
-    "category": "math",
-    "icon": "🧮",
-    "title": "Integer Whisperer",
-    "description": "Solve 200 total puzzles across all modes.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "math_solve_300",
-    "category": "math",
-    "icon": "🧮",
-    "title": "Function Junction",
-    "description": "Solve 300 total puzzles across all modes.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "pop_bbt_bazinga_93",
-    "category": "math",
-    "icon": "💥",
-    "title": "Bazinga! (Remix 93)",
-    "description": "Nail a puzzle on the very first try.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_friends_break_94",
-    "category": "daily",
-    "icon": "🛋️",
-    "title": "We Were on a Break! (Remix 94)",
-    "description": "Return to Daily puzzles after missing 3+ days.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_office_parkour_95",
-    "category": "goofy",
-    "icon": "🤸",
-    "title": "Hardcore Parkour! (Remix 95)",
-    "description": "Use 4+ different operators in one expression.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_darksouls_bonfire_96",
-    "category": "campaign",
-    "icon": "🔥",
-    "title": "Bonfire Lit (Remix 96)",
-    "description": "Reach a checkpoint in Campaign mode.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_mario_1up_97",
-    "category": "math",
-    "icon": "🍄",
-    "title": "1-UP Calculation (Remix 97)",
-    "description": "Solve a puzzle whose target is 100.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "pop_skyrim_arrow_98",
-    "category": "goofy",
-    "icon": "🏹",
-    "title": "Arrow to the Knee (Remix 98)",
-    "description": "Fail a Golf hole by over +5 strokes.",
-    "type": "Secret",
-    "isHidden": true
-  },
-  {
-    "id": "timed_solve_1",
-    "category": "timed",
-    "icon": "⏱️",
-    "title": "Quick Draw",
-    "description": "Solve 1 puzzles in Timed mode.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "timed_solve_5",
-    "category": "timed",
-    "icon": "⏱️",
-    "title": "Stopwatch Rival",
-    "description": "Solve 5 puzzles in Timed mode.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "timed_solve_10",
-    "category": "timed",
-    "icon": "⏱️",
-    "title": "Caffeine Rush",
-    "description": "Solve 10 puzzles in Timed mode.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "timed_solve_25",
-    "category": "timed",
-    "icon": "⏱️",
-    "title": "Turbo Fingers",
-    "description": "Solve 25 puzzles in Timed mode.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "timed_solve_50",
-    "category": "timed",
-    "icon": "⏱️",
-    "title": "Beat the Buzzer",
-    "description": "Solve 50 puzzles in Timed mode.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "timed_solve_100",
-    "category": "timed",
-    "icon": "⏱️",
-    "title": "Lightning Thumb",
-    "description": "Solve 100 puzzles in Timed mode.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "timed_solve_200",
-    "category": "timed",
-    "icon": "⏱️",
-    "title": "Sprint Specialist",
-    "description": "Solve 200 puzzles in Timed mode.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "timed_solve_350",
-    "category": "timed",
-    "icon": "⏱️",
-    "title": "Zero Hesitation",
-    "description": "Solve 350 puzzles in Timed mode.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "timed_solve_500",
-    "category": "timed",
-    "icon": "⏱️",
-    "title": "Warp Speed",
-    "description": "Solve 500 puzzles in Timed mode.",
-    "type": "Regular",
-    "isHidden": true
-  },
-  {
-    "id": "timed_solve_1000",
-    "category": "timed",
-    "icon": "⏱️",
-    "title": "Pit Crew",
-    "description": "Solve 1000 puzzles in Timed mode.",
-    "type": "Regular",
-    "isHidden": true
+  const dailyCleared = getValidDailyCount(bestScores, true);
+  const reverseCleared = getValidDailyCount(lockedReverseDays, false);
+  const eliteCleared = getValidDailyCount(bestEliteScores, true);
+  const dailyGolfCleared = getValidDailyCount(lockedDailyGolfDays, false);
+  const campCleared = Object.keys(campaignStars).length;
+  const totalStars = getTotalCampaignStars();
+  const threeStarLevels = Object.values(campaignStars).filter(s => s === 3).length;
+  const golfCoursesCleared = Object.keys(golfStats.courseBests).length;
+  const totalQu0x = getGlobalTotalQu0xSolved();
+
+  let trifectaDays = 0;
+  for (let d = 0; d <= maxDay; d++) {
+    if (bestScores[d] === 0 && lockedReverseDays[d]?.score === 0 && bestEliteScores[d] === 0) {
+      trifectaDays++;
+    }
   }
-];
+
+  const list = [];
+
+  [1, 5, 10, 25, 50, 75, 100, 150, 200, 300, 400, 500, 650, 800, 1000, 1250, 1500, 2000, 2500, 3000].forEach(n => {
+    list.push({
+      cat: "general",
+      title: `🌟 Solver Rank: ${n} Qu0x!s`,
+      desc: `Accumulate ${n} total solved puzzles across all modes.`,
+      unlocked: totalQu0x >= n
+    });
+  });
+
+  [1, 3, 5, 10, 15, 25, 35, 50, 75, 100, 150, 200, 250, 300, 365].forEach(n => {
+    list.push({
+      cat: "daily",
+      title: `🎲 Daily Qu0x! (${n})`,
+      desc: `Solve ${n} Daily Qu0x! puzzles.`,
+      unlocked: dailyCleared >= n
+    });
+  });
+
+  [1, 3, 5, 10, 15, 25, 35, 50, 75, 100, 150, 200, 250, 300, 365].forEach(n => {
+    list.push({
+      cat: "daily",
+      title: `🔄 !x0uQ Reverse Master (${n})`,
+      desc: `Solve ${n} Daily !x0uQ puzzles.`,
+      unlocked: reverseCleared >= n
+    });
+  });
+
+  [1, 3, 5, 10, 15, 25, 35, 50, 75, 100, 150, 200, 250, 300, 365].forEach(n => {
+    list.push({
+      cat: "daily",
+      title: `☣️ Mutator Challenger (${n})`,
+      desc: `Solve ${n} Daily Mutator puzzles.`,
+      unlocked: eliteCleared >= n
+    });
+  });
+
+  [1, 3, 5, 10, 15, 25, 35, 50, 75, 100, 150, 200, 250, 300, 365].forEach(n => {
+    list.push({
+      cat: "daily",
+      title: `⛳ Daily Golf Pro (${n})`,
+      desc: `Solve ${n} Daily Golf holes.`,
+      unlocked: dailyGolfCleared >= n
+    });
+  });
+
+  [1, 3, 5, 10, 15, 25, 40, 60, 80, 100].forEach(n => {
+    list.push({
+      cat: "daily",
+      title: `👑 Daily Trifecta x${n}`,
+      desc: `Clear Qu0x!, !x0uQ, and Mutator on the same day (${n} days).`,
+      unlocked: trifectaDays >= n
+    });
+  });
+
+  for (let w = 0; w < 20; w++) {
+    const startIdx = w * LEVELS_PER_WORLD;
+    let clearedInWorld = 0;
+    for (let i = startIdx; i < startIdx + LEVELS_PER_WORLD; i++) {
+      if (campaignStars[i]) clearedInWorld++;
+    }
+    list.push({
+      cat: "campaign",
+      title: `🗺️ World ${w + 1} Conqueror: ${worldNames[w]}`,
+      desc: `Clear all 50 levels in World ${w + 1} (${clearedInWorld}/50).`,
+      unlocked: clearedInWorld >= 50
+    });
+  }
+
+  [10, 25, 50, 100, 200, 350, 500, 750, 1000, 1300, 1600, 2000, 2400, 2750, 3000].forEach(s => {
+    list.push({
+      cat: "campaign",
+      title: `⭐ Star Collector (${s} Stars)`,
+      desc: `Earn ${s} total stars in Campaign Mode.`,
+      unlocked: totalStars >= s
+    });
+  });
+
+  [1, 10, 25, 50, 100, 200, 350, 500, 750, 1000].forEach(p => {
+    list.push({
+      cat: "campaign",
+      title: `✨ 3-Star Perfectionist (${p})`,
+      desc: `Earn a 3-Star rating on ${p} Campaign levels.`,
+      unlocked: threeStarLevels >= p
+    });
+  });
+
+  golfCourses.forEach((c, cIdx) => {
+    const best = golfStats.courseBests[c.id];
+    let bestDesc = `Complete an 18-hole round on ${c.name}.`;
+    if (best !== undefined) {
+      const cPar = getCourseTotalPar(cIdx);
+      const rel = best - cPar;
+      const relStr = rel === 0 ? "E" : (rel > 0 ? `+${rel}` : `${rel}`);
+      bestDesc = `Completed! Saved Best: ${relStr} (Par ${cPar}) — ${best} strokes.`;
+    }
+    list.push({
+      cat: "golf",
+      title: `⛳ Course Finisher: ${c.name}`,
+      desc: bestDesc,
+      unlocked: best !== undefined
+    });
+  });
+
+  [1, 5, 10, 15, 20, 25].forEach(cCount => {
+    list.push({
+      cat: "golf",
+      title: `🏌️ Tour Explorer (${cCount}/${golfCourses.length} Courses)`,
+      desc: `Record a saved 18-hole score on ${cCount} different courses.`,
+      unlocked: golfCoursesCleared >= cCount
+    });
+  });
+  [1, 5, 10, 25, 50].forEach(rCount => {
+    list.push({
+      cat: "golf",
+      title: `🏆 Club Regular (${rCount} Rounds)`,
+      desc: `Finish ${rCount} full 18-hole rounds of Golf.`,
+      unlocked: golfStats.rounds >= rCount
+    });
+  });
+  [1, 10, 25, 50, 100].forEach(bCount => {
+    list.push({
+      cat: "golf",
+      title: `🦅 Birdie Hunter (${bCount})`,
+      desc: `Score ${bCount} career Birdies or Eagles (under Par).`,
+      unlocked: golfStats.underPar >= bCount
+    });
+  });
+
+  const sprintThresholds = [
+    { key: "5", fastMs: 120000, proMs: 75000 },
+    { key: "10", fastMs: 270000, proMs: 165000 },
+    { key: "15", fastMs: 420000, proMs: 270000 },
+    { key: "25", fastMs: 750000, proMs: 480000 },
+    { key: "50", fastMs: 1620000, proMs: 1080000 }
+  ];
+  sprintThresholds.forEach(sp => {
+    const rec = timedRecords[sp.key];
+    list.push({
+      cat: "timed",
+      title: `⏱️ ${sp.key}-Sprint Finisher`,
+      desc: `Complete a ${sp.key}-Qu0x! Timed Sprint.`,
+      unlocked: rec !== null
+    });
+    list.push({
+      cat: "timed",
+      title: `⚡ ${sp.key}-Sprint Speedster`,
+      desc: `Finish ${sp.key} Qu0x!s under ${formatTimeMs(sp.fastMs)}.`,
+      unlocked: rec !== null && rec <= sp.fastMs
+    });
+    list.push({
+      cat: "timed",
+      title: `🚀 ${sp.key}-Sprint World Class`,
+      desc: `Finish ${sp.key} Qu0x!s under ${formatTimeMs(sp.proMs)}.`,
+      unlocked: rec !== null && rec <= sp.proMs
+    });
+  });
+
+  [1, 5, 15, 30, 60, 100].forEach(sb => {
+    list.push({
+      cat: "sandbox",
+      title: `🧪 Mad Scientist (${sb})`,
+      desc: `Solve ${sb} custom boards in Sandbox Mode.`,
+      unlocked: sandboxSolvedCount >= sb
+    });
+  });
+
+  return list;
 }
-const allAchs = buildAllAchievements();
+
+function updateStatsModal() {
+  const dailyCleared = getValidDailyCount(bestScores, true);
+  const reverseCleared = getValidDailyCount(lockedReverseDays, false);
+  const eliteCleared = getValidDailyCount(bestEliteScores, true);
+  const dailyGolfCleared = getValidDailyCount(lockedDailyGolfDays, false);
+  const campCleared = Object.keys(campaignStars).length;
+  const totalStars = getTotalCampaignStars();
+  const golfCoursesCleared = Object.keys(golfStats.courseBests).length;
+  const totalQu0x = getGlobalTotalQu0xSolved();
+  const { currentStreak, bestStreak } = computeDailyStreaks();
+
+  document.getElementById("statTotalQu0x").innerText = totalQu0x;
+  document.getElementById("statDailyStreak").innerText = `🔥 ${currentStreak}`;
+  document.getElementById("statBestStreak").innerText = `🏆 ${bestStreak}`;
+  document.getElementById("statDailySolved").innerText = dailyCleared;
+  document.getElementById("statReverseSolved").innerText = reverseCleared;
+  document.getElementById("statEliteSolved").innerText = eliteCleared;
+  document.getElementById("statDailyGolfSolved").innerText = dailyGolfCleared;
+  document.getElementById("statCampaignLvl").innerText = `${campCleared} / 1000`;
+  const q9StatEl = document.getElementById("statQu0x9Cleared"); if (q9StatEl) q9StatEl.innerText = `${Object.keys(qu0x9ClearedLevels).length} / ${TOTAL_QU0X9_LEVELS}`;
+  document.getElementById("statGolfCourses").innerText = `${golfCoursesCleared} / ${golfCourses.length}`;
+  renderDailyHeatmap();
+
+  const allAchs = buildAllAchievements();
   const unlockedCount = allAchs.filter(a => a.unlocked).length;
   if (typeof syncAllProgressAchievements === "function") syncAllProgressAchievements(true);
   const achCtrEl = document.getElementById("achUnlockedCounter"); if (achCtrEl && typeof ALL_512_ACHIEVEMENTS !== "undefined") achCtrEl.innerText = `${Object.keys(unlockedAchievements).length} / ${ALL_512_ACHIEVEMENTS.length}`; if (typeof renderAchievementsUI === "function") renderAchievementsUI();
@@ -9201,6 +5271,7 @@ function renderGame(day) {
   if (currentMode === "golf") renderGolfUI();
   if (currentMode === "weekly100") renderWeekly100UI();
   if (currentMode === "qu0x9") renderQu0x9UI();
+
   updateConstraintButtonStates();
   updateDailyModeTabStyles();
 }
@@ -9263,7 +5334,8 @@ function switchMode(newMode) {
   document.getElementById("timedPanel").classList.toggle("hidden", newMode !== "timed");
   document.getElementById("countdownPanel").classList.toggle("hidden", newMode !== "countdown");
   document.getElementById("campaignPanel").classList.toggle("hidden", newMode !== "campaign");
-  document.getElementById("golfPanel").classList.toggle("hidden", newMode !== "golf");  document.getElementById("sandboxPanel").classList.toggle("hidden", newMode !== "sandbox");
+  document.getElementById("golfPanel").classList.toggle("hidden", newMode !== "golf");
+  document.getElementById("sandboxPanel").classList.toggle("hidden", newMode !== "sandbox");
 
   document.getElementById("dailyScoreboard").classList.toggle("hidden", newMode !== "daily");
   document.getElementById("reverseScoreboard").classList.toggle("hidden", newMode !== "reverse");
@@ -9274,7 +5346,8 @@ function switchMode(newMode) {
   document.getElementById("timedScoreboard").classList.toggle("hidden", newMode !== "timed");
   document.getElementById("countdownScoreboard").classList.toggle("hidden", newMode !== "countdown");
   document.getElementById("campaignScoreboard").classList.toggle("hidden", newMode !== "campaign");
-  document.getElementById("golfScoreboard").classList.toggle("hidden", newMode !== "golf");  document.getElementById("sandboxScoreboard").classList.toggle("hidden", newMode !== "sandbox");
+  document.getElementById("golfScoreboard").classList.toggle("hidden", newMode !== "golf");
+  document.getElementById("sandboxScoreboard").classList.toggle("hidden", newMode !== "sandbox");
 
   if (isDayMode) {
     maxDay = getDayIndex(new Date());
@@ -9765,7 +5838,477 @@ function incAchCounter(key, by = 1) {
 }
 
 
+// --- Krillion-style Negative Dive Mode Helpers ---
+const DIVE_STORAGE_KEY = "qu0xDiveData";
+function formatKrillionNumber(n) {
+  if (!Number.isFinite(n)) return String(n);
+  const sign = n < 0 ? "-" : "";
+  const abs = Math.abs(n);
+  if (abs < 1e4) return String(n);
+  const suffixes = ["", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc", "Kr"];
+  const tier = Math.min(suffixes.length - 1, Math.floor(Math.log10(abs) / 3));
+  const scaled = abs / Math.pow(1000, tier);
+  return `${sign}${scaled.toFixed(2)}${suffixes[tier]}`;
+}
+function loadDiveData() {
+  try {
+    const raw = localStorage.getItem(DIVE_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return {
+      bestDepth: typeof parsed.bestDepth === "number" ? parsed.bestDepth : 0,
+      multiplier: typeof parsed.multiplier === "number" && parsed.multiplier >= 1 ? parsed.multiplier : 1,
+      ascensions: typeof parsed.ascensions === "number" ? parsed.ascensions : 0,
+      chain: typeof parsed.chain === "number" ? parsed.chain : 0
+    };
+  } catch (_) {
+    return { bestDepth: 0, multiplier: 1, ascensions: 0, chain: 0 };
+  }
+}
+function saveDiveData(data) {
+  try { localStorage.setItem(DIVE_STORAGE_KEY, JSON.stringify(data)); } catch (_) {}
+}
 
+function buildAll512Achievements() {
+  const list = [];
+  const push = (id, cat, icon, title, desc) => {
+    list.push({ id, cat, icon, title, desc, isHidden: true });
+  };
+
+  // =========================================================================
+  // 250 REGULAR ACHIEVEMENTS (Clean, Balanced Progression)
+  // =========================================================================
+
+  // 1. Campaign Milestones (60)
+  const campMilestones = [
+    10,20,30,40,50,60,70,80,90,100,110,120,130,140,150,160,170,180,190,200,
+    220,240,260,280,300,320,340,360,380,400,420,440,460,480,500,520,540,560,580,600,
+    620,640,660,680,700,720,740,760,780,800,820,840,860,880,900,920,940,960,980,1000
+  ];
+  const campNames = [
+    "Trailblazer", "Map Reader", "Compass Keeper", "Footpath Scout", "Campfire Starter",
+    "Ridge Runner", "Canyon Crosser", "Valley Voyager", "Timber Tracker", "Bridge Builder",
+    "Summit Seeker", "Relic Hunter", "Lantern Bearer", "Cavern Crawler", "Ruins Raider",
+    "Dungeon Delver", "Crypt Cracker", "Fortress Breacher", "Gatekeeper Bane", "Boss Breaker",
+    "Coastline Captain", "Reef Navigator", "Tide Tamer", "Storm Sailor", "Archipelago Ace",
+    "Dune Drifter", "Oasis Finder", "Mirage Chaser", "Sands Sovereign", "Pyramids Pioneer",
+    "Glacier Glider", "Frostbite Fighter", "Avalanche Dodger", "Tundra Titan", "Aurora Watcher",
+    "Volcano Venturer", "Magma Walker", "Obsidian Forger", "Ember Conqueror", "Caldera Champion",
+    "Jungle Explorer", "Canopy Climber", "Swamp Strider", "Bayou Boss", "Wilderness Warden",
+    "Skyline Soarer", "Cloud Strider", "Zephyr Rider", "Stratosphere Scout", "Horizon Chaser",
+    "Realm Walker", "Portal Hopper", "Rift Raider", "Starlight Seeker", "Nebula Nomad",
+    "Cosmos Conqueror", "Mythic Wayfarer", "Eternal Cartographer", "Crown Bearer", "Campaign Sovereign"
+  ];
+  campMilestones.forEach((n, i) => {
+    push(`camp_clear_${n}`, "campaign", "🗺️", campNames[i], `Clear ${n} Campaign levels.`, false);
+  });
+
+  // 2. Qu0x9 Milestones (60)
+  const q9Names = [
+    "Nine-Sided Mind", "Big Digit Rookie", "Triple Trio", "High Roller", "Dice Alchemist",
+    "Seven-Up Starter", "Eight-Ball Breaker", "Nine-Lives Novice", "Expanded Die Explorer", "Heavy Pip Handler",
+    "Double-Digit Dreamer", "Big Face Believer", "Nonagon Squire", "Octagon Outlaw", "Heptagon Hero",
+    "High Pip Hustler", "Power Roll Prodigy", "Loaded Luck", "Dice Forger", "Big Digit Boss",
+    "Affix Apprentice", "Modifier Maverick", "Rule Bender", "Twist Tamer", "Chaos Calibrator",
+    "Affix Survivor", "Hazard Handler", "Constraint Crusher", "Limit Breaker", "Rulebook Rebel",
+    "Nonagon Knight", "Ninefold Tactician", "Pip Architect", "Factor Fanatic", "Product Pioneer",
+    "Exponent Enforcer", "Factorial Forger", "Bracket Baron", "Operator Overlord", "Equation Engineer",
+    "Cloud Nine Tactician", "Ninth Dimension", "Apex Roller", "Grand Polyhedron", "Titanium Tumbler",
+    "Platinum Pips", "Diamond Die", "Obsidian Cube", "Astral Roller", "Cosmic Tumbler",
+    "Nonagon Paladin", "Nine-Star General", "High-Value Virtuoso", "Supreme Calculator", "Infinite Roll",
+    "Mythic Nine", "Transcendent Tactician", "Immortal Roller", "Master of Nine", "Qu0x9 Ascendant"
+  ];
+  campMilestones.forEach((n, i) => {
+    push(`qu0x9_clear_${n}`, "qu0x9", "🔢", q9Names[i], `Clear ${n} Qu0x9 levels.`, false);
+  });
+
+  // 3. Daily Solves (20), Weekly 100 Progress (15), Daily Streaks (15) = 50
+  const dailyMilestones = [1,2,3,5,7,10,15,20,25,30,40,50,60,75,90,100,125,150,175,200];
+  const dailyNames = [
+    "Morning Coffee", "Brain Stretcher", "Habit Forming", "No Skip Day", "Alarm Clock Rival",
+    "Lunch Break Legend", "Routine Royalty", "Calendar Collector", "Daily Ritual", "Clockwork Mind",
+    "Sunrise Solver", "Espresso Shot", "Deskside Ritual", "Steady Cadence", "Weekday Warrior",
+    "Weekend Regular", "Datebook Devotee", "Chronicle Keeper", "Year-Round Ace", "Timeless Legend"
+  ];
+  dailyMilestones.forEach((n, i) => {
+    push(`daily_solve_${n}`, "daily", "📅", dailyNames[i], `Solve ${n} Daily puzzle${n === 1 ? "" : "s"}.`, false);
+  });
+
+  const w100Milestones = [5,10,15,20,25,30,40,50,60,70,75,80,85,90,100];
+  const w100Names = [
+    "Spark Plug", "Static Shock", "Double Digits", "Quarter Charge", "Silver Wire",
+    "Copper Coil", "Voltage Rising", "Arc Flash", "Neon Surge", "Overclocked",
+    "High Current", "Megawatt", "Storm Chaser", "Lightning Rod", "Thor's Favor"
+  ];
+  w100Milestones.forEach((n, i) => {
+    push(`weekly100_prog_${n}`, "daily", "⚡", w100Names[i], `Reach ${n}/100 in Qu0x! 100 (Weekly).`, false);
+  });
+
+  const streakMilestones = [1,2,3,4,5,6,7,10,14,21,30,45,60,75,100];
+  const streakNames = [
+    "First Spark", "Two in a Row", "Hat Trick", "Four-Leaf Run", "Workweek Warrior",
+    "Almost a Week", "Lucky Week", "Ten-Day Habit", "Fortnight", "Three-Week Lock",
+    "Monthly Menace", "45-Day Heater", "Two-Month Legend", "Diamond Habit", "Centurion Streak"
+  ];
+  streakMilestones.forEach((n, i) => {
+    push(`daily_streak_${n}`, "daily", "🔥", streakNames[i], `Reach a Daily Streak of ${n} day${n === 1 ? "" : "s"}.`, false);
+  });
+
+  // 4. Golf Career (40: 15 courses + 5 tiers x 5 hole types)
+  const courseNames = [
+    "First Tee Jitters", "Back Nine Believer", "Caddie's Favorite", "Cart Regular",
+    "Clubhouse Legend", "Sunrise Tee Time", "Dew Sweeper", "Rain Check Refused",
+    "Links Nomad", "Bermuda Triangle", "Bunker Architect", "Flagstick Hunter",
+    "Twilight Round", "Playoff Ready", "Hall of Fame Swings"
+  ];
+  for (let i = 0; i < 15; i++) {
+    push(`golf_course_${i + 1}`, "golf", "🏌️", courseNames[i], `Complete ${i + 1} full 18-hole Golf round${i === 0 ? "" : "s"}.`, false);
+  }
+  const golfTiers = [1, 3, 5, 10, 25];
+  const golfFlavors = {
+    albatross: ["Rare Wing", "Oceanic Drift", "Mythical Bird", "Double Eagle Club", "Sky Sovereign"],
+    eagle: ["Sharp Talons", "High Altitude", "Apex Golfer", "Featherweight Pro", "Golden Beak"],
+    birdie: ["Early Riser", "Chirping Along", "Tweety's Cousin", "Feathered Friend", "Nest Builder"],
+    par: ["Down the Middle", "Safe and Sound", "Steady Hands", "Regulation Hero", "Textbook Swing"],
+    bogey: ["Into the Rough", "Sand Trap Resident", "Mulligan Whisperer", "Trees Are 90% Air", "Water Hazard Fan"]
+  };
+  for (const [k, icon, label] of [
+    ["albatross", "🦅", "Albatross"],
+    ["eagle", "🦅", "Eagle"],
+    ["birdie", "🐦", "Birdie"],
+    ["par", "⛳", "Par"],
+    ["bogey", "😅", "Bogey"]
+  ]) {
+    golfTiers.forEach((n, i) => {
+      push(`golf_${k}_${n}`, "golf", icon, golfFlavors[k][i], `Score ${n} total ${label}${n === 1 ? "" : "s"} in Golf.`, false);
+    });
+  }
+
+  // 5. Math Solves (20) & Timed Solves (20) = 40
+  const mathMilestones = [1,5,10,15,20,25,35,50,75,100,125,150,200,250,300,400,500,650,800,1000];
+  const mathNames = [
+    "First Blood", "Number Cruncher", "Abacus Enjoyer", "PEMDAS Paladin", "Zero Fear",
+    "Decimal Dodger", "Prime Suspect", "Integer Whisperer", "Function Junction", "Equation Poet",
+    "Mental Abacus", "Digit Drifter", "Formula Chef", "Algebra Ace", "Calculus Cousin",
+    "Sigma Solver", "Proof Reader", "Theorem Crafter", "Math Wizard", "Grand Qu0x! Master"
+  ];
+  mathMilestones.forEach((n, i) => {
+    push(`math_solve_${n}`, "math", "🧮", mathNames[i], `Solve ${n} total puzzle${n === 1 ? "" : "s"} across all modes.`, false);
+  });
+
+  const timedMilestones = [5,10,15,20,25,30,40,50,60,75,90,100,125,150,175,200,250,300,400,500];
+  const timedNames = [
+    "Quick Draw", "Stopwatch Rival", "Caffeine Rush", "Turbo Fingers", "Beat the Buzzer",
+    "Lightning Thumb", "Sprint Specialist", "Zero Hesitation", "Warp Speed", "Pit Crew",
+    "Overdrive", "Chrono Runner", "Fast Lane", "Split Second", "Adrenaline Junkie",
+    "Velocity Vibe", "Hypersonic", "Mach 5", "Time Lord", "Speedforce"
+  ];
+  timedMilestones.forEach((n, i) => {
+    push(`timed_solve_${n}`, "timed", "⏱️", timedNames[i], `Solve ${n} puzzles in Timed mode.`, false);
+  });
+
+  // =========================================================================
+  // 250 SECRET ACHIEVEMENTS (Memes, Cursed Numbers, Operations, Golf, Clock)
+  // =========================================================================
+
+  // --- 1. KEPT ORIGINALS (25) ---
+  push("goofy_off_1", "goofy", "🤏", "A Hair's Breadth", "Submit an answer off by exactly 1.", true);
+  push("goofy_off_100", "goofy", "💯", "Centurion of Wrong", "Submit an answer off by 100 or more.", true);
+  push("goofy_off_1000", "goofy", "🛰️", "Low Earth Orbit", "Submit an answer off by 1,000 or more.", true);
+  push("goofy_off_100000", "goofy", "🪐", "Wrong Solar System", "Submit an answer off by 100,000 or more.", true);
+  push("goofy_neg_submit", "goofy", "🥶", "Below Sea Level", "Submit a negative result.", true);
+  push("goofy_huge_neg", "goofy", "📉", "Financial Crisis", "Submit a result below -100.", true);
+  push("goofy_zero_submit", "goofy", "🕳️", "Absolute Zero Effort", "Submit an answer evaluating to 0 when the target isn't 0.", true);
+  push("goofy_pow_tower", "goofy", "🗼", "Babel's Exponent", "Submit an expression with 2 or more '^' operators.", true);
+  push("goofy_fact_fan", "goofy", "❗", "Indoor Voice, Please", "Submit an expression with 2 or more '!' operators.", true);
+  push("goofy_paren_party", "goofy", "🎀", "Russian Nesting Math", "Submit an expression with 3 or more pairs of parentheses.", true);
+
+  push("golf_bogey_bob", "golf", "🏌️", "Bogey Bob", "Finish an 18-hole Golf course with ALL bogeys (+1 on every hole).", true);
+  push("golf_all_albatross", "golf", "🦅", "Albatross Armada", "Finish an 18-hole Golf course with ALL albatrosses (-3 on every hole).", true);
+  push("golf_all_eagle", "golf", "🦅", "Bald Eagle Dynasty", "Finish an 18-hole Golf course with ALL eagles (-2 on every hole).", true);
+  push("golf_all_birdie", "golf", "🐦", "Dawn Chorus", "Finish an 18-hole Golf course with ALL birdies (-1 on every hole).", true);
+  push("golf_all_par", "golf", "🎯", "Dead-Center Metronome", "Finish an 18-hole Golf course with ALL pars (0 on every hole).", true);
+  push("golf_round_minus_50", "golf", "🏆", "Break the Scorecard", "Score -50 or better in a single 18-hole Golf round.", true);
+  push("golf_round_minus_40", "golf", "💎", "Unicorn on the Fairway", "Score -40 or better in a single 18-hole Golf round.", true);
+  push("golf_round_minus_30", "golf", "🔥", "Green Jacket Reserved", "Score -30 or better in a single 18-hole Golf round.", true);
+  push("golf_round_minus_20", "golf", "🌟", "Tour Card Acquired", "Score -20 or better in a single 18-hole Golf round.", true);
+  push("golf_round_minus_10", "golf", "⛳", "Weekend Warrior No More", "Score -10 or better in a single 18-hole Golf round.", true);
+  push("golf_round_even", "golf", "⚖️", "Thanos Would Approve", "Finish an 18-hole Golf round at exactly Even Par (0).", true);
+  push("golf_round_plus_18", "golf", "😅", "Scenic Cart Path", "Finish an 18-hole Golf round at +18 or worse.", true);
+
+  push("goofy_miss_5", "goofy", "🤡", "Warming Up the Eraser", "Submit an incorrect answer 5 times.", true);
+  push("goofy_miss_50", "goofy", "🤡", "The Calculator Blushed", "Submit an incorrect answer 50 times.", true);
+  push("goofy_miss_100", "goofy", "🤡", "Grandmaster of Oops", "Submit an incorrect answer 100 times.", true);
+
+  // --- 2. PUT THE FRIES IN THE BAG — PEAK BLUNDER MEMES (15) ---
+  push("fries_in_bag", "goofy", "🍟", "Just Put the Fries in the Bag", "Submit 5 wrong answers in a row on the same puzzle.", true);
+  push("sir_wendys", "goofy", "🍔", "Sir, This Is a Wendy's", "Trigger an expression overflow or invalid math meltdown (Infinity / NaN / factorial overflow).", true);
+  push("bro_is_cooked", "goofy", "🪦", "Bro Is Cooked", "Submit the exact same wrong answer twice in a row.", true);
+  push("gen_fumble", "goofy", "📉", "Generational Fumble", "Be off by 1, then submit a second wrong answer that is even further away.", true);
+  push("brick_layup", "goofy", "🧱", "Bricking Open Layups", "Submit a wrong answer on a puzzle where the target is 10 or less.", true);
+  push("delete_history", "goofy", "🫣", "Delete the Browser History", "Submit the exact negative of the target (e.g. -24 when target is 24).", true);
+  push("never_recover", "goofy", "💸", "I Will Never Financially Recover", "Submit a result below -10,000.", true);
+  push("ight_head_out", "goofy", "🚪", "Ight Imma Head Out", "Hit Clear 5 times on a single puzzle without submitting.", true);
+  push("def_insanity", "goofy", "🤡", "Definition of Insanity", "Submit the exact same wrong answer 3 times in a row.", true);
+  push("minus_1000_aura", "goofy", "📉", "-1000 Aura", "Submit an answer off by 1,000,000 or more.", true);
+  push("emotional_damage", "goofy", "🪦", "Emotional Damage", "Break a 10+ solve streak with a wrong submission.", true);
+  push("double_it_next", "goofy", "📉", "Double It and Give It to the Next Person", "Submit an answer that is exactly double the target.", true);
+  push("half_baked", "goofy", "🪞", "Half-Baked", "Submit an answer that is exactly half the target.", true);
+  push("div_zero_enjoyer", "goofy", "💣", "Divide by Zero Enjoyer", "Attempt to divide by 0 in an expression (e.g. 6/(3-3)).", true);
+  push("entire_circus", "goofy", "🎪", "You Are the Entire Circus", "Accumulate 250 total wrong submissions.", true);
+
+  // --- 3. MEME NUMBERS & CURSED RESULTS (55) ---
+  push("num_69", "goofy", "🍃", "Nice.", "Submit an expression that evaluates to 69.", true);
+  push("num_420", "goofy", "🌿", "Blaze It", "Submit an expression that evaluates to 420.", true);
+  push("num_666", "goofy", "😈", "Number of the Beast", "Submit an expression that evaluates to 666.", true);
+  push("num_777", "goofy", "🎰", "Jackpot", "Submit an expression that evaluates to 777.", true);
+  push("num_1337", "goofy", "💻", "1337 H4X0R", "Submit an expression that evaluates to 1337.", true);
+  push("num_404", "goofy", "🚫", "404 Answer Not Found", "Submit an expression that evaluates to 404.", true);
+  push("num_over_9000", "goofy", "💥", "It's Over 9000!", "Submit an expression that evaluates to more than 9000.", true);
+  push("num_42", "goofy", "🌌", "Meaning of Life", "Submit an expression that evaluates to 42.", true);
+  push("num_314", "goofy", "🥧", "Pi Day", "Submit an expression that evaluates to 314.", true);
+  push("num_67", "goofy", "🤲", "Six Seven", "Submit an expression that evaluates to 67.", true);
+  push("num_21", "goofy", "🤪", "What's 9 + 10?", "Submit an expression that evaluates to 21.", true);
+  push("num_25", "goofy", "🧽", "Funnier Than 24", "Submit an expression that evaluates to 25.", true);
+  push("num_24", "goofy", "🏀", "Kobe!", "Submit an expression that evaluates to 24.", true);
+  push("num_911", "goofy", "🚓", "911 What's Your Emergency", "Submit an expression that evaluates to 911.", true);
+  push("num_747", "goofy", "✈️", "Cleared for Takeoff", "Submit an expression that evaluates to 747.", true);
+  push("num_007", "goofy", "🔫", "License to Math", "Submit an expression that evaluates to 7 using 3+ operators.", true);
+  push("num_13", "goofy", "👻", "Unlucky 13", "Submit an expression that evaluates to 13.", true);
+  push("num_100", "goofy", "💯", "Keep It 100", "Submit an expression that evaluates to 100.", true);
+  push("num_350", "goofy", "💸", "Tree Fiddy", "Submit an expression that evaluates to 350.", true);
+  push("num_1984", "goofy", "📺", "Literally 1984", "Submit an expression that evaluates to 1984.", true);
+  push("num_2000", "goofy", "🪩", "Y2K Bug", "Submit an expression that evaluates to 2000.", true);
+  push("num_2026", "goofy", "🔮", "2026 Vision", "Submit an expression that evaluates to 2026.", true);
+  push("num_20", "goofy", "🎲", "Nat 20", "Submit an expression that evaluates to 20.", true);
+  push("num_nat1", "goofy", "🎲", "Critical Fail", "Submit an expression that evaluates to 1 when the target isn't 1.", true);
+  push("num_11", "goofy", "🎸", "Turn It Up to 11", "Submit an expression that evaluates to 11.", true);
+  push("num_blackjack", "goofy", "🃏", "Blackjack", "Submit an expression that evaluates to 21 on your first attempt.", true);
+  push("num_million", "goofy", "♾️", "To Infinity and Beyond", "Submit an expression that evaluates to 1,000,000 or more.", true);
+  push("num_neg273", "goofy", "🥶", "Absolute Zero", "Submit an expression that evaluates to -273.", true);
+  push("num_212", "goofy", "🌡️", "Boiling Point", "Submit an expression that evaluates to 212.", true);
+  push("num_451", "goofy", "🔥", "Fahrenheit 451", "Submit an expression that evaluates to 451.", true);
+  push("num_51", "goofy", "🛸", "Storm Area 51", "Submit an expression that evaluates to 51.", true);
+  push("num_66", "goofy", "🛣️", "Execute Order 66", "Submit an expression that evaluates to 66.", true);
+  push("num_182", "goofy", "🎸", "Blink-182", "Submit an expression that evaluates to 182.", true);
+  push("num_99", "goofy", "🍺", "99 Problems But Math Ain't One", "Submit an expression that evaluates to 99.", true);
+  push("num_triple", "goofy", "👑", "Angel Numbers", "Submit an expression that evaluates to 111, 222, 333, 444, 555, 888, or 999.", true);
+  push("num_binary", "goofy", "🧬", "Binary Brain", "Submit an expression that evaluates to 101 or 110.", true);
+  push("num_256", "goofy", "💾", "8-Bit Legend", "Submit an expression that evaluates to 256.", true);
+  push("num_1024", "goofy", "💾", "Kilobyte", "Submit an expression that evaluates to 1024.", true);
+  push("num_365", "goofy", "🕒", "365 Days a Year", "Submit an expression that evaluates to 365.", true);
+  push("num_360", "goofy", "🔄", "360 No-Scope Number", "Submit an expression that evaluates to 360.", true);
+  push("num_180", "goofy", "🪞", "Do a 180", "Submit an expression that evaluates to 180.", true);
+  push("num_64", "goofy", "⛏️", "A Full Stack of Diamonds", "Submit an expression that evaluates to 64.", true);
+  push("num_300", "goofy", "🛡️", "This Is Sparta!", "Submit an expression that evaluates to 300.", true);
+  push("num_500", "goofy", "🏎️", "Indy 500", "Submit an expression that evaluates to 500.", true);
+  push("num_8008", "goofy", "📟", "Calculator Classic", "Submit an expression that evaluates to 8008, 58008, or 80085.", true);
+  push("num_123", "goofy", "🔢", "Easy as 1-2-3", "Submit an expression that evaluates to 123.", true);
+  push("num_321", "goofy", "🚀", "Liftoff!", "Submit an expression that evaluates to 321.", true);
+  push("num_720", "goofy", "🛹", "Tony Hawk 720", "Submit an expression that evaluates to 720.", true);
+  push("num_1776", "goofy", "🦅", "Freedom Math", "Submit an expression that evaluates to 1776.", true);
+  push("num_88", "goofy", "⚡", "88 Miles Per Hour!", "Submit an expression that evaluates to 88.", true);
+  push("num_50", "goofy", "🪙", "Fifty Cent", "Submit an expression that evaluates to 50.", true);
+  push("num_69_win", "goofy", "😏", "Target Locked: 69", "Solve a puzzle whose exact target is 69.", true);
+  push("num_neg69", "goofy", "🙃", "Upside-Down Nice", "Submit an expression that evaluates to -69.", true);
+  push("num_neg1", "goofy", "🪦", "RIP Bozo", "Submit an expression that evaluates to -1.", true);
+  push("num_9001", "goofy", "🐉", "Strictly Over 9000", "Submit an expression evaluating to 9001 or higher without using '!'.", true);
+
+  // --- 4. OPERATION & EXPRESSION SHENANIGANS (70) ---
+  push("op_only_plus", "math", "➕", "Kindergarten Mode", "Solve a puzzle using ONLY '+' operators.", true);
+  push("op_only_minus", "math", "➖", "Professional Hater", "Solve a puzzle using ONLY '-' operators.", true);
+  push("op_only_mul", "math", "✖️", "Rabbit Math", "Solve a puzzle using ONLY '*' operators.", true);
+  push("op_only_div", "math", "➗", "Divide and Conquer", "Solve a puzzle using ONLY '/' operators.", true);
+  push("op_only_pow", "math", "🔺", "Unlimited Power!", "Solve a puzzle using ONLY '^' operators.", true);
+  push("op_4_plus", "math", "🚂", "Addition Merchant", "Use 4 or more '+' signs in a single winning expression.", true);
+  push("op_4_minus", "math", "📉", "Subtraction Spiral", "Use 4 or more '-' signs in a single winning expression.", true);
+  push("op_3_mul", "math", "✖️", "Multiplier Glitch", "Use 3 or more '*' signs in a single winning expression.", true);
+  push("op_2_div", "math", "🍕", "Pizza Slicer", "Use 2 or more '/' signs in a single winning expression.", true);
+  push("op_double_fact", "math", "‼️", "Double Exclamation", "Solve a puzzle using a double factorial ('!!').", true);
+  push("op_3_fact", "math", "❗", "WHY ARE WE YELLING", "Solve a puzzle using 3 or more '!' characters.", true);
+  push("op_two_facts", "math", "📢", "Full Caps Lock", "Solve a puzzle using two separate factorials (e.g. 3! + 4!).", true);
+  push("op_triple_fact", "math", "🧨", "Triple Threat", "Solve a puzzle using a triple factorial ('!!!').", true);
+  push("op_pow_and_fact", "math", "💥", "Nuke It From Orbit", "Use both '^' and '!' in the same winning expression.", true);
+  push("op_tower_pow", "math", "🗼", "Tower of Power", "Solve a puzzle with '^' used twice.", true);
+  push("op_ogre_layers", "math", "🧅", "Ogres Have Layers", "Solve a puzzle with 3 or more pairs of parentheses.", true);
+  push("op_4_parens", "math", "🎩", "Russian Matryoshka", "Solve a puzzle with 4 or more pairs of parentheses.", true);
+  push("op_gift_wrapped", "math", "🎀", "Gift Wrapped", "Wrap your entire winning expression in outer parentheses like (2+3*4).", true);
+  push("op_pemdas_police", "math", "🧮", "PEMDAS Police", "Solve a puzzle using 3+ operators and zero parentheses.", true);
+  push("op_all_four", "math", "🎰", "Avatar: Master of 4 Ops", "Use +, -, *, and / all in the same winning expression.", true);
+  push("op_chaos_agent", "math", "🎲", "Chaos Agent", "Use +, -, *, /, and ^ all in the same winning expression.", true);
+  push("op_rainbow", "math", "🌈", "Taste the Rainbow", "Use +, -, *, /, ^, and ! all in the same winning expression.", true);
+  push("op_cancel_culture", "math", "⚖️", "Cancel Culture", "Include a digit subtracted from itself (like 5-5) in a winning expression.", true);
+  push("op_self_divided", "math", "👯", "Self-Divided", "Include a digit divided by itself (like 4/4) in a winning expression.", true);
+  push("op_identity_crisis", "math", "🧼", "Identity Crisis", "Include '*1' or '/1' in a winning expression.", true);
+  push("op_power_of_one", "math", "🔋", "Power of One", "Include '^1' in a winning expression.", true);
+  push("op_zero_power", "math", "🕳️", "Anything to the Zero", "Raise a number to '(a-a)' (power of 0) in a winning expression.", true);
+  push("op_ouroboros", "math", "🐍", "Ouroboros", "Multiply and divide by the same digit in a winning expression.", true);
+  push("op_double_neg", "math", "🔄", "Two Wrongs Make a Right", "Subtract a negative group like 5-(1-3) in a winning expression.", true);
+  push("op_sqrt_hack", "math", "🧊", "Square Root? Never Heard of Her", "Raise a number to '(1/2)' in a winning expression.", true);
+  push("op_neg_exp", "math", "🧙", "Forbidden Alchemy", "Solve a puzzle using a negative exponent like 2^(1-2).", true);
+  push("op_palindrome", "math", "🪞", "Palindrome", "Submit a valid expression that reads the same forwards and backwards.", true);
+  push("op_stairway_1", "math", "🪜", "Stairway to Nowhere", "Submit an expression with 4+ operators that evaluates to 1.", true);
+  push("op_wall_text", "math", "🧱", "I Ain't Reading All That", "Solve a puzzle with an expression 18+ characters long.", true);
+  push("op_minimalist", "math", "🤏", "Minimalist", "Solve a puzzle with an expression 9 characters or shorter.", true);
+  push("op_overcomplicated", "math", "🎭", "Doing Too Much", "Solve a target under 10 using at least 5 operator characters.", true);
+  push("op_hydrogen_bomb", "math", "🧨", "Hydrogen Bomb vs Coughing Baby", "Solve a target under 20 while using '!' or '^'.", true);
+  push("op_same_digit_3", "math", "🔁", "Ctrl+C Ctrl+V", "Solve a puzzle where the same digit appears 3+ times in your expression.", true);
+  push("op_ascending", "math", "🎹", "Glow Up", "Solve a puzzle where the dice digits in your expression are strictly increasing.", true);
+  push("op_descending", "math", "⛷️", "Downhill From Here", "Solve a puzzle where the dice digits in your expression are strictly decreasing.", true);
+  push("op_all_evens", "math", "🎲", "I Can't Even", "Solve a puzzle using only even digits (2, 4, 6, 8).", true);
+  push("op_all_odds", "math", "🎲", "Oddly Specific", "Solve a puzzle using only odd digits (1, 3, 5, 7, 9).", true);
+  push("op_snake_eyes", "math", "🐍", "Snake Eyes", "Solve a puzzle that uses two 1s in the expression.", true);
+  push("op_boxcars", "math", "🚂", "Boxcars", "Solve a puzzle that uses two 6s in the expression.", true);
+  push("op_yahtzee", "math", "🎲", "Yahtzee!", "Solve a puzzle where 4 or more dice used are the exact same digit.", true);
+  push("op_nested_parens", "math", "🏗️", "Inception", "Put parentheses directly inside parentheses ((...)) in a winning expression.", true);
+  push("op_twin_brackets", "math", "👯", "Twin Brackets", "Use two separate parenthesized groups like (a+b)*(c+d) in a winning expression.", true);
+  push("op_pm_balance", "math", "🥊", "Yin and Yang", "Use an equal number of '+' and '-' operators (at least 2 each) in a winning expression.", true);
+  push("op_md_balance", "math", "⚖️", "Perfectly Balanced Ops", "Use an equal number of '*' and '/' operators (at least 2 each) in a winning expression.", true);
+  push("op_no_mul_big", "math", "🧊", "Anti-Multiplication Agenda", "Solve a target over 50 without using '*', '^', or '!'.", true);
+  push("op_no_plus_big", "math", "🚫", "No Positivity Allowed", "Solve a target over 50 without using '+'.", true);
+  push("op_no_minus_big", "math", "🚫", "Good Vibes Only", "Solve a target over 50 without using '-'.", true);
+  push("op_fact_carry", "math", "🔥", "Factorial Carry Job", "Solve a target over 100 using '!' without '*' or '^'.", true);
+  push("op_pow_carry", "math", "⚡", "Exponent Carry Job", "Solve a target over 100 using '^' without '*' or '!'.", true);
+  push("op_cube_it", "math", "🧊", "Minecraft Cube", "Include '^3' in a winning expression.", true);
+  push("op_square_up", "math", "🥊", "Square Up", "Include '^2' in a winning expression.", true);
+  push("op_fourth_dim", "math", "🚀", "4D Chess", "Include '^4' in a winning expression.", true);
+  push("op_one_sided", "math", "1️⃣", "Bookend Ones", "Solve a puzzle where the expression starts with '1' and ends with '1'.", true);
+  push("op_mirror_ends", "math", "🎭", "Symmetric Bookends", "Solve a puzzle where the first and last characters are the same digit.", true);
+  push("op_big_boom", "math", "🧨", "Big Boom", "Use '5!' or '6!' in a winning expression.", true);
+  push("op_baby_fact", "math", "🤏", "Baby Factorial", "Use '2!' or '3!' in a winning expression.", true);
+  push("op_useless_fact", "math", "🤡", "1! = 1, Genius", "Use '1!' in a winning expression.", true);
+  push("op_end_div", "math", "📉", "Tax Bracket", "End your winning expression with /2, /3, /4, /5, or /6.", true);
+  push("op_end_pm1", "math", "📈", "Just a Little Off the Top", "End your winning expression with +1 or -1.", true);
+  push("op_alt_ops", "math", "🔀", "Can't Make Up My Mind", "Solve a puzzle where no two adjacent operators are the same (4+ ops).", true);
+  push("op_3_same_row", "math", "🧱", "Spamming the Same Button", "Use the exact same operator 3 times in a row (e.g. a+b+c+d).", true);
+  push("op_plus_then_minus", "math", "🎢", "Emotional Rollercoaster", "Use +, -, +, - in that order in a winning expression.", true);
+  push("op_start_paren", "math", "🎬", "Opening Act", "Start your winning expression with '(' and end it with ')'.", true);
+  push("op_div_by_1", "math", "🧻", "Dividing by 1 For Safety", "Include '/1' in a winning expression.", true);
+  push("op_mul_by_1", "math", "🧻", "Multiplying by 1 For Emotional Support", "Include '*1' in a winning expression.", true);
+
+  // --- 5. IT'S EASY — FLEXES & STREAKS (25) ---
+  push("easy_3_streak", "math", "😎", "It's Easy", "Solve 3 puzzles in a row on the very first attempt.", true);
+  push("easy_light_work", "math", "💅", "Light Work", "Solve 5 puzzles in a row with zero wrong submissions and zero clears/backspaces.", true);
+  push("easy_no_reaction", "math", "🥱", "Light Work, No Reaction", "Solve a 3-digit target on your first attempt with zero backspaces.", true);
+  push("easy_galaxy_brain", "math", "🧠", "Galaxy Brain", "Solve a puzzle on the first try using '^', '!', and parentheses together.", true);
+  push("easy_let_him_cook", "math", "👨‍🍳", "Let Him Cook", "Solve 15 puzzles in a row without a single mistake.", true);
+  push("easy_nah_id_win", "math", "👑", "Nah, I'd Win", "Solve a puzzle on the first try right after failing the previous puzzle 3+ times.", true);
+  push("easy_cinema", "math", "🎬", "Absolute Cinema", "Solve a puzzle with a target over 100 on your first attempt.", true);
+  push("easy_business", "math", "💼", "Standing on Business", "Solve 25 puzzles in a row with zero mistakes.", true);
+  push("easy_stonks", "math", "📈", "Stonks", "Solve a puzzle with a target over 200 on your first attempt.", true);
+  push("easy_gigachad", "math", "🗿", "Gigachad", "Solve a puzzle using only '+' and '*' on the first try.", true);
+  push("easy_noscope", "math", "🎯", "360 No-Scope", "Solve a puzzle using only '/' and '*' on the first try.", true);
+  push("easy_wait_worked", "math", "🧙", "Wait, That Worked?", "Solve a puzzle using a factorial ('!') on the first try.", true);
+  push("easy_hold_beer", "math", "🍺", "Hold My Beer", "Solve a puzzle using 3+ pairs of parentheses on the first try.", true);
+  push("easy_plus_1000_aura", "math", "✨", "+1000 Aura", "Solve 50 puzzles in a row without a single wrong submission.", true);
+  push("easy_so_back", "math", "🚀", "We Are So Back", "Solve 5 puzzles in a row right after a 3-miss blunder.", true);
+  push("easy_um_actually", "math", "🤓", "Um, Actually", "Solve a puzzle on the first try while including '*1' or '/1'.", true);
+  push("easy_built_diff", "math", "🎩", "Built Different", "Solve a puzzle using division ('/') on the first try.", true);
+  push("easy_main_char", "daily", "🦸", "Main Character Syndrome", "Solve 3 Daily puzzles in a row on the first attempt.", true);
+  push("easy_beethoven", "math", "🎹", "Beethoven of Numbers", "Solve 10 puzzles in a row without hitting Clear or Backspace.", true);
+  push("easy_goat", "math", "🐐", "The GOAT", "Solve 100 puzzles in a row with zero wrong submissions.", true);
+  push("easy_silent_assassin", "math", "🥷", "Silent Assassin", "Solve a puzzle on the first try using '-' and '/' only.", true);
+  push("easy_too_spicy", "math", "🌶️", "Too Spicy", "Solve a puzzle using two '^' operators on the first try.", true);
+  push("easy_flawless", "campaign", "💎", "Flawless Victory", "Clear 5 Campaign or Qu0x9 levels in a row with zero misses.", true);
+  push("easy_one_punch", "math", "🥊", "One Punch Man", "Solve 20 puzzles on your very first attempt.", true);
+  push("easy_button_masher", "goofy", "🖱️", "Button Masher", "Hit Clear/Backspace 50 times in a single session and still solve a puzzle.", true);
+
+  // --- 6. GOOD ROUND — GOLF & DAILY GOLF COMEDY (25) ---
+  push("golf_good_round", "golf", "⛳", "Good Round", "Finish an 18-hole Golf round with at least one Albatross and at least one Bogey.", true);
+  push("golf_parkour", "golf", "🎢", "Parkour!", "Score a Birdie or better immediately after a Bogey (3 times in one round).", true);
+  push("golf_front_nine", "golf", "🏌️", "Front Nine Merchant", "Finish the front 9 under par, then finish the back 9 over par.", true);
+  push("golf_back_nine", "golf", "🔥", "Back Nine Demon", "Finish the front 9 over par, then rally to finish the 18-hole round under par.", true);
+  push("golf_strictly_biz", "golf", "💼", "Strictly Business", "Finish an 18-hole Golf round with zero Bogeys.", true);
+  push("golf_cardio_only", "golf", "💀", "Cardio Only", "Finish an 18-hole Golf round with zero Birdies, Eagles, or Albatrosses.", true);
+  push("golf_all_vibes", "golf", "🎲", "All Vibes, No Consistency", "Record an Albatross, Eagle, Birdie, Par, and Bogey all in the same 18-hole round.", true);
+  push("golf_clutch_gene", "golf", "🏁", "Clutch Gene", "Score a Birdie or better on Hole 18 after bogeying Hole 17.", true);
+  push("golf_bunker", "golf", "🏖️", "Living in the Bunker", "Score 5 Bogeys in a row during a single Golf round.", true);
+  push("golf_happy_gilmore", "golf", "🐊", "Happy Gilmore", "Score 3 Albatrosses in a single 18-hole Golf round.", true);
+  push("golf_jekyll_hyde", "golf", "🎭", "Jekyll and Hyde", "Score an Albatross (-3) and a Bogey (+1) on back-to-back holes.", true);
+  push("golf_bounce_back", "golf", "🪃", "Bounce Back", "Score an Eagle (-2) immediately after a Bogey (+1).", true);
+  push("golf_choke_artist", "golf", "📉", "Choke Artist", "Enter Hole 18 under par and finish the round over par.", true);
+  push("golf_club_lake", "golf", "🧂", "Throw the Club in the Lake", "Bogey Holes 16, 17, and 18 in the same round.", true);
+  push("golf_murica", "golf", "🦅", "Murica", "Score 3 Eagles in a row in a single Golf round.", true);
+  push("golf_twitter", "golf", "🐦", "Twitter Feed", "Score 5 Birdies in a row in a single Golf round.", true);
+  push("golf_boringly_consistent", "golf", "😐", "Boringly Consistent", "Score 6 Pars in a row in a single Golf round.", true);
+  push("golf_lucky_7", "golf", "🎰", "Lucky 7s", "Finish an 18-hole Golf round at exactly -7.", true);
+  push("golf_eight_ball", "golf", "🎱", "Behind the Eight Ball", "Finish an 18-hole Golf round at exactly +8.", true);
+  push("golf_frosty_start", "golf", "🧊", "Frosty Start", "Bogey Hole 1, then finish the round -10 or better.", true);
+  push("golf_walkoff", "golf", "🎆", "Walk-Off", "Score an Albatross on Hole 18.", true);
+  push("golf_double_bogey_energy", "golf", "🤡", "Cart Path Enjoyer", "Finish an 18-hole round with 10+ Bogeys.", true);
+  push("golf_jurassic_par", "golf", "🦖", "Jurassic Par", "Score 12 or more Pars in a single 18-hole round.", true);
+  push("golf_fore", "golf", "🏌️", "Fore!", "Score a Bogey on Hole 1 and a Bogey on Hole 18 in the same round.", true);
+  push("golf_daily_albatross", "golf", "🦅", "Daily Albatross", "Score an Albatross (-3 or better) on a Daily Golf puzzle.", true);
+
+  // --- 7. FUNNY CLOCK & CALENDAR EASTER EGGS (15) ---
+  push("clk_1111", "goofy", "⏱️", "Make a Wish", "Solve a puzzle at 11:11 (AM or PM).", true);
+  push("clk_420", "goofy", "🌿", "It's 4:20 Somewhere", "Solve a puzzle at 4:20 (AM or PM).", true);
+  push("clk_3am", "goofy", "👹", "3 AM Challenge", "Solve a puzzle during the 3:00 AM hour.", true);
+  push("clk_night_owl", "goofy", "🦉", "Sleep Is for the Weak", "Solve a puzzle between 2:00 AM and 4:59 AM.", true);
+  push("clk_cinderella", "goofy", "🕛", "Cinderella", "Solve a puzzle between 11:55 PM and 12:05 AM.", true);
+  push("clk_boss_dollar", "goofy", "🥪", "Boss Makes a Dollar, I Make a Dime", "Solve a puzzle between 9:00 AM and 5:00 PM on a weekday.", true);
+  push("clk_lunch_bandit", "daily", "🌮", "Lunch Break Bandit", "Solve a Daily puzzle between 12:00 PM and 12:59 PM.", true);
+  push("clk_tgif", "goofy", "🎉", "TGIF", "Solve a puzzle on a Friday evening after 5:00 PM.", true);
+  push("clk_mondays", "goofy", "😩", "Case of the Mondays", "Submit a wrong answer on a Monday morning before 10:00 AM.", true);
+  push("clk_fri13", "goofy", "🗓️", "Friday the 13th", "Solve a puzzle on the 13th of any month.", true);
+  push("clk_buzzer_daily", "daily", "🏃", "Procrastination King", "Solve a Daily puzzle after 11:00 PM local time.", true);
+  push("clk_early_bird", "goofy", "🐓", "Who's Up This Early?", "Solve a puzzle between 5:00 AM and 6:59 AM.", true);
+  push("clk_touch_grass", "goofy", "🌱", "Touch Grass", "Solve 50 puzzles in a single calendar day.", true);
+  push("clk_chronically_online", "goofy", "🧟", "Chronically Online", "Solve 100 puzzles in a single calendar day.", true);
+  push("clk_midnight_snack", "goofy", "🌙", "One More Before Bed", "Solve 5 puzzles after 11:00 PM in one night.", true);
+
+  // --- 8. TIMED SPRINT & MODE-SPECIFIC MEMES (20) ---
+  push("timed_pb", "timed", "⏱️", "Built for Speed", "Beat your previous best time in a Timed Sprint.", true);
+  push("timed_clean", "timed", "⏱️", "Zero Penalties, Pure Gas", "Finish a Timed Sprint with zero wrong submissions.", true);
+  push("timed_penalty_box", "timed", "⏱️", "Penalty Box", "Rack up 3+ wrong submissions during a single Timed Sprint.", true);
+  push("timed_sub60", "timed", "⏱️", "Sub-Minute Sprint", "Finish a 5-puzzle Timed Sprint in under 60 seconds.", true);
+  push("timed_turbo", "timed", "⏱️", "Turbo Mode", "Finish a 5-puzzle Timed Sprint in under 35 seconds.", true);
+  push("timed_photo_finish", "timed", "⏱️", "Photo Finish", "Finish a Timed Sprint within 2 seconds of your previous best time.", true);
+  push("mode_w100_50", "daily", "⚡", "Whoa-oh, We're Halfway There", "Reach 50/100 in Weekly 100.", true);
+  push("mode_w100_100", "daily", "⚡", "No Life, Just 100", "Complete all 100/100 puzzles in Weekly 100.", true);
+  push("mode_camp_hardstuck", "campaign", "🗺️", "Hardstuck", "Fail the same Campaign level 5 times before clearing it.", true);
+  push("mode_q9_nine_lives", "qu0x9", "🔢", "Nine Lives", "Clear a Qu0x9 level after 3+ wrong attempts.", true);
+  push("mode_q9_789", "qu0x9", "🔢", "Seven Ate Nine", "Use 7, 8, and 9 all in the same winning Qu0x9 expression.", true);
+  push("mode_rev_first", "daily", "🔁", "Backwards Brain", "Solve a !x0uQ (Reverse) puzzle on the first try.", true);
+  push("mode_rev_10", "daily", "🔁", "Uno Reverse Card", "Solve 10 !x0uQ (Reverse) puzzles total.", true);
+  push("mode_elite_1", "daily", "☣️", "Mutant Certified", "Solve a Daily Mutator puzzle.", true);
+  push("mode_elite_10", "daily", "☣️", "Built for the Spotlight", "Solve 10 Daily Mutator puzzles total.", true);
+  push("mode_sb_mad", "timed", "🧪", "Mad Scientist", "Solve 5 puzzles in Sandbox mode.", true);
+  push("mode_daily_bread", "daily", "📅", "Daily Bread", "Solve a Daily puzzle with zero wrong attempts.", true);
+  push("mode_hopper", "goofy", "🌍", "Commitment Issues", "Solve at least 1 puzzle in 5 different game modes.", true);
+  push("meta_50_secret", "goofy", "🏆", "Touch Grass? Never.", "Unlock 50 secret achievements.", true);
+  push("meta_meme_lord", "goofy", "👑", "Meme Lord Supreme", "Unlock 200 secret achievements.", true);
+
+  // Countdown mode milestones (capped at 100)
+  push("countdown_25", "timed", "⏳", "Countdown 25", "Solve 25 puzzles in a single Countdown run.", false);
+  push("countdown_50", "timed", "⏳", "Countdown 50", "Solve 50 puzzles in a single Countdown run.", false);
+  push("countdown_75", "timed", "⏳", "Countdown 75", "Solve 75 puzzles in a single Countdown run.", false);
+  push("countdown_100", "timed", "⏳", "Countdown 100", "Solve 100 puzzles in a single Countdown run.", false);
+
+  // Dive mode achievements (brings total to 512)
+  push("dive_first_neg", "dive", "🕳️", "First Plunge", "Evaluate to a negative number in Dive mode.", true);
+  push("dive_depth_100", "dive", "📉", "Thermocline", "Reach -100 or deeper in Dive mode.", true);
+  push("dive_depth_1000", "dive", "🌊", "Midnight Zone", "Reach -1,000 or deeper in Dive mode.", true);
+  push("dive_depth_1e6", "dive", "🪫", "Abyssal Trench", "Reach -1,000,000 or deeper in Dive mode.", true);
+  push("dive_krillion_tier", "dive", "🪙", "Krillionaire (Inverse)", "Hit a Krillion-tier negative milestone in Dive mode.", true);
+  push("dive_chain_5", "dive", "⛓️", "Sinker Streak", "Chain 5 Dive targets in a row without a miss.", true);
+  push("dive_no_parens", "dive", "🪓", "Raw Descent", "Hit a negative Dive target using zero parentheses.", true);
+  push("dive_ascend_reset", "dive", "🫧", "Surface Breach", "Prestige/ascend from a Dive run with a new record.", true);
+
+  // Deduplicate by id and normalized title (keep first occurrence)
+  const seenIds = new Set();
+  const seenTitles = new Set();
+  const deduped = [];
+  for (const item of list) {
+    const normTitle = String(item.title || "").trim().toLowerCase();
+    if (seenIds.has(item.id) || (normTitle && seenTitles.has(normTitle))) continue;
+    seenIds.add(item.id);
+    if (normTitle) seenTitles.add(normTitle);
+    deduped.push(item);
+  }
+  return deduped;
+
+  return list;
+}
 
 const ALL_512_ACHIEVEMENTS = buildAll512Achievements();
 
