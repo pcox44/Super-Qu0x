@@ -8,7 +8,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=84" />
+  <link rel="stylesheet" href="style.css?v=83" />
 </head>
 <body>
   <!-- Clean Two-Tier Header -->
@@ -70,12 +70,12 @@
         <li data-modes="daily"><strong>🎲 Daily Qu0x!:</strong> Use all 5 dice once with <strong>+, −, ×, ÷, ^, !, ( )</strong> to match today's Target (1–100). Score as close to 0 away as possible!</li>
         <li data-modes="reverse"><strong>🔄 Daily !x0uQ:</strong> Given today's Target (1–100), a locked operator formula, and 5 predetermined rolled dice, deduce where each die belongs to make the equation true.</li>
         <li data-modes="elite"><strong>☣️ Daily Mutator:</strong> High-challenge daily puzzle with stacked Mutator constraints (blocked or required operators) and expanded targets.</li>
-        <li data-modes="dailygolf"><strong>⛳ Golf (Daily):</strong> One daily 5-dice hole with stroke-tiered scoring — clear <strong>Par or better</strong> to lock the day, then replay anytime to chase Albatross (−3) or inspect your Best Line. Stroke costs: <code>+ − ( )</code> = 1, <code>* /</code> = 2, <code>^ !</code> = 3.</li>
-        <li data-modes="weekly100"><strong>⚡ Qu0x! 100 (Weekly):</strong> One shared 5-dice roll each week (all operators unlocked). Solve every target from <strong>1–100</strong> in any order — escalating lightning pulses trigger every 10 solves, culminating in a full storm at 100/100.</li>
-        <li data-modes="campaign"><strong>🗺️ Campaign:</strong> 1,000 procedural mutator stages across 20 Worlds (Level 1 of each World starts open). Earn up to 3 stars per level and jump to the next open stage anytime.</li>
-        <li data-modes="qu0x9"><strong>🔢 Qu0x9:</strong> 1,000 procedural stages using 5 dice rolled from <strong>1–9</strong> with rotating affixes every 50 levels and a full level browser.</li>
-        <li data-modes="timed"><strong>⏱️ Timed:</strong> Sprint through <strong>5, 10, 15, 25, or 50</strong> Qu0x!s against the clock (<code>Skip</code> adds a +5s penalty).</li>
-        <li data-modes="golf"><strong>⛳ Golf (18):</strong> 25 full 18-hole courses with auto-saved rounds, hole retries, and stroke-tiered scoring (<code>+ − ( )</code> = 1, <code>* /</code> = 2, <code>^ !</code> = 3). Finish all 18 holes to record your round.</li>
+        <li data-modes="dailygolf"><strong>⛳ Golf (Daily):</strong> One daily hole with stroke-tiered scoring — score <strong>Par or better</strong> to clear the day, and replay anytime to push toward Albatross (−3)! Costs: <code>+ − ( )</code> = 1, <code>* /</code> = 2, <code>^ !</code> = 3.</li>
+        <li data-modes="weekly100"><strong>⚡ Qu0x! 100 (Weekly):</strong> One shared set of 5 random dice each week (repeats allowed, all ops unlocked). Solve every integer from <strong>1–100</strong> in any order, with escalating lightning pulses every 10 solved and a full thunderstorm at 100/100!</li>
+        <li data-modes="campaign"><strong>🗺️ Campaign:</strong> 1,000 procedural mutator levels across 20 Worlds (Level 1 of every World unlocked!) — earn up to 3 stars per stage and unlock your way through all 1,000 levels.</li>
+        <li data-modes="qu0x9"><strong>🔢 Qu0x9:</strong> 1,000 procedural levels using 5 dice rolled from <strong>1–9</strong> with rotating affixes throughout every 50-level set and a full 1,000-level browser!</li>
+        <li data-modes="timed"><strong>⏱️ Timed:</strong> Sprint through 5, 10, 15, 25, or 50 Qu0x!s as fast as possible against the clock.</li>
+        <li data-modes="golf"><strong>⛳ Golf (18):</strong> 20 full 18-hole courses with stroke-tiered scoring & hole retries! Costs: <code>+ − ( )</code> = 1, <code>* /</code> = 2, <code>^ !</code> = 3. Complete all 18 holes to record your round score.</li>
         <li data-modes="sandbox"><strong>🧪 Sandbox:</strong> Build custom boards with your choice of dice count (3–6), manual dice values (1–9), target range, and operator locks.</li>
         <li data-modes="all"><strong>⌨️ Shortcuts:</strong> Type digits & operators directly, <code>Backspace</code> to undo, <code>Esc</code> to clear, <code>Enter</code> to submit.</li>
       </ul>
@@ -488,7 +488,7 @@
 
       <div class="ach-section-wrap">
         <div class="ach-header-row">
-          <h3 style="margin:0;">🤫 Secret Achievements <span id="achProgressLabel">(0 / 500)</span></h3>
+          <h3 style="margin:0;">🏆 Achievements <span id="achProgressLabel">(0 / 500)</span> <span id="achSecretLabel" style="font-size:0.84rem;color:#7e22ce;font-weight:700;margin-left:6px;">🤫 Secret: 0 / 250</span></h3>
         </div>
         <div class="ach-controls-row">
           <input id="achSearchInput" class="ach-search-input" type="text" placeholder="Search 500 achievements..." />
@@ -506,7 +506,7 @@
             <option value="all">All</option>
             <option value="unlocked">Unlocked</option>
             <option value="locked">Locked</option>
-            <option value="secret">🤫 All Secret (500)</option>
+            <option value="secret">🤫 Secret (100)</option>
           </select>
         </div>
         <div id="achGrid" class="ach-grid"></div>
@@ -595,7 +595,7 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-  <script src="script.js?v=84"></script>
+  <script src="script.js?v=83"></script>
   <div id="achToastContainer" class="ach-toast-container"></div>
 </body>
 </html>
