@@ -5700,31 +5700,53 @@ function buildAll500Achievements() {
     220,240,260,280,300,320,340,360,380,400,420,440,460,480,500,520,540,560,580,600,
     620,640,660,680,700,720,740,760,780,800,820,840,860,880,900,920,940,960,980,1000
   ];
-  const campThemes = [
-    "Trailblazer", "Map Reader", "Compass Keeper", "Summit Seeker", "Relic Hunter",
-    "Dungeon Delver", "Boss Breaker", "Realm Walker", "Horizon Chaser", "Crown Bearer"
+  const campNames = [
+    "Trailblazer", "Map Reader", "Compass Keeper", "Footpath Scout", "Campfire Starter",
+    "Ridge Runner", "Canyon Crosser", "Valley Voyager", "Timber Tracker", "Bridge Builder",
+    "Summit Seeker", "Relic Hunter", "Lantern Bearer", "Cavern Crawler", "Ruins Raider",
+    "Dungeon Delver", "Crypt Cracker", "Fortress Breacher", "Gatekeeper Bane", "Boss Breaker",
+    "Coastline Captain", "Reef Navigator", "Tide Tamer", "Storm Sailor", "Archipelago Ace",
+    "Dune Drifter", "Oasis Finder", "Mirage Chaser", "Sands Sovereign", "Pyramids Pioneer",
+    "Glacier Glider", "Frostbite Fighter", "Avalanche Dodger", "Tundra Titan", "Aurora Watcher",
+    "Volcano Venturer", "Magma Walker", "Obsidian Forger", "Ember Conqueror", "Caldera Champion",
+    "Jungle Explorer", "Canopy Climber", "Swamp Strider", "Bayou Boss", "Wilderness Warden",
+    "Skyline Soarer", "Cloud Strider", "Zephyr Rider", "Stratosphere Scout", "Horizon Chaser",
+    "Realm Walker", "Portal Hopper", "Rift Raider", "Starlight Seeker", "Nebula Nomad",
+    "Cosmos Conqueror", "Mythic Wayfarer", "Eternal Cartographer", "Crown Bearer", "Campaign Sovereign"
   ];
   campMilestones.forEach((n, i) => {
-    push(`camp_clear_${n}`, "campaign", "🗺️", `${campThemes[i % campThemes.length]} ${i + 1}`, `Clear ${n} Campaign levels.`, false);
+    push(`camp_clear_${n}`, "campaign", "🗺️", campNames[i], `Clear ${n} Campaign levels.`, false);
   });
 
   // 2. Qu0x9 Milestones (60)
-  const q9Themes = [
+  const q9Names = [
     "Nine-Sided Mind", "Big Digit Rookie", "Triple Trio", "High Roller", "Dice Alchemist",
-    "Big Digit Boss", "Affix Survivor", "Nonagon Knight", "Cloud Nine Tactician", "Master of Nine"
+    "Seven-Up Starter", "Eight-Ball Breaker", "Nine-Lives Novice", "Expanded Die Explorer", "Heavy Pip Handler",
+    "Double-Digit Dreamer", "Big Face Believer", "Nonagon Squire", "Octagon Outlaw", "Heptagon Hero",
+    "High Pip Hustler", "Power Roll Prodigy", "Loaded Luck", "Dice Forger", "Big Digit Boss",
+    "Affix Apprentice", "Modifier Maverick", "Rule Bender", "Twist Tamer", "Chaos Calibrator",
+    "Affix Survivor", "Hazard Handler", "Constraint Crusher", "Limit Breaker", "Rulebook Rebel",
+    "Nonagon Knight", "Ninefold Tactician", "Pip Architect", "Factor Fanatic", "Product Pioneer",
+    "Exponent Enforcer", "Factorial Forger", "Bracket Baron", "Operator Overlord", "Equation Engineer",
+    "Cloud Nine Tactician", "Ninth Dimension", "Apex Roller", "Grand Polyhedron", "Titanium Tumbler",
+    "Platinum Pips", "Diamond Die", "Obsidian Cube", "Astral Roller", "Cosmic Tumbler",
+    "Nonagon Paladin", "Nine-Star General", "High-Value Virtuoso", "Supreme Calculator", "Infinite Roll",
+    "Mythic Nine", "Transcendent Tactician", "Immortal Roller", "Master of Nine", "Qu0x9 Ascendant"
   ];
   campMilestones.forEach((n, i) => {
-    push(`qu0x9_clear_${n}`, "qu0x9", "🔢", `${q9Themes[i % q9Themes.length]} ${i + 1}`, `Clear ${n} Qu0x9 levels.`, false);
+    push(`qu0x9_clear_${n}`, "qu0x9", "🔢", q9Names[i], `Clear ${n} Qu0x9 levels.`, false);
   });
 
   // 3. Daily Solves (20), Weekly 100 Progress (15), Daily Streaks (15) = 50
   const dailyMilestones = [1,2,3,5,7,10,15,20,25,30,40,50,60,75,90,100,125,150,175,200];
-  const dailyFlavors = [
+  const dailyNames = [
     "Morning Coffee", "Brain Stretcher", "Habit Forming", "No Skip Day", "Alarm Clock Rival",
-    "Lunch Break Legend", "Routine Royalty", "Calendar Collector", "Daily Ritual", "Clockwork Mind"
+    "Lunch Break Legend", "Routine Royalty", "Calendar Collector", "Daily Ritual", "Clockwork Mind",
+    "Sunrise Solver", "Espresso Shot", "Deskside Ritual", "Steady Cadence", "Weekday Warrior",
+    "Weekend Regular", "Datebook Devotee", "Chronicle Keeper", "Year-Round Ace", "Timeless Legend"
   ];
   dailyMilestones.forEach((n, i) => {
-    push(`daily_solve_${n}`, "daily", "📅", `${dailyFlavors[i % dailyFlavors.length]} #${i + 1}`, `Solve ${n} Daily puzzle${n === 1 ? "" : "s"}.`, false);
+    push(`daily_solve_${n}`, "daily", "📅", dailyNames[i], `Solve ${n} Daily puzzle${n === 1 ? "" : "s"}.`, false);
   });
 
   const w100Milestones = [5,10,15,20,25,30,40,50,60,70,75,80,85,90,100];
