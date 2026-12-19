@@ -3252,3 +3252,40 @@ body.theme-dark .sb-manual-die-input {
   font-weight: 700;
   letter-spacing: 0.02em;
 }
+
+.mode-tab[data-mode="dive"].active {
+  background: linear-gradient(135deg, #3a0ca3, #111827);
+  box-shadow: 0 2px 9px rgba(58, 12, 163, 0.75);
+}
+
+.dive-header-row {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 0.55em;
+}
+
+.dive-badge {
+  background: #1b1b2f;
+  color: #e0fbfc;
+  border: 1.5px solid #4cc9f0;
+  padding: 0.25em 0.65em;
+  border-radius: 8px;
+  font-weight: 800;
+  font-size: 0.88em;
+}
+
+.dive-actions-row {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 0.45em;
+}
+
+.dive-hint {
+  font-size: 0.84em;
+  color: #334155;
+  font-weight: 600;
+}
