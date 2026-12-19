@@ -10117,7 +10117,8 @@ function recordWinExpressionAchievements(expr, solvedVal) {
     if (wasFirstTry) {
       achSession.campQ9CleanStreak++;
       if (achSession.campQ9CleanStreak >= 5) unlockAchievement("easy_flawless");
-    } else if (currentMode === "sandbox") {
+    }
+  } else if (currentMode === "sandbox") {
     const sbCnt = Math.max(incAchCounter("sandbox_solves", 1), Number(sandboxSolvedCount || 0));
     if (sbCnt >= 5) unlockAchievement("mode_sb_mad");
   }
