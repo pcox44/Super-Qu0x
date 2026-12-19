@@ -270,7 +270,6 @@
       </div>
     </div>
 
-
     <!-- SANDBOX MODE PANEL -->
     <div id="sandboxPanel" class="mode-panel hidden">
       <div class="sandbox-grid">
@@ -418,6 +417,12 @@
         <p><strong>Total Qu0x!s (All Modes):</strong> <span class="global-total-qu0x">0</span></p>
       </div>
 
+      <div class="scoreboard hidden" id="sandboxScoreboard">
+        <p><strong>Sandbox Qu0x!s Solved:</strong> <span id="sbSolvedCount">0</span></p>
+        <p><strong>Active Board Dice:</strong> <span id="sbDiceInfo">5 Dice</span></p>
+        <p><strong>Total Qu0x!s (All Modes):</strong> <span class="global-total-qu0x">0</span></p>
+      </div>
+    </div>
       <div class="scoreboard hidden" id="countdownScoreboard">
         <h3>⏳ Countdown High Score</h3>
         <div class="score-grid">
@@ -525,6 +530,7 @@
             <option value="math">🧮 Math & Ops</option>
             <option value="timed">⏱️ Timed & Sandbox</option>
             <option value="countdown">⏳ Countdown</option>
+            <option value="dive">🕳️ Dive</option>
           </select>
           <select id="achStateFilter" class="ach-filter-select">
             <option value="all">All</option>
