@@ -277,7 +277,15 @@ ${expr}`);
 // ==================== QU0X9 MODE (1,000 LEVELS, DICE 1–9) ====================
 const TOTAL_QU0X9_LEVELS = 1000;
 const QU0X9_LEVELS_PER_WORLD = 50;
-let currentQu0x9LevelIdx = 0; // 0..999
+let currentQu0x9LevelIdx = (() => {
+  try {
+    const saved = Number(localStorage.getItem("qu0x9CurrentLevel"));
+    if (Number.isInteger(saved) && saved >= 0 && saved < TOTAL_QU0X9_LEVELS) return saved;
+  } catch (e) {}
+  const clearedKeys = Object.keys(JSON.parse(localStorage.getItem("qu0x9Cleared") || "{}")).map(Number).filter(Number.isFinite);
+  if (clearedKeys.length) return Math.min(TOTAL_QU0X9_LEVELS - 1, Math.max(...clearedKeys) + 1);
+  return 0;
+})(); // 0..999
 let qu0x9ClearedLevels = JSON.parse(localStorage.getItem("qu0x9Cleared") || "{}");
 
 function getQu0x9LevelConfig(levelIdx) {
@@ -317,6 +325,7 @@ function populateQu0x9WorldSelect() {
 
 function startQu0x9Level(levelIdx) {
   currentQu0x9LevelIdx = Math.max(0, Math.min(TOTAL_QU0X9_LEVELS - 1, levelIdx));
+  try { localStorage.setItem("qu0x9CurrentLevel", String(currentQu0x9LevelIdx)); } catch (e) {}
   renderGame(currentDay);
 }
 
@@ -3474,7 +3483,7 @@ function submit() {
   if (currentMode === "qu0x9") {
     qu0x9ClearedLevels[currentQu0x9LevelIdx] = true;
     checkProgressAchievements();
-    localStorage.setItem("qu0x9Cleared", JSON.stringify(qu0x9ClearedLevels));
+    localStorage.setItem("qu0x9Cleared", JSON.stringify(qu0x9ClearedLevels)); try { localStorage.setItem("qu0x9CurrentLevel", String(Math.min(TOTAL_QU0X9_LEVELS - 1, currentQu0x9LevelIdx + 1))); } catch (e) {}
     playSoundFX("win_daily");
     const nextLvl = Math.min(TOTAL_QU0X9_LEVELS - 1, currentQu0x9LevelIdx + 1);
     startQu0x9Level(nextLvl);
