@@ -8,6 +8,7 @@ const QU0X_DATA_KEYS = [
   "qu0xBestEliteScores",
   "qu0xLockedDailyGolfDays",
   "qu0xTimedRecords",
+  "qu0xCountdownRecords",
   "qu0xCampaignStars",
   "qu0xSandboxSolved",
   "qu0xGolfStats",
@@ -566,6 +567,17 @@ let timedSolvedCount = 0;
 let timedStartTime = 0;
 let timedPenaltyMs = 0;
 let timedInterval = null;
+
+// Countdown Mode State & Storage (60s start, +30s per solve, -5s per skip)
+let countdownRecords = JSON.parse(
+  localStorage.getItem("qu0xCountdownRecords") || '{"bestSolves":0,"mostTimeLeftMs":0}'
+);
+if (typeof countdownRecords.bestSolves !== "number") countdownRecords.bestSolves = 0;
+if (typeof countdownRecords.mostTimeLeftMs !== "number") countdownRecords.mostTimeLeftMs = 0;
+let countdownActive = false;
+let countdownSolves = 0;
+let countdownEndTime = 0;
+let countdownInterval = null;
 
 // Campaign Mode (1,000 Levels - 1/2/3 Stars)
 const TOTAL_CAMPAIGN_LEVELS = 1000;
@@ -2355,6 +2367,10 @@ function generatePuzzle(day) {
     const puzzle = generateSolvablePuzzle({ minTarget: 1, maxTarget: 100 });
     diceValues = puzzle.dice;
     target = puzzle.target;
+  } else if (currentMode === "countdown") {
+    const puzzle = generateSolvablePuzzle({ minTarget: 1, maxTarget: 100 });
+    diceValues = puzzle.dice;
+    target = puzzle.target;
   } else if (currentMode === "campaign") {
     const cfg = getCampaignLevelConfig(currentCampaignIdx);
     const rule = cfg.rule;
@@ -2669,6 +2685,9 @@ function handleDieClick(idx, dieElement) {
   if (currentMode === "timed" && !timedActive) {
     startTimedRun();
   }
+  if (currentMode === "countdown" && !countdownActive) {
+    startCountdownRun();
+  }
 
   if (currentMode === "reverse") {
     if (usedDice.includes(idx)) {
@@ -2740,6 +2759,9 @@ function addToExpression(char) {
   if (isCurrentPuzzleLocked()) return;
   if (currentMode === "timed" && !timedActive) {
     startTimedRun();
+  }
+  if (currentMode === "countdown" && !countdownActive) {
+    startCountdownRun();
   }
 
   if (isSlotMode()) return;
@@ -3469,6 +3491,17 @@ function submit() {
     return;
   }
 
+  if (currentMode === "countdown") {
+    if (!countdownActive) return;
+    countdownSolves++;
+    countdownEndTime += 30000;
+    document.getElementById("countdownScore").innerText = String(countdownSolves);
+    updateCountdownClockDisplay();
+    checkProgressAchievements();
+    loadNextTimedBoard();
+    return;
+  }
+
   if (currentMode === "campaign") {
     const cleanExprLen = expressionBox.innerText.replace(/\s+/g, "").length;
     const hasParens = expressionBox.innerText.includes("(");
@@ -3690,6 +3723,106 @@ document.getElementById("startTimedBtn").addEventListener("click", () => {
 document.getElementById("skipTimedBtn").addEventListener("click", () => {
   if (!timedActive) return;
   timedPenaltyMs += 5000;
+  loadNextTimedBoard();
+});
+
+// ==================== COUNTDOWN MODE ENGINE (60s + 30s/solve) ====================
+function getCountdownRemainingMs() {
+  if (!countdownActive) return 0;
+  return Math.max(0, countdownEndTime - Date.now());
+}
+
+function updateCountdownClockDisplay() {
+  const clockEl = document.getElementById("countdownClock");
+  if (!clockEl) return;
+  const rem = getCountdownRemainingMs();
+  clockEl.innerText = formatTimeMs(rem);
+}
+
+function updateCountdownScoreboard() {
+  const bestEl = document.getElementById("countdownBestRecord");
+  const recBestEl = document.getElementById("recCountdownBest");
+  const recTimeEl = document.getElementById("recCountdownTime");
+  if (bestEl) bestEl.innerText = String(countdownRecords.bestSolves || 0);
+  if (recBestEl) recBestEl.innerText = String(countdownRecords.bestSolves || 0);
+  if (recTimeEl) {
+    recTimeEl.innerText = countdownRecords.mostTimeLeftMs > 0
+      ? formatTimeMs(countdownRecords.mostTimeLeftMs)
+      : "--:--.-";
+  }
+}
+
+function startCountdownRun() {
+  if (countdownInterval) clearInterval(countdownInterval);
+  countdownSolves = 0;
+  countdownEndTime = Date.now() + 60000;
+  countdownActive = true;
+
+  document.getElementById("startCountdownBtn").innerText = "🔄 Restart";
+  document.getElementById("skipCountdownBtn").classList.remove("hidden");
+  document.getElementById("countdownScore").innerText = "0";
+  updateCountdownClockDisplay();
+  updateCountdownScoreboard();
+
+  countdownInterval = setInterval(() => {
+    const rem = getCountdownRemainingMs();
+    updateCountdownClockDisplay();
+    if (rem <= 0) {
+      finishCountdownRun();
+    }
+  }, 100);
+}
+
+function finishCountdownRun() {
+  if (countdownInterval) {
+    clearInterval(countdownInterval);
+    countdownInterval = null;
+  }
+  const wasActive = countdownActive;
+  countdownActive = false;
+
+  const finalRemMs = Math.max(0, countdownEndTime - Date.now());
+  document.getElementById("countdownClock").innerText = formatTimeMs(finalRemMs);
+  document.getElementById("skipCountdownBtn").classList.add("hidden");
+  document.getElementById("startCountdownBtn").innerText = "▶ Start Countdown";
+
+  if (!wasActive) return;
+
+  const prevBest = countdownRecords.bestSolves || 0;
+  let isNewHighScore = false;
+  if (countdownSolves > prevBest) {
+    countdownRecords.bestSolves = countdownSolves;
+    countdownRecords.mostTimeLeftMs = Math.max(countdownRecords.mostTimeLeftMs || 0, finalRemMs);
+    isNewHighScore = true;
+  } else if (countdownSolves === prevBest && finalRemMs > (countdownRecords.mostTimeLeftMs || 0)) {
+    countdownRecords.mostTimeLeftMs = finalRemMs;
+  }
+  localStorage.setItem("qu0xCountdownRecords", JSON.stringify(countdownRecords));
+
+  updateCountdownScoreboard();
+  if (countdownSolves > 0) animateQu0x(countdownSolves * 37);
+
+  setTimeout(() => {
+    alert(
+      `${isNewHighScore ? "🏆 NEW COUNTDOWN HIGH SCORE! " : "⏳ Time's Up! "}\n` +
+      `Solves: ${countdownSolves} (High Score: ${countdownRecords.bestSolves})`
+    );
+  }, 150);
+}
+
+document.getElementById("startCountdownBtn").addEventListener("click", () => {
+  renderGame(0);
+  startCountdownRun();
+});
+
+document.getElementById("skipCountdownBtn").addEventListener("click", () => {
+  if (!countdownActive) return;
+  countdownEndTime -= 5000;
+  if (countdownEndTime <= Date.now()) {
+    finishCountdownRun();
+    return;
+  }
+  updateCountdownClockDisplay();
   loadNextTimedBoard();
 });
 
@@ -5152,6 +5285,11 @@ function switchMode(newMode) {
     timedInterval = null;
     timedActive = false;
   }
+  if (countdownInterval) {
+    clearInterval(countdownInterval);
+    countdownInterval = null;
+    countdownActive = false;
+  }
 
   currentMode = newMode;
   dailyGolfReplayingDay = null;
@@ -5188,6 +5326,7 @@ function switchMode(newMode) {
   targetBox.classList.toggle("hidden", newMode === "weekly100");
   document.getElementById("qu0x9Panel").classList.toggle("hidden", newMode !== "qu0x9");
   document.getElementById("timedPanel").classList.toggle("hidden", newMode !== "timed");
+  document.getElementById("countdownPanel").classList.toggle("hidden", newMode !== "countdown");
   document.getElementById("campaignPanel").classList.toggle("hidden", newMode !== "campaign");
   document.getElementById("golfPanel").classList.toggle("hidden", newMode !== "golf");
   document.getElementById("sandboxPanel").classList.toggle("hidden", newMode !== "sandbox");
@@ -5199,6 +5338,7 @@ function switchMode(newMode) {
   document.getElementById("weekly100Scoreboard").classList.toggle("hidden", newMode !== "weekly100");
   document.getElementById("qu0x9Scoreboard").classList.toggle("hidden", newMode !== "qu0x9");
   document.getElementById("timedScoreboard").classList.toggle("hidden", newMode !== "timed");
+  document.getElementById("countdownScoreboard").classList.toggle("hidden", newMode !== "countdown");
   document.getElementById("campaignScoreboard").classList.toggle("hidden", newMode !== "campaign");
   document.getElementById("golfScoreboard").classList.toggle("hidden", newMode !== "golf");
   document.getElementById("sandboxScoreboard").classList.toggle("hidden", newMode !== "sandbox");
@@ -5231,6 +5371,13 @@ function switchMode(newMode) {
     document.getElementById("timedClock").innerText = "00:00.0";
     document.getElementById("startTimedBtn").innerText = "▶ Start";
     document.getElementById("skipTimedBtn").classList.add("hidden");
+  }
+  if (newMode === "countdown") {
+    document.getElementById("countdownScore").innerText = "0";
+    document.getElementById("countdownClock").innerText = "01:00.0";
+    document.getElementById("startCountdownBtn").innerText = "▶ Start Countdown";
+    document.getElementById("skipCountdownBtn").classList.add("hidden");
+    updateCountdownScoreboard();
   }
 
   renderGame(currentDay);
@@ -6416,7 +6563,7 @@ function recordWinExpressionAchievements(expr, solvedVal) {
 
   const modeMask = incAchCounter(`mode_played_${currentMode}`, 1);
   if (modeMask >= 1) {
-    const allModes = ["daily", "reverse", "elite", "dailygolf", "weekly100", "campaign", "qu0x9", "golf", "timed", "sandbox"];
+    const allModes = ["daily", "reverse", "elite", "dailygolf", "weekly100", "campaign", "qu0x9", "golf", "timed", "countdown", "sandbox"];
     const playedCount = allModes.filter(m => getAchCounter(`mode_played_${m}`) > 0).length;
     if (playedCount >= 5) unlockAchievement("mode_hopper");
   }

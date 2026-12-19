@@ -56,6 +56,7 @@
           <button class="mode-tab" data-mode="qu0x9">🔢 Qu0x9</button>
           <button class="mode-tab" data-mode="golf">⛳ Golf (18)</button>
           <button class="mode-tab" data-mode="timed">⏱️ Timed</button>
+          <button class="mode-tab" data-mode="countdown">⏳ Countdown</button>
           <button class="mode-tab" data-mode="sandbox">🧪 Sandbox</button>
         </div>
       </div>
@@ -75,6 +76,7 @@
         <li data-modes="campaign"><strong>🗺️ Campaign:</strong> 1,000 procedural mutator levels across 20 Worlds (Level 1 of every World unlocked!) — earn up to 3 stars per stage and unlock your way through all 1,000 levels.</li>
         <li data-modes="qu0x9"><strong>🔢 Qu0x9:</strong> 1,000 procedural levels using 5 dice rolled from <strong>1–9</strong> with rotating affixes throughout every 50-level set and a full 1,000-level browser!</li>
         <li data-modes="timed"><strong>⏱️ Timed:</strong> Sprint through 5, 10, 15, 25, or 50 Qu0x!s as fast as possible against the clock (skipping adds a <strong>+5s</strong> penalty).</li>
+        <li data-modes="countdown"><strong>⏳ Countdown:</strong> Start with <strong>1:00.0</strong> and earn <strong>+30s</strong> for every solve until time runs out. Chase your highest solve count!</li>
         <li data-modes="golf"><strong>⛳ Golf (18):</strong> 25 full 18-hole courses — each with its own unique affix, stroke-tiered scoring, hole retries, and auto-saved mid-round progress! Costs: <code>+ − ( )</code> = 1, <code>* /</code> = 2, <code>^ !</code> = 3.</li>
         <li data-modes="sandbox"><strong>🧪 Sandbox:</strong> Build and share custom boards with your choice of dice count (3–6), manual dice values (1–9), target range, and operator locks.</li>
         <li data-modes="all"><strong>🏆 500 Secret Achievements:</strong> All 500 achievements are hidden until unlocked — discover them by playing across modes, hitting milestones, or pulling off wild math! Track them in <strong>📊 Stats</strong>.</li>
@@ -176,6 +178,19 @@
         <span><strong>Solved:</strong> <span id="timedProgress">0 / 5</span></span>
         <span><strong>Clock:</strong> <span id="timedClock">00:00.0</span></span>
         <span><strong>Best:</strong> <span id="timedBestRecord">--:--.-</span></span>
+      </div>
+    </div>
+
+    <!-- COUNTDOWN MODE PANEL -->
+    <div id="countdownPanel" class="mode-panel hidden">
+      <div class="timed-controls">
+        <button id="startCountdownBtn" class="action-pill-btn">▶ Start Countdown</button>
+        <button id="skipCountdownBtn" class="action-pill-btn secondary hidden">⏭ Skip (-5s)</button>
+      </div>
+      <div class="timed-hud">
+        <span><strong>Solves:</strong> <span id="countdownScore">0</span></span>
+        <span><strong>Time Left:</strong> <span id="countdownClock">01:00.0</span></span>
+        <span><strong>High Score:</strong> <span id="countdownBestRecord">0</span></span>
       </div>
     </div>
 
@@ -403,6 +418,13 @@
         <p><strong>Total Qu0x!s (All Modes):</strong> <span class="global-total-qu0x">0</span></p>
       </div>
     </div>
+      <div class="scoreboard hidden" id="countdownScoreboard">
+        <h3>⏳ Countdown High Score</h3>
+        <div class="score-grid">
+          <div>Best Solves: <strong id="recCountdownBest">0</strong></div>
+          <div>Most Time Left: <strong id="recCountdownTime">--:--.-</strong></div>
+        </div>
+      </div>
   </main>
 
   <!-- STATS, CALENDAR HEATMAP & ACHIEVEMENTS MODAL -->
@@ -502,6 +524,7 @@
             <option value="qu0x9">🔢 Qu0x9</option>
             <option value="math">🧮 Math & Ops</option>
             <option value="timed">⏱️ Timed & Sandbox</option>
+            <option value="countdown">⏳ Countdown</option>
           </select>
           <select id="achStateFilter" class="ach-filter-select">
             <option value="all">All</option>
