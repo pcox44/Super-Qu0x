@@ -588,6 +588,9 @@ let browserWorldIdx = 0;
 
 // Sandbox Mode State & Storage
 let sandboxSolvedCount = Number(localStorage.getItem("qu0xSandboxSolved") || 0);
+let diveState = loadDiveData();
+let diveTarget = -25;
+let diveCurrentDepth = 0;
 
 // ==================== 20 GOLF COURSES x 18 HOLES (EVERY COURSE HAS AN AFFIX!) ====================
 const golfCourses = [
@@ -2432,6 +2435,13 @@ function generatePuzzle(day) {
     activeConstraints = null;
   } else if (currentMode === "qu0x9") {
     buildQu0x9Board();
+  } else if (currentMode === "dive") {
+    const puzzle = generateSolvablePuzzle({ diceCount: 5, minTarget: 1, maxTarget: 120, allowFact: true });
+    diceValues = puzzle.dice;
+    requiredDiceCount = 5;
+    const scale = Math.min(1000000, Math.max(1, Math.floor(1 + diveState.ascensions * 12 + diveState.chain * 5)));
+    diveTarget = -Math.max(5, Math.round(puzzle.target * (scale > 20 ? 1 + (puzzle.target % 7) * 50 : 1)));
+    target = diveTarget;
   } else if (currentMode === "sandbox") {
     generateSandboxBoard();
   }
@@ -2961,6 +2971,7 @@ function evaluateExpression() {
     evaluationBox.innerText = Number.isFinite(result)
       ? (Number.isInteger(result) ? result : Number(result.toFixed(4)))
       : "?";
+    if (currentMode === "dive" && Number.isFinite(result) && result < 0) unlockAchievement("dive_first_neg");
 
     if (!isNaN(result) && typeof target === "number") {
       const score = Math.abs(Number(result) - target);
@@ -5271,6 +5282,7 @@ function renderGame(day) {
   if (currentMode === "golf") renderGolfUI();
   if (currentMode === "weekly100") renderWeekly100UI();
   if (currentMode === "qu0x9") renderQu0x9UI();
+  if (currentMode === "dive") renderDiveUI();
 
   updateConstraintButtonStates();
   updateDailyModeTabStyles();
@@ -5335,6 +5347,7 @@ function switchMode(newMode) {
   document.getElementById("countdownPanel").classList.toggle("hidden", newMode !== "countdown");
   document.getElementById("campaignPanel").classList.toggle("hidden", newMode !== "campaign");
   document.getElementById("golfPanel").classList.toggle("hidden", newMode !== "golf");
+  document.getElementById("divePanel").classList.toggle("hidden", newMode !== "dive");
   document.getElementById("sandboxPanel").classList.toggle("hidden", newMode !== "sandbox");
 
   document.getElementById("dailyScoreboard").classList.toggle("hidden", newMode !== "daily");
@@ -5347,6 +5360,7 @@ function switchMode(newMode) {
   document.getElementById("countdownScoreboard").classList.toggle("hidden", newMode !== "countdown");
   document.getElementById("campaignScoreboard").classList.toggle("hidden", newMode !== "campaign");
   document.getElementById("golfScoreboard").classList.toggle("hidden", newMode !== "golf");
+  document.getElementById("diveScoreboard").classList.toggle("hidden", newMode !== "dive");
   document.getElementById("sandboxScoreboard").classList.toggle("hidden", newMode !== "sandbox");
 
   if (isDayMode) {
@@ -6310,6 +6324,61 @@ function buildAll512Achievements() {
   return list;
 }
 
+function renderDiveUI() {
+  const depthEl = document.getElementById("diveDepthBadge");
+  const bestEl = document.getElementById("diveBestBadge");
+  const multEl = document.getElementById("diveMultBadge");
+  const chainEl = document.getElementById("diveChainBadge");
+  const sbDepth = document.getElementById("diveSbDepth");
+  const sbBest = document.getElementById("diveSbBest");
+  const sbAsc = document.getElementById("diveSbAscensions");
+  if (depthEl) depthEl.innerText = `🕳️ Depth: ${formatKrillionNumber(diveCurrentDepth)}`;
+  if (bestEl) bestEl.innerText = `🏆 Best: ${formatKrillionNumber(diveState.bestDepth)}`;
+  if (multEl) multEl.innerText = `⚡ Mult: ${diveState.multiplier.toFixed(1)}x`;
+  if (chainEl) chainEl.innerText = `⛓️ Chain: ${diveState.chain}`;
+  if (sbDepth) sbDepth.innerText = formatKrillionNumber(diveCurrentDepth);
+  if (sbBest) sbBest.innerText = formatKrillionNumber(diveState.bestDepth);
+  if (sbAsc) sbAsc.innerText = String(diveState.ascensions);
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const nextBtn = document.getElementById("diveNextTargetBtn");
+  const ascBtn = document.getElementById("diveAscendBtn");
+  const rstBtn = document.getElementById("diveResetBtn");
+  if (nextBtn) {
+    nextBtn.addEventListener("click", () => {
+      if (currentMode === "dive") renderGame(currentDay);
+    });
+  }
+  if (ascBtn) {
+    ascBtn.addEventListener("click", () => {
+      if (diveCurrentDepth > -100) {
+        alert("Reach depth -100 or deeper before ascending!");
+        return;
+      }
+      const bonus = Math.max(0.5, Number((Math.abs(diveCurrentDepth) / 250).toFixed(1)));
+      diveState.ascensions += 1;
+      diveState.multiplier = Number((diveState.multiplier + bonus).toFixed(1));
+      diveState.chain = 0;
+      diveCurrentDepth = 0;
+      saveDiveData(diveState);
+      unlockAchievement("dive_ascend_reset");
+      renderDiveUI();
+      renderGame(currentDay);
+      alert(`🫧 Ascended! Multiplier is now ${diveState.multiplier.toFixed(1)}x.`);
+    });
+  }
+  if (rstBtn) {
+    rstBtn.addEventListener("click", () => {
+      diveCurrentDepth = 0;
+      diveState.chain = 0;
+      saveDiveData(diveState);
+      renderDiveUI();
+      renderGame(currentDay);
+    });
+  }
+});
+
 const ALL_512_ACHIEVEMENTS = buildAll512Achievements();
 
 // ==================== SESSION TRACKERS FOR SECRET ACHIEVEMENTS ====================
@@ -6661,6 +6730,13 @@ function recordWinExpressionAchievements(expr, solvedVal) {
       achSession.campQ9CleanStreak++;
       if (achSession.campQ9CleanStreak >= 5) unlockAchievement("easy_flawless");
     }
+  } else if (currentMode === "dive") {
+    const puzzle = generateSolvablePuzzle({ diceCount: 5, minTarget: 1, maxTarget: 120, allowFact: true });
+    diceValues = puzzle.dice;
+    requiredDiceCount = 5;
+    const scale = Math.min(1000000, Math.max(1, Math.floor(1 + diveState.ascensions * 12 + diveState.chain * 5)));
+    diveTarget = -Math.max(5, Math.round(puzzle.target * (scale > 20 ? 1 + (puzzle.target % 7) * 50 : 1)));
+    target = diveTarget;
   } else if (currentMode === "sandbox") {
     const sbCnt = Math.max(incAchCounter("sandbox_solves", 1), Number(sandboxSolvedCount || 0));
     if (sbCnt >= 5) unlockAchievement("mode_sb_mad");
