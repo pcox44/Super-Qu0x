@@ -5141,7 +5141,7 @@ function renderGame(day) {
 function updateModeRulesList(mode) {
   document.querySelectorAll("#modeRulesList li").forEach(li => {
     const modes = (li.getAttribute("data-modes") || "").split(/\s+/);
-    const show = modes.includes(mode);
+    const show = modes.includes("all") || modes.includes(mode);
     li.classList.toggle("hidden", !show);
   });
 }
@@ -5686,8 +5686,8 @@ function incAchCounter(key, by = 1) {
 
 function buildAll500Achievements() {
   const list = [];
-  const push = (id, cat, icon, title, desc, isHidden = false) => {
-    list.push({ id, cat, icon, title, desc, isHidden });
+  const push = (id, cat, icon, title, desc) => {
+    list.push({ id, cat, icon, title, desc, isHidden: true });
   };
 
   // =========================================================================
@@ -6818,12 +6818,6 @@ function renderAchievementsUI() {
     const count = Object.keys(unlockedAchievements).length;
     label.innerText = `(${count} / ${ALL_500_ACHIEVEMENTS.length})`;
   }
-  const secretLabel = document.getElementById("achSecretLabel");
-  if (secretLabel) {
-    const secretTotal = ALL_500_ACHIEVEMENTS.filter(a => a.isHidden).length;
-    const secretUnlocked = ALL_500_ACHIEVEMENTS.filter(a => a.isHidden && Boolean(unlockedAchievements[a.id])).length;
-    secretLabel.innerText = `🤫 Secret: ${secretUnlocked} / ${secretTotal}`;
-  }
   if (!grid) return;
   const q = (document.getElementById("achSearchInput")?.value || "").trim().toLowerCase();
   const cat = document.getElementById("achCatFilter")?.value || "all";
@@ -6834,10 +6828,8 @@ function renderAchievementsUI() {
     if (cat !== "all" && a.cat !== cat) return false;
     if (state === "unlocked" && !isU) return false;
     if (state === "locked" && isU) return false;
-    if (state === "secret" && !a.isHidden) return false;
     if (q) {
-      const showDesc = isU || !a.isHidden;
-      const hay = (a.title + " " + (showDesc ? a.desc : "")).toLowerCase();
+      const hay = (a.title + " " + (isU ? a.desc : "")).toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -6846,14 +6838,13 @@ function renderAchievementsUI() {
   grid.innerHTML = "";
   for (const a of filtered) {
     const isU = Boolean(unlockedAchievements[a.id]);
-    const showDesc = isU || !a.isHidden;
     const card = document.createElement("div");
-    card.className = "ach-card" + (isU ? " unlocked" : "") + (!isU && a.isHidden ? " mystery" : "");
+    card.className = "ach-card" + (isU ? " unlocked" : " mystery");
     card.innerHTML = `
-      <div class="ach-card-icon">${isU ? a.icon : (a.isHidden ? "❓" : "🔒")}</div>
+      <div class="ach-card-icon">${isU ? a.icon : "❓"}</div>
       <div>
         <div class="ach-card-title">${a.title}</div>
-        <div class="ach-card-desc">${showDesc ? a.desc : "??? — Mystery achievement (unlock to reveal)"}</div>
+        <div class="ach-card-desc">${isU ? a.desc : "??? — Secret achievement (unlock to reveal)"}</div>
       </div>
     `;
     grid.appendChild(card);
