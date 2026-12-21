@@ -1,8 +1,8 @@
 // ==================== USER ACCOUNT & PROFILE STORAGE ENGINE ====================
 const QU0X_DATA_KEYS = [
-  "lockedDays",
-  "bestScores",
-  "QjuiceLevels",
+  "qu0xMain_lockedDays",
+  "qu0xMain_bestScores",
+  "qu0xMain_QjuiceLevels",
   "qu0xLockedReverseDays",
   "qu0xLockedEliteDays",
   "qu0xBestEliteScores",
@@ -15,8 +15,15 @@ const QU0X_DATA_KEYS = [
   "qu0xGolfInProgress",
   "qu0xWeekly100Data",
   "qu0x9Cleared",
-  "qu0x9CurrentLevel"
+  "qu0x9CurrentLevel",
+  "qu0xUnlockedAchievements",
+  "qu0xAchCounters",
+  "qu0xAchProgress",
+  "qu0xLastActiveDate",
+  "qu0xLastSolveDay"
 ];
+// Saves made before achievements were stored per profile don't have these keys
+const QU0X_ACH_KEYS = QU0X_DATA_KEYS.slice(-5);
 
 let currentUserProfile = JSON.parse(localStorage.getItem("qu0xCurrentUser") || "null");
 let allUserAccounts = JSON.parse(localStorage.getItem("qu0xUserAccounts") || "{}");
@@ -34,7 +41,7 @@ function applyProgressSnapshot(snapshot) {
   QU0X_DATA_KEYS.forEach(k => {
     if (snapshot && snapshot[k] !== undefined && snapshot[k] !== null) {
       localStorage.setItem(k, snapshot[k]);
-    } else {
+    } else if (!QU0X_ACH_KEYS.includes(k) || !snapshot || Object.keys(snapshot).length === 0) {
       localStorage.removeItem(k);
     }
   });
@@ -420,7 +427,7 @@ function renderQu0x9UI() {
   const nextBtn = document.getElementById("nextQu0x9LvlBtn");
 
   if (worldBadge) {
-    worldBadge.innerText = `Qu0x9 • World ${cfg.worldIdx + 1} • ${cfg.worldName}${cfg.isBoss ? " • 👑 BOSS" : ""}`;
+    worldBadge.innerText = `Qu0x9 • World ${cfg.worldIdx + 1} • ${cfg.worldName}`;
   }
   if (stageTitle) {
     stageTitle.innerText = `Level ${currentQu0x9LevelIdx + 1} / ${TOTAL_QU0X9_LEVELS}`;
@@ -445,13 +452,12 @@ let usedDice = [];
 let diceValues = [];
 let requiredDiceCount = 5;
 let target = null;
-let currentStarThreshold = 9;
 let activeConstraints = null;
 
 // Daily Qu0x! Storage
-let lockedDays = JSON.parse(localStorage.getItem("lockedDays") || "{}");
-let bestScores = JSON.parse(localStorage.getItem("bestScores") || "{}");
-let juiceLevels = JSON.parse(localStorage.getItem("QjuiceLevels") || "{}");
+let lockedDays = JSON.parse(localStorage.getItem("qu0xMain_lockedDays") || "{}");
+let bestScores = JSON.parse(localStorage.getItem("qu0xMain_bestScores") || "{}");
+let juiceLevels = JSON.parse(localStorage.getItem("qu0xMain_QjuiceLevels") || "{}");
 let lastValidJuiceFill = 0;
 
 // Daily !x0uQ Storage & State
@@ -593,7 +599,7 @@ let countdownSolves = 0;
 let countdownEndTime = 0;
 let countdownInterval = null;
 
-// Campaign Mode (1,000 Levels - 1/2/3 Stars)
+// Campaign Mode (1,000 Levels - levels)
 const TOTAL_CAMPAIGN_LEVELS = 1000;
 const LEVELS_PER_WORLD = 50;
 let campaignStars = JSON.parse(localStorage.getItem("qu0xCampaignStars") || "{}");
@@ -605,30 +611,30 @@ let sandboxSolvedCount = Number(localStorage.getItem("qu0xSandboxSolved") || 0);
 
 // ==================== 20 GOLF COURSES x 18 HOLES (EVERY COURSE HAS AN AFFIX!) ====================
 const golfCourses = [
-  { id: "meadows", name: "🌿 1. Emerald Meadows", desc: "Two-Club Challenge • Use at most 2 distinct operator types (+, −, *, /, ^, !, ( )) per hole (targets 15–95).", ruleTag: "🏌️ Two-Club (Max 2 Distinct Ops)", seedBase: 10177, diceCount: 5, minTarget: 15, maxTarget: 95, blockedOps: [], requiredOps: [], maxOps: {}, maxDistinctOps: 2, parOffset: 3 },
-  { id: "casino", name: "🎰 2. Royal Casino", desc: "High-Stakes Sevens • Every target is a clean multiple of 7 (21–210) AND Addition (+) is blocked — hit sevens without nudging!", ruleTag: "🃏 Multiples of 7 (21–210) • 🚫 No +", seedBase: 20297, diceCount: 5, minTarget: 21, maxTarget: 210, blockedOps: ["+"], requiredOps: [], maxOps: {}, targetMultipleOf: 7, parOffset: 3 },
-  { id: "links", name: "🌬️ 3. Pebble Links", desc: "Coastal Winds • Must Use Parentheses ( ) on every hole — grouped shots required!", ruleTag: "⭐ Must Use ( )", seedBase: 20233, diceCount: 5, minTarget: 15, maxTarget: 105, blockedOps: [], requiredOps: ["("], maxOps: {}, parOffset: 3 },
-  { id: "highlands", name: "⛰️ 4. Highland Heather", desc: "Upward Moorland • Subtraction (−) is blocked — climb cleanly to target (18–120).", ruleTag: "🚫 No −", seedBase: 70713, diceCount: 5, minTarget: 18, maxTarget: 120, blockedOps: ["-"], requiredOps: [], maxOps: {}, parOffset: 3 },
-  { id: "canyon", name: "🏜️ 5. Red Rock Canyon", desc: "Power Shot Mesa • Must Use Exponent (^) on every hole (targets 60–210).", ruleTag: "⭐ Must Use ^", seedBase: 30347, diceCount: 5, minTarget: 60, maxTarget: 210, blockedOps: [], requiredOps: ["^"], maxOps: {}, parOffset: 3 },
-  { id: "volcano", name: "🌋 6. Caldera Crest", desc: "Magma Vents • Must Use Factorial (!) on every hole (targets 24–160).", ruleTag: "⭐ Must Use !", seedBase: 80831, diceCount: 5, minTarget: 24, maxTarget: 160, blockedOps: [], requiredOps: ["!"], maxOps: {}, parOffset: 3 },
-  { id: "skyline", name: "🏙️ 7. Metro Skyline", desc: "Double-Tap Towers • Must repeat at least one operator 2+ times per hole (targets 20–135).", ruleTag: "🔁 Double-Tap (Repeat an Op)", seedBase: 11131, diceCount: 5, minTarget: 20, maxTarget: 135, blockedOps: [], requiredOps: [], maxOps: {}, mustRepeatOp: true, parOffset: 3 },
-  { id: "atoll", name: "🏝️ 8. Four-Die Atoll", desc: "Island Sprint • 4 dice per hole & Max 1 Subtraction (−) for crisp precision (targets 8–72).", ruleTag: "🎲 4 Dice • ⚠️ Max 1 −", seedBase: 50581, diceCount: 4, minTarget: 8, maxTarget: 72, blockedOps: [], requiredOps: [], maxOps: { "-": 1 }, parOffset: 3 },
-  { id: "oasis", name: "🌴 9. Mirage Oasis", desc: "Exact Ratios • Must Use Division (/) on every hole (targets 10–95).", ruleTag: "⭐ Must Use /", seedBase: 16579, diceCount: 5, minTarget: 10, maxTarget: 95, blockedOps: [], requiredOps: ["/"], maxOps: {}, parOffset: 3 },
-  { id: "glacier", name: "❄️ 10. Frostbite Ridge", desc: "Frozen Bunker • Multiplication (*) is blocked — rely on +, −, /, and ^ (targets 12–95).", ruleTag: "🚫 No *", seedBase: 40459, diceCount: 5, minTarget: 12, maxTarget: 95, blockedOps: ["*"], requiredOps: [], maxOps: {}, parOffset: 3 },
-  { id: "zen", name: "🎋 11. Bamboo Gardens", desc: "Pure Arithmetic • No ^, !, or ( ) allowed — just +, −, *, and / (targets 10–85).", ruleTag: "🚫 No ^ ! ( )", seedBase: 90947, diceCount: 5, minTarget: 10, maxTarget: 85, blockedOps: ["^", "!", "(", ")"], requiredOps: [], maxOps: {}, parOffset: 3 },
+  { id: "zen", name: "🎋 1. Bamboo Gardens", desc: "Pure Arithmetic • No ^, !, or ( ) allowed — just +, −, *, and / (targets 10–85).", ruleTag: "🚫 No ^ ! ( )", seedBase: 90947, diceCount: 5, minTarget: 10, maxTarget: 85, blockedOps: ["^", "!", "(", ")"], requiredOps: [], maxOps: {}, parOffset: 3 },
+  { id: "meadows", name: "🌿 2. Emerald Meadows", desc: "Two-Club Challenge • Use at most 2 distinct operator types (+, −, *, /, ^, !, ( )) per hole (targets 15–95).", ruleTag: "🏌️ Two-Club (Max 2 Distinct Ops)", seedBase: 10177, diceCount: 5, minTarget: 15, maxTarget: 95, blockedOps: [], requiredOps: [], maxOps: {}, maxDistinctOps: 2, parOffset: 3 },
+  { id: "casino", name: "🎰 3. Royal Casino", desc: "High-Stakes Sevens • Every target is a clean multiple of 7 (21–210) AND Addition (+) is blocked — hit sevens without nudging!", ruleTag: "🃏 Multiples of 7 (21–210) • 🚫 No +", seedBase: 20297, diceCount: 5, minTarget: 21, maxTarget: 210, blockedOps: ["+"], requiredOps: [], maxOps: {}, targetMultipleOf: 7, parOffset: 3 },
+  { id: "links", name: "🌬️ 4. Pebble Links", desc: "Coastal Winds • Must Use Parentheses ( ) on every hole — grouped shots required!", ruleTag: "⭐ Must Use ( )", seedBase: 20233, diceCount: 5, minTarget: 15, maxTarget: 105, blockedOps: [], requiredOps: ["("], maxOps: {}, parOffset: 3 },
+  { id: "highlands", name: "⛰️ 5. Highland Heather", desc: "Upward Moorland • Subtraction (−) is blocked — climb cleanly to target (18–120).", ruleTag: "🚫 No −", seedBase: 70713, diceCount: 5, minTarget: 18, maxTarget: 120, blockedOps: ["-"], requiredOps: [], maxOps: {}, parOffset: 3 },
+  { id: "canyon", name: "🏜️ 6. Red Rock Canyon", desc: "Power Shot Mesa • Must Use Exponent (^) on every hole (targets 60–210).", ruleTag: "⭐ Must Use ^", seedBase: 30347, diceCount: 5, minTarget: 60, maxTarget: 210, blockedOps: [], requiredOps: ["^"], maxOps: {}, parOffset: 3 },
+  { id: "volcano", name: "🌋 7. Caldera Crest", desc: "Magma Vents • Must Use Factorial (!) on every hole (targets 24–160).", ruleTag: "⭐ Must Use !", seedBase: 80831, diceCount: 5, minTarget: 24, maxTarget: 160, blockedOps: [], requiredOps: ["!"], maxOps: {}, parOffset: 3 },
+  { id: "skyline", name: "🏙️ 8. Metro Skyline", desc: "Double-Tap Towers • Must repeat at least one operator 2+ times per hole (targets 20–135).", ruleTag: "🔁 Double-Tap (Repeat an Op)", seedBase: 11131, diceCount: 5, minTarget: 20, maxTarget: 135, blockedOps: [], requiredOps: [], maxOps: {}, mustRepeatOp: true, parOffset: 3 },
+  { id: "atoll", name: "🏝️ 9. Four-Die Atoll", desc: "Island Sprint • 4 dice per hole & Max 1 Subtraction (−) for crisp precision (targets 8–72).", ruleTag: "🎲 4 Dice • ⚠️ Max 1 −", seedBase: 50581, diceCount: 4, minTarget: 8, maxTarget: 72, blockedOps: [], requiredOps: [], maxOps: { "-": 1 }, parOffset: 3 },
+  { id: "oasis", name: "🌴 10. Mirage Oasis", desc: "Exact Ratios • Must Use Division (/) on every hole (targets 10–95).", ruleTag: "⭐ Must Use /", seedBase: 16579, diceCount: 5, minTarget: 10, maxTarget: 95, blockedOps: [], requiredOps: ["/"], maxOps: {}, parOffset: 3 },
+  { id: "glacier", name: "❄️ 11. Frostbite Ridge", desc: "Frozen Bunker • Multiplication (*) is blocked — rely on +, −, /, and ^ (targets 12–95).", ruleTag: "🚫 No *", seedBase: 40459, diceCount: 5, minTarget: 12, maxTarget: 95, blockedOps: ["*"], requiredOps: [], maxOps: {}, parOffset: 3 },
   { id: "graveyard", name: "💀 12. Reaper's Graveyard", desc: "Cursed Catacombs • Every target is below zero (-130 to -18). Dig deep!", ruleTag: "⚰️ Negative Targets", seedBase: 23417, diceCount: 5, minTarget: -130, maxTarget: -18, blockedOps: [], requiredOps: [], maxOps: {}, parOffset: 3 },
   { id: "savanna", name: "🦁 13. Serengeti Plains", desc: "6-Die Safari • Six dice per hole with Max 1 Division (/) & wide targets (40–190).", ruleTag: "🎲 6 Dice • ⚠️ Max 1 /", seedBase: 12163, diceCount: 6, minTarget: 40, maxTarget: 190, blockedOps: [], requiredOps: [], maxOps: { "/": 1 }, parOffset: 3 },
-  { id: "fjord", name: "🧲 14. Magnetic Poles", desc: "Polarity Shift • Must alternate Even & Odd dice values in order (Even→Odd→Even… or Odd→Even→Odd…) on targets 15–115!", ruleTag: "🧲 Alternating Even/Odd Dice", seedBase: 13367, diceCount: 5, minTarget: 15, maxTarget: 115, blockedOps: [], requiredOps: [], maxOps: {}, alternateParityDice: true, parOffset: 3 },
-  { id: "dunes", name: "🐪 15. Sahara Dunes", desc: "Product Quota • Max 1 Multiplication (*) on giant desert targets (80–240).", ruleTag: "⚠️ Max 1 *", seedBase: 14387, diceCount: 5, minTarget: 80, maxTarget: 240, blockedOps: [], requiredOps: [], maxOps: { "*": 1 }, parOffset: 3 },
-  { id: "tundra", name: "🧊 16. Permafrost Peak", desc: "Sub-Zero Grouping • No Exponents (^) & Max 1 Multiplication (*) (targets 20–145).", ruleTag: "🚫 No ^ • ⚠️ Max 1 *", seedBase: 17681, diceCount: 5, minTarget: 20, maxTarget: 145, blockedOps: ["^"], requiredOps: [], maxOps: { "*": 1 }, parOffset: 3 },
-  { id: "cosmos", name: "🪐 17. Astral Observatory", desc: "Dual-Op Orbit • 5 dice & Must Use BOTH Multiplication (*) and Division (/) on every hole (targets 20–135).", ruleTag: "⚖️ Must Use Both * & /", seedBase: 19961, diceCount: 5, minTarget: 20, maxTarget: 135, blockedOps: [], requiredOps: ["*", "/"], maxOps: {}, parOffset: 3 },
-  { id: "bayou", name: "🐊 18. Cypress Bayou", desc: "Swiss-Army Swamp • Unique Ops Only: use +, −, *, /, ^, and ! at most ONCE each per hole (targets 15–115).", ruleTag: "⚠️ Max 1 of Each Op (+ − * / ^ !)", seedBase: 60779, diceCount: 5, minTarget: 15, maxTarget: 115, blockedOps: [], requiredOps: [], maxOps: { "+": 1, "-": 1, "*": 1, "/": 1, "^": 1, "!": 1 }, parOffset: 3 },
-  { id: "harbor", name: "⚓ 19. Ironclad Harbor", desc: "6-Die Gauntlet • 6 dice with No Parentheses ( ) allowed (targets 30–210).", ruleTag: "🎲 6 Dice • 🚫 No ( )", seedBase: 18797, diceCount: 6, minTarget: 30, maxTarget: 210, blockedOps: ["(", ")"], requiredOps: [], maxOps: {}, parOffset: 3 },
-  { id: "nebula", name: "🌌 20. Nebula Observatory", desc: "Deep-Space Reactor • 6 dice & Must Use BOTH Factorial (!) and Division (/) on every hole (targets 30–180).", ruleTag: "🌠 6 Dice • ⭐ Must Use ! & /", seedBase: 24571, diceCount: 6, minTarget: 30, maxTarget: 180, blockedOps: [], requiredOps: ["!", "/"], maxOps: {}, parOffset: 3 },
-  { id: "citadel", name: "🏰 21. Obsidian Citadel", desc: "Strict Rationing • Max 1 Addition (+), Max 1 Multiplication (*) & No ( ) (targets 15–110).", ruleTag: "🚫 No ( ) • ⚠️ Max 1 + & *", seedBase: 20983, diceCount: 5, minTarget: 15, maxTarget: 110, blockedOps: ["(", ")"], requiredOps: [], maxOps: { "+": 1, "*": 1 }, parOffset: 3 },
-  { id: "redwood", name: "🌲 22. Sequoia Grove", desc: "Timber Trail • Left-to-Right Dice Order Lock: play all 5 dice in exact left-to-right order (targets 12–110).", ruleTag: "🔒 Left-to-Right Dice Order", seedBase: 15601, diceCount: 5, minTarget: 12, maxTarget: 110, blockedOps: [], requiredOps: [], maxOps: {}, diceOrderLocked: true, parOffset: 3 },
-  { id: "alchemist", name: "🧪 23. Alchemist Lab", desc: "Potion Synthesis • Only !, /, and + allowed (No *, −, ^, or ( )) on targets 10–110!", ruleTag: "⚗️ Only !, /, + Allowed", seedBase: 25693, diceCount: 5, minTarget: 10, maxTarget: 110, blockedOps: ["*", "-", "^", "(", ")"], requiredOps: [], maxOps: {}, parOffset: 3 },
-  { id: "skeleton", name: "🏴‍☠️ 24. Skeleton Cove", desc: "Cursed Waters • No +, *, or ( ) allowed — survive using only −, /, ^, and ! (targets 15–120).", ruleTag: "☠️ No +, *, or ( )", seedBase: 26813, diceCount: 5, minTarget: 15, maxTarget: 120, blockedOps: ["+", "*", "(", ")"], requiredOps: [], maxOps: {}, parOffset: 3 },
+  { id: "dunes", name: "🐪 14. Sahara Dunes", desc: "Product Quota • Max 1 Multiplication (*) on giant desert targets (80–240).", ruleTag: "⚠️ Max 1 *", seedBase: 14387, diceCount: 5, minTarget: 80, maxTarget: 240, blockedOps: [], requiredOps: [], maxOps: { "*": 1 }, parOffset: 3 },
+  { id: "tundra", name: "🧊 15. Permafrost Peak", desc: "Sub-Zero Grouping • No Exponents (^) & Max 1 Multiplication (*) (targets 20–145).", ruleTag: "🚫 No ^ • ⚠️ Max 1 *", seedBase: 17681, diceCount: 5, minTarget: 20, maxTarget: 145, blockedOps: ["^"], requiredOps: [], maxOps: { "*": 1 }, parOffset: 3 },
+  { id: "cosmos", name: "🪐 16. Astral Observatory", desc: "Dual-Op Orbit • 5 dice & Must Use BOTH Multiplication (*) and Division (/) on every hole (targets 20–135).", ruleTag: "⚖️ Must Use Both * & /", seedBase: 19961, diceCount: 5, minTarget: 20, maxTarget: 135, blockedOps: [], requiredOps: ["*", "/"], maxOps: {}, parOffset: 3 },
+  { id: "bayou", name: "🐊 17. Cypress Bayou", desc: "Swiss-Army Swamp • Unique Ops Only: use +, −, *, /, ^, and ! at most ONCE each per hole (targets 15–115).", ruleTag: "⚠️ Max 1 of Each Op (+ − * / ^ !)", seedBase: 60779, diceCount: 5, minTarget: 15, maxTarget: 115, blockedOps: [], requiredOps: [], maxOps: { "+": 1, "-": 1, "*": 1, "/": 1, "^": 1, "!": 1 }, parOffset: 3 },
+  { id: "harbor", name: "⚓ 18. Ironclad Harbor", desc: "6-Die Gauntlet • 6 dice with No Parentheses ( ) allowed (targets 30–210).", ruleTag: "🎲 6 Dice • 🚫 No ( )", seedBase: 18797, diceCount: 6, minTarget: 30, maxTarget: 210, blockedOps: ["(", ")"], requiredOps: [], maxOps: {}, parOffset: 3 },
+  { id: "nebula", name: "🌌 19. Nebula Observatory", desc: "Deep-Space Reactor • 6 dice & Must Use BOTH Factorial (!) and Division (/) on every hole (targets 30–180).", ruleTag: "🌠 6 Dice • ⭐ Must Use ! & /", seedBase: 24571, diceCount: 6, minTarget: 30, maxTarget: 180, blockedOps: [], requiredOps: ["!", "/"], maxOps: {}, parOffset: 3 },
+  { id: "citadel", name: "🏰 20. Obsidian Citadel", desc: "Strict Rationing • Max 1 Addition (+), Max 1 Multiplication (*) & No ( ) (targets 15–110).", ruleTag: "🚫 No ( ) • ⚠️ Max 1 + & *", seedBase: 20983, diceCount: 5, minTarget: 15, maxTarget: 110, blockedOps: ["(", ")"], requiredOps: [], maxOps: { "+": 1, "*": 1 }, parOffset: 3 },
+  { id: "redwood", name: "🌲 21. Sequoia Grove", desc: "Timber Trail • Left-to-Right Dice Order Lock: play all 5 dice in exact left-to-right order (targets 12–110).", ruleTag: "🔒 Left-to-Right Dice Order", seedBase: 15601, diceCount: 5, minTarget: 12, maxTarget: 110, blockedOps: [], requiredOps: [], maxOps: {}, diceOrderLocked: true, parOffset: 3 },
+  { id: "alchemist", name: "🧪 22. Alchemist Lab", desc: "Potion Synthesis • Only !, /, and + allowed (No *, −, ^, or ( )) on targets 10–110!", ruleTag: "⚗️ Only !, /, + Allowed", seedBase: 25693, diceCount: 5, minTarget: 10, maxTarget: 110, blockedOps: ["*", "-", "^", "(", ")"], requiredOps: [], maxOps: {}, parOffset: 3 },
+  { id: "skeleton", name: "🏴‍☠️ 23. Skeleton Cove", desc: "Cursed Waters • No +, *, or ( ) allowed — survive using only −, /, ^, and ! (targets 15–120).", ruleTag: "☠️ No +, *, or ( )", seedBase: 26813, diceCount: 5, minTarget: 15, maxTarget: 120, blockedOps: ["+", "*", "(", ")"], requiredOps: [], maxOps: {}, parOffset: 3 },
+  { id: "fjord", name: "🧲 24. Magnetic Poles", desc: "Polarity Shift • Must alternate Even & Odd dice values in order (Even→Odd→Even… or Odd→Even→Odd…) on targets 15–115!", ruleTag: "🧲 Alternating Even/Odd Dice", seedBase: 13367, diceCount: 5, minTarget: 15, maxTarget: 115, blockedOps: [], requiredOps: [], maxOps: {}, alternateParityDice: true, parOffset: 3 },
   { id: "championship", name: "👑 25. Qu0x! National Championship", desc: "Tour Major Finale • 6 dice, No ( ), Must Use BOTH ^ & /, Max 1 +, Max 1 *, Tight Major Par (+1) & targets 150–380!", ruleTag: "👑 6 Dice • 🚫 No ( ) • ⭐ Must ^ & / • ⚠️ Max 1 + & 1 * • Tight Par", seedBase: 22307, diceCount: 6, minTarget: 150, maxTarget: 380, blockedOps: ["(", ")"], requiredOps: ["^", "/"], maxOps: { "+": 1, "*": 1 }, parOffset: 1 }
 ];
 
@@ -1083,10 +1089,10 @@ const mutatorPool = [
   { label: "🔥 Big Target (150–320)", minTarget: 150, maxTarget: 320 },
   { label: "🎲 4-Dice Tightrope", diceCount: 4, minTarget: 10, maxTarget: 75 },
   { label: "🎲 6-Dice Overload", diceCount: 6, minTarget: 60, maxTarget: 260 },
-  { label: "⚡ Boss: No * & No Parentheses", blockedOps: ["*", "(", ")"], minTarget: 15, maxTarget: 85 },
-  { label: "⚡ Boss: Must Use ^ & Max 1 +", requiredOps: ["^"], maxOps: { "+": 1 }, minTarget: 30, maxTarget: 150 },
-  { label: "⚡ Boss: No + and No -", blockedOps: ["+", "-"], minTarget: 12, maxTarget: 120 },
-  { label: "⚡ Boss: 4 Dice & Must Use !", diceCount: 4, requiredOps: ["!"], minTarget: 15, maxTarget: 110 }
+  { label: "⚡ No * & No Parentheses", blockedOps: ["*", "(", ")"], minTarget: 15, maxTarget: 85 },
+  { label: "⚡ Must Use ^ & Max 1 +", requiredOps: ["^"], maxOps: { "+": 1 }, minTarget: 30, maxTarget: 150 },
+  { label: "⚡ No + and No -", blockedOps: ["+", "-"], minTarget: 12, maxTarget: 120 },
+  { label: "⚡ 4 Dice & Must Use !", diceCount: 4, requiredOps: ["!"], minTarget: 15, maxTarget: 110 }
 ];
 
 // ==================== GOLF STROKE CALCULATOR & EXACT DP PAR SOLVER ====================
@@ -1339,7 +1345,8 @@ function generateSolvablePuzzle(options = {}) {
     requireNestedParens = false,
     alternateParityDice = false,
     allowFact = true,
-    allowPow = true
+    allowPow = true,
+    fixedDice = null
   } = options;
 
   const rand = seed !== null ? mulberry32(seed) : Math.random;
@@ -1464,7 +1471,7 @@ function generateSolvablePuzzle(options = {}) {
   }
 
   for (let rollAttempt = 0; rollAttempt < 120; rollAttempt++) {
-    const rolledDice = Array.from({ length: diceCount }, () => Math.floor(rand() * 6) + 1);
+    const rolledDice = fixedDice ? fixedDice.slice() : Array.from({ length: diceCount }, () => Math.floor(rand() * 6) + 1);
     if (alternateParityDice && !canDiceFormAlternatingParity(rolledDice)) continue;
     const targetMap = findReachableTargets(rolledDice);
     if (targetMap.size > 0) {
@@ -1554,12 +1561,12 @@ const worldThemeRules = [
   // World 4: Exponent Peaks
   [
     { label: "⭐ Must Use Exponent (^)", requiredOps: ["^"], minTarget: 30, maxTarget: 165 },
-    { label: "⚡ Peak Boss: Must Use ^ & Max 1 +", requiredOps: ["^"], maxOps: { "+": 1 }, minTarget: 40, maxTarget: 185 }
+    { label: "⭐ Peak: Must Use ^ & Max 1 +", requiredOps: ["^"], maxOps: { "+": 1 }, minTarget: 40, maxTarget: 185 }
   ],
   // World 5: Factorial Forge
   [
     { label: "⭐ Must Use Factorial (!)", requiredOps: ["!"], minTarget: 24, maxTarget: 155 },
-    { label: "⚡ Forge Boss: Must Use ! & No *", requiredOps: ["!"], blockedOps: ["*"], minTarget: 24, maxTarget: 145 }
+    { label: "⭐ Forge: Must Use ! & No *", requiredOps: ["!"], blockedOps: ["*"], minTarget: 24, maxTarget: 145 }
   ],
   // World 6: Four-Die Valley
   [
@@ -1580,7 +1587,7 @@ const worldThemeRules = [
   // World 9: Division Canyons
   [
     { label: "⭐ Must Use Division (/)", requiredOps: ["/"], minTarget: 12, maxTarget: 95 },
-    { label: "⚡ Canyon Boss: Must Use / & No +", requiredOps: ["/"], blockedOps: ["+"], minTarget: 12, maxTarget: 90 }
+    { label: "⭐ Canyon: Must Use / & No +", requiredOps: ["/"], blockedOps: ["+"], minTarget: 12, maxTarget: 90 }
   ],
   // World 10: Six-Die Chaos
   [
@@ -2058,6 +2065,15 @@ function initGolfCourseRound(courseIdx, forceReset = false) {
     }
     localStorage.setItem("qu0xGolfSchemaV52", "1");
   }
+  if (!localStorage.getItem("qu0xGolfSchemaV53")) {
+    // Reaper's Graveyard switched to negative targets: discard half-finished rounds from the old board
+    const old = savedGolfRounds?.courses?.graveyard;
+    if (old) {
+      delete savedGolfRounds.courses.graveyard;
+      localStorage.setItem("qu0xGolfInProgress", JSON.stringify(savedGolfRounds));
+    }
+    localStorage.setItem("qu0xGolfSchemaV53", "1");
+  }
   if (typeof courseIdx !== "number" || courseIdx < 0 || courseIdx >= golfCourses.length) {
     courseIdx = 0;
   }
@@ -2105,6 +2121,8 @@ function encodeSandboxShareURL() {
   params.set("t", String(target));
   const blocked = (activeConstraints && activeConstraints.blockedOps) ? activeConstraints.blockedOps.join("") : "";
   if (blocked) params.set("b", blocked);
+  const required = (activeConstraints && activeConstraints.requiredOps) ? activeConstraints.requiredOps.join("") : "";
+  if (required) params.set("r", required);
   return `${window.location.origin}${window.location.pathname}?${params.toString()}`;
 }
 
@@ -2112,23 +2130,30 @@ function parseSharedSandboxFromURL() {
   try {
     const params = new URLSearchParams(window.location.search);
     if (params.get("sb") !== "1") return null;
-    const rawDice = (params.get("d") || "").split(",").map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= 6);
+    const rawDice = (params.get("d") || "").split(",").map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= 9);
     const rawTarget = Number(params.get("t"));
     if (rawDice.length < 2 || rawDice.length > 8 || !Number.isInteger(rawTarget) || rawTarget < 1) return null;
     const blockedStr = params.get("b") || "";
     const blockedOps = blockedStr.split("").filter(ch => ["+", "-", "*", "/", "^", "!", "(", ")"].includes(ch));
-    return { dice: rawDice, target: rawTarget, blockedOps };
+    const requiredOps = (params.get("r") || "").split("").filter(ch => ["+", "-", "*", "/", "^", "!", "("].includes(ch));
+    return { dice: rawDice, target: rawTarget, blockedOps, requiredOps };
   } catch (e) {
     return null;
   }
 }
 
+let sandboxBoardSolved = false;
+
 function generateSandboxBoard() {
+  sandboxBoardSolved = false;
   if (pendingSharedSandbox) {
     const shared = pendingSharedSandbox;
     pendingSharedSandbox = null;
     requiredDiceCount = shared.dice.length;
-    activeConstraints = { blockedOps: shared.blockedOps, requiredOps: [], maxOps: {} };
+    activeConstraints = { blockedOps: shared.blockedOps, requiredOps: shared.requiredOps || [], maxOps: {} };
+    document.querySelectorAll(".sb-req-chk input").forEach(chk => {
+      chk.checked = (shared.requiredOps || []).includes(chk.value);
+    });
     diceValues = shared.dice.slice();
     target = shared.target;
 
@@ -2164,28 +2189,67 @@ function generateSandboxBoard() {
     .filter(n => !Number.isNaN(n) && n >= 1 && n <= 9);
   const useManualDice = manualDice.length === diceCount;
 
-  const puzzle = generateSolvablePuzzle({
-    diceCount,
-    minTarget: minT,
-    maxTarget: maxT,
-    blockedOps
-  });
+  let requiredOps = Array.from(document.querySelectorAll(".sb-req-chk input:checked"))
+    .map(el => el.value)
+    .filter(op => !blockedOps.includes(op));
+  const opNames = list => list.map(op => (op === "(" ? "( )" : op)).join(" ");
+  const dropRequired = why => {
+    alert(why);
+    requiredOps = [];
+    document.querySelectorAll(".sb-req-chk input").forEach(chk => { chk.checked = false; });
+  };
+  const binaryRequired = requiredOps.filter(op => ["+", "-", "*", "/", "^"].includes(op)).length;
+  if (binaryRequired > diceCount - 1) {
+    dropRequired(`${diceCount} dice only have room for ${diceCount - 1} of + − * / ^. Required ops were cleared for this board.`);
+  }
+
+  const options = { diceCount, minTarget: minT, maxTarget: maxT, blockedOps };
+  if (useManualDice) options.fixedDice = manualDice;
+  let puzzle = generateSolvablePuzzle({ ...options, requiredOps });
+  if (puzzle.isFallback && requiredOps.length) {
+    dropRequired(`Couldn't build a board that requires ${opNames(requiredOps)} with those settings. Required ops were cleared for this board.`);
+    puzzle = generateSolvablePuzzle(options);
+  }
 
   requiredDiceCount = diceCount;
-  activeConstraints = { blockedOps, requiredOps: [], maxOps: {} };
-  diceValues = useManualDice ? manualDice : puzzle.dice;
+  activeConstraints = { blockedOps, requiredOps, maxOps: {} };
+  diceValues = puzzle.dice;
   target = puzzle.target;
+
+  // Custom dice: the exhaustive solver finds targets the random search can miss
+  if (useManualDice && !requiredOps.length) {
+    diceValues = manualDice;
+    const makeable = [...computeExactGolfReachableMap(manualDice, blockedOps, minT, maxT).keys()]
+      .filter(t => Number.isInteger(t) && t >= minT && t <= maxT);
+    if (makeable.length) target = makeable[Math.floor(Math.random() * makeable.length)];
+    else alert(`Those dice can't make any target from ${minT} to ${maxT} with these operators. Try other dice or a wider range.`);
+  }
+
+  const must = requiredOps.length ? ` • Must use ${opNames(requiredOps)}` : "";
   document.getElementById("sbDiceInfo").innerText = useManualDice
-    ? `${diceCount} Custom Dice (Target ${minT}–${maxT})`
-    : `${diceCount} Dice (Target ${minT}–${maxT})`;
+    ? `${diceCount} Custom Dice (Target ${minT}–${maxT})${must}`
+    : `${diceCount} Dice (Target ${minT}–${maxT})${must}`;
 }
+
+// Keep "Required" and "Allowed" ticks consistent
+document.querySelectorAll(".sb-req-chk input").forEach(req => {
+  req.addEventListener("change", () => {
+    const allow = document.querySelector(`.sb-op-chk input[value="${req.value}"]`);
+    if (req.checked && allow) allow.checked = true;
+  });
+});
+document.querySelectorAll(".sb-op-chk input").forEach(allow => {
+  allow.addEventListener("change", () => {
+    const req = document.querySelector(`.sb-req-chk input[value="${allow.value}"]`);
+    if (!allow.checked && req) req.checked = false;
+  });
+});
 
 // ==================== PUZZLE LOADING BY MODE ====================
 
 function generatePuzzle(day) {
   activeConstraints = null;
   requiredDiceCount = 5;
-  currentStarThreshold = 9;
   reverseTokens = [];
   activeSlotIdx = -1;
 
@@ -2419,7 +2483,6 @@ function generatePuzzle(day) {
     diceValues = puzzle.dice.slice(0, requiredDiceCount);
     requiredDiceCount = diceValues.length;
     target = puzzle.target;
-    currentStarThreshold = puzzle.parLength;
   } else if (currentMode === "golf") {
     const holeData = getGolfHolePuzzle(activeGolfCourseIdx, activeGolfHoleIdx);
     requiredDiceCount = holeData.course.diceCount;
@@ -2979,14 +3042,14 @@ function evaluateExpression() {
 
     if (!isNaN(result) && typeof target === "number") {
       const score = Math.abs(Number(result) - target);
-      const proximity = 1 - (score / Math.max(target, 1));
+      const proximity = 1 - (score / Math.max(Math.abs(target), 1));
       const fill = Math.round(100 * Math.max(0, proximity));
       juiceBar.style.width = fill + "%";
       lastValidJuiceFill = fill;
 
       if (currentMode === "daily") {
         juiceLevels[currentDay] = fill;
-        localStorage.setItem("QjuiceLevels", JSON.stringify(juiceLevels));
+        localStorage.setItem("qu0xMain_QjuiceLevels", JSON.stringify(juiceLevels));
       }
     } else {
       juiceBar.style.width = lastValidJuiceFill + "%";
@@ -3265,6 +3328,9 @@ function submit() {
     return;
   }
   if (!Number.isInteger(Number(result))) {
+    const decimalExpr = isSlotMode() ? buildStringFromSlotTokens() : expressionBox.innerText.replace(/\s+/g, "");
+    unlockAchievement("blunder_decimal_miss");
+    if ((decimalExpr.match(/\//g) || []).length >= 2) unlockAchievement("tv_st_illogical");
     alert("Submission must evaluate to a whole integer.");
     return;
   }
@@ -3315,7 +3381,7 @@ function submit() {
       }
     }
     if (activeConstraints.requireNestedParens && !hasNestedParentheses(rawExpr)) {
-      alert("Rule Violation: Reaper's Graveyard requires nested parentheses ((...))!");
+      alert("Rule Violation: This level requires nested parentheses ((...))!");
       return;
     }
     if (activeConstraints.alternateParityDice) {
@@ -3351,11 +3417,11 @@ function submit() {
   if (currentMode === "daily") {
     if (!(currentDay in bestScores) || score < bestScores[currentDay]) {
       bestScores[currentDay] = score;
-      localStorage.setItem("bestScores", JSON.stringify(bestScores));
+      localStorage.setItem("qu0xMain_bestScores", JSON.stringify(bestScores));
     }
     if (score === 0) {
       lockedDays[currentDay] = { score, expression: expressionBox.innerText };
-      localStorage.setItem("lockedDays", JSON.stringify(lockedDays));
+      localStorage.setItem("qu0xMain_lockedDays", JSON.stringify(lockedDays));
       checkProgressAchievements(true);
       animateQu0x(currentDay);
       document.getElementById("shareBtn").classList.remove("hidden");
@@ -3514,6 +3580,10 @@ function submit() {
   }
 
   if (currentMode === "timed") {
+    if (!timedActive) {
+      alert("Press ▶ Start to begin your sprint!");
+      return;
+    }
     timedSolvedCount++;
     const goalNum = Number(timedFormat);
     document.getElementById("timedProgress").innerText = `${timedSolvedCount} / ${goalNum}`;
@@ -3524,7 +3594,10 @@ function submit() {
   }
 
   if (currentMode === "countdown") {
-    if (!countdownActive) return;
+    if (!countdownActive) {
+      alert("Press ▶ Start Countdown to begin!");
+      return;
+    }
     countdownSolves++;
     countdownEndTime += 30000;
     document.getElementById("countdownScore").innerText = String(countdownSolves);
@@ -3535,15 +3608,9 @@ function submit() {
   }
 
   if (currentMode === "campaign") {
-    const cleanExprLen = expressionBox.innerText.replace(/\s+/g, "").length;
-    const hasParens = expressionBox.innerText.includes("(");
-    let earnedStars = 1;
-    if (cleanExprLen <= currentStarThreshold + 2) earnedStars = 2;
-    if (cleanExprLen <= currentStarThreshold || !hasParens) earnedStars = 3;
-
-    const prevStars = campaignStars[currentCampaignIdx] || 0;
-    if (earnedStars > prevStars) {
-      campaignStars[currentCampaignIdx] = earnedStars;
+    // Saved value only marks the level as cleared
+    if (!campaignStars[currentCampaignIdx]) {
+      campaignStars[currentCampaignIdx] = 1;
       localStorage.setItem("qu0xCampaignStars", JSON.stringify(campaignStars));
     }
 
@@ -3649,6 +3716,11 @@ function submit() {
   }
 
   if (currentMode === "sandbox") {
+    if (sandboxBoardSolved) {
+      alert("You already solved this board. Generate a new one!");
+      return;
+    }
+    sandboxBoardSolved = true;
     sandboxSolvedCount++;
     localStorage.setItem("qu0xSandboxSolved", String(sandboxSolvedCount));
     document.getElementById("sbSolvedCount").innerText = sandboxSolvedCount;
@@ -3882,10 +3954,6 @@ function getHighestUnlockedCampaignIdx() {
   return TOTAL_CAMPAIGN_LEVELS - 1;
 }
 
-function getTotalCampaignStars() {
-  return Object.values(campaignStars).reduce((sum, s) => sum + Number(s || 0), 0);
-}
-
 function populateWorldSelector() {
   const select = document.getElementById("campaignWorldSelect");
   select.innerHTML = "";
@@ -3903,14 +3971,13 @@ function populateWorldSelector() {
 function renderCampaignUI() {
   const cfg = getCampaignLevelConfig(currentCampaignIdx);
   document.getElementById("campaignWorldBadge").innerText =
-    `World ${cfg.worldIdx + 1} • ${cfg.worldName}${cfg.isBoss ? " • 👑 BOSS" : ""}`;
+    `World ${cfg.worldIdx + 1} • ${cfg.worldName}`;
   document.getElementById("campaignStageTitle").innerText =
     `Level ${currentCampaignIdx + 1} / ${TOTAL_CAMPAIGN_LEVELS}`;
   document.getElementById("campaignMutatorBadge").innerText = cfg.rule.label;
   const starGoalEl = document.getElementById("campaignStarGoalBadge"); if (starGoalEl) starGoalEl.innerText = "";
 
   const clearedCount = Object.keys(campaignStars).length;
-  const totalStars = getTotalCampaignStars();
   const thisStars = campaignStars[currentCampaignIdx] || 0;
 
   document.getElementById("campaignCompletion").innerText = `${clearedCount} / ${TOTAL_CAMPAIGN_LEVELS}`;
@@ -3939,7 +4006,7 @@ function renderCampaignUI() {
     if (!unlocked) cell.classList.add("locked");
 
     cell.innerHTML = stars > 0
-      ? `${idx + 1}<br>${"⭐".repeat(stars)}`
+      ? `${idx + 1}<br>✅`
       : (unlocked ? `${idx + 1}` : `🔒`);
     cell.disabled = !unlocked;
     cell.onclick = () => {
@@ -4554,8 +4621,6 @@ function buildAllAchievements() {
   const eliteCleared = getValidDailyCount(bestEliteScores, true);
   const dailyGolfCleared = getValidDailyCount(lockedDailyGolfDays, false);
   const campCleared = Object.keys(campaignStars).length;
-  const totalStars = getTotalCampaignStars();
-  const threeStarLevels = Object.values(campaignStars).filter(s => s === 3).length;
   const golfCoursesCleared = Object.keys(golfStats.courseBests).length;
   const totalQu0x = getGlobalTotalQu0xSolved();
 
@@ -4635,24 +4700,6 @@ function buildAllAchievements() {
       unlocked: clearedInWorld >= 50
     });
   }
-
-  [10, 25, 50, 100, 200, 350, 500, 750, 1000, 1300, 1600, 2000, 2400, 2750, 3000].forEach(s => {
-    list.push({
-      cat: "campaign",
-      title: `⭐ Star Collector (${s} Stars)`,
-      desc: `Earn ${s} total stars in Campaign Mode.`,
-      unlocked: totalStars >= s
-    });
-  });
-
-  [1, 10, 25, 50, 100, 200, 350, 500, 750, 1000].forEach(p => {
-    list.push({
-      cat: "campaign",
-      title: `✨ 3-Star Perfectionist (${p})`,
-      desc: `Earn a 3-Star rating on ${p} Campaign levels.`,
-      unlocked: threeStarLevels >= p
-    });
-  });
 
   golfCourses.forEach((c, cIdx) => {
     const best = golfStats.courseBests[c.id];
@@ -4743,7 +4790,6 @@ function updateStatsModal() {
   const eliteCleared = getValidDailyCount(bestEliteScores, true);
   const dailyGolfCleared = getValidDailyCount(lockedDailyGolfDays, false);
   const campCleared = Object.keys(campaignStars).length;
-  const totalStars = getTotalCampaignStars();
   const golfCoursesCleared = Object.keys(golfStats.courseBests).length;
   const totalQu0x = getGlobalTotalQu0xSolved();
   const { currentStreak, bestStreak } = computeDailyStreaks();
@@ -5359,7 +5405,7 @@ function switchMode(newMode) {
 
   const titles = {
     daily: "🎲 Daily Qu0x! Puzzle (Target 1–100)",
-    reverse: "🔄 Daily !x0uQ Puzzle (Target 1–100)",
+    reverse: "🔄 Daily !x0uQ Puzzle (Target 1–120)",
     elite: "☣️ Daily Mutator Challenge",
     dailygolf: "⛳ Daily Golf Hole (Replay to Beat Par!)"
   };
@@ -5905,10 +5951,10 @@ function buildAll750Achievements() {
   const campMilestones = [1, 10, 25, 50, 100, 150, 200, 300, 400, 500, 600, 700, 800, 900, 1000];
   const campNames = [
     "Hey You, You're Finally Awake", "I'm Going on an Adventure!", "You're a Wizard, Harry",
-    "This Is the Way", "Welcome to Jurassic Park", "Dunder Mifflin Regional Manager",
-    "Central Perk Regular", "Treat Yo' Self Tour", "Coolest Precinct in Brooklyn",
+    "This Is the Way", "Welcome to Jurassic Park", "Regional Manager of Math",
+    "Could I BE Any More Committed?", "Run, Forrest, Run!", "Coolest Precinct in Brooklyn",
     "Whoa-oh, Living on a Prayer", "Welcome to the Good Place", "Greendale Human Being",
-    "Dillon Panthers State Champs", "The Fellowship of the Dice", "The Limit Does Not Exist!"
+    "Clear Eyes, 800 Levels", "Just One More Level, Mom", "The Limit Does Not Exist!"
   ];
   campMilestones.forEach((n, i) => {
     push(`camp_clear_${n}`, "campaign", "🗺️", campNames[i], `Clear ${n} Campaign level${n === 1 ? "" : "s"}.`, true);
@@ -5917,21 +5963,21 @@ function buildAll750Achievements() {
   // Qu0x9 (15)
   const q9Names = [
     "NINE-NINE!", "Dressed to the Nines", "Plan 9 from Outer Space",
-    "Cloud Nine", "Brooklyn's Finest", "Nine Rings for Mortal Men",
+    "Cloud Nine", "99 Levels and a One", "Nine Rings for Mortal Men",
     "District 9", "9 to 5", "The Whole Nine Yards",
-    "Platform 9 and 3/4", "Nine Lives of Puss in Boots", "Ocean's Nine",
+    "Platform 9 and 3/4", "Nine Lives, No Regrets", "Ocean's Nine",
     "Deep Space Nine", "A Stitch in Time Saves Nine", "Lord of the Nines"
   ];
   campMilestones.forEach((n, i) => {
-    push(`qu0x9_clear_${n}`, "qu0x9", "🔢", q9Names[i], `Clear ${n} Qu0x9 level${n === 1 ? "" : "s"}.`, true);
+    push(`qu0x9_clear_${n}`, "qu0x9", "🔢", q9Names[i], n === 1 ? "In Qu0x9, place two 9s next to each other." : `Clear ${n} Qu0x9 levels.`, true);
   });
 
   // Daily Solves (10)
   const dailyMilestones = [1, 5, 10, 25, 50, 75, 100, 150, 200, 365];
   const dailyNames = [
     "Groundhog Day", "Good Morning, Vietnam!", "Pineapple Sighting",
-    "A New Hope", "50 First Dates", "The Truman Show",
-    "Keep It 100", "The Office Attendance Award", "2001: A Math Odyssey",
+    "I Got You, Babe", "50 First Dates", "Good Morning, and Good Night",
+    "Keep It 100", "Perfect Attendance, Dwight", "My God, It's Full of Days",
     "365 Days of Summer"
   ];
   dailyMilestones.forEach((n, i) => {
@@ -5941,9 +5987,9 @@ function buildAll750Achievements() {
   // Daily Streaks (10)
   const streakMilestones = [3, 7, 14, 21, 30, 45, 60, 75, 100, 365];
   const streakNames = [
-    "Three Amigos", "Seven Days in Sunny June", "Fortnite Victory",
-    "21 Jump Street", "30 Rock", "45 RPM Classic",
-    "Gone in 60 Days", "Diamond Hands", "100% That Nerd",
+    "Three Amigos", "Seven Days... (The Ring)", "Two Weeks! TWO WEEKS!",
+    "21 Jump Street", "30 Rock", "Forty-Five Days of Friday",
+    "Sixty Days Fiancé", "Diamond Hands", "100% That Nerd",
     "Around the World in 365 Days"
   ];
   streakMilestones.forEach((n, i) => {
@@ -5953,20 +5999,20 @@ function buildAll750Achievements() {
   // Weekly 100 (8)
   const w100Milestones = [10, 25, 50, 75, 90, 100];
   const w100Names = [
-    "Ben 10", "Pikachu, I Choose You!", "Fifty-Fifty Lifeline",
-    "Hunger Games Quarter Quell", "Over 90% Power Level", "Thor's Favor"
+    "Ben 10", "Quarter Pounder with Cheese", "Fifty-Fifty Lifeline",
+    "Third Quarter Quell", "Over 90% Power Level", "100 Emoji, No Cap"
   ];
   w100Milestones.forEach((n, i) => {
     push(`weekly100_prog_${n}`, "daily", "⚡", w100Names[i], `Reach ${n}/100 in Qu0x! 100 (Weekly).`, true);
   });
-  push("weekly100_full_3", "daily", "🌩️", "Riders on the Storm", "Complete 100/100 in 3 different Weekly 100 boards.", true);
+  push("weekly100_full_3", "daily", "🌩️", "Hat Trick Swayze", "Complete 100/100 in 3 different Weekly 100 boards.", true);
   push("weekly100_full_10", "daily", "⛈️", "God of Thunder", "Complete 100/100 in 10 different Weekly 100 boards.", true);
 
   // Golf Career (22: 7 courses + 15 hole tiers)
   const golfCourseTiers = [1, 3, 5, 10, 15, 25, 50];
   const golfCourseNames = [
     "Just Tap It In", "Tin Cup", "Caddyshack VIP", "Bagger Vance",
-    "Wii Sports Golf Pro", "Augusta National Invite", "The Shiva Bowl"
+    "Wii Sports Resort Regular", "Augusta National Invite", "Dad, It's Been Six Hours"
   ];
   golfCourseTiers.forEach((n, i) => {
     push(`golf_course_${n}`, "golf", "🏌️", golfCourseNames[i], `Complete ${n} full 18-hole Golf round${n === 1 ? "" : "s"}.`, true);
@@ -5996,7 +6042,7 @@ function buildAll750Achievements() {
   const mathNames = [
     "First Blood (Rambo)", "Count von Count", "Good Will Hunting",
     "A Beautiful Mind", "Hidden Figures", "Moneyball Analytics",
-    "Rain Man Counting", "Jimmy Neutron Brain Blast", "Dexter's Laboratory",
+    "Definitely 300. Definitely.", "Calculator? I Hardly Know Her", "Dexter's Laboratory",
     "Big Brain Time", "Sherlock's Mind Palace", "Tony Stark Built This in a Cave",
     "Megamind", "Professor X"
   ];
@@ -6010,7 +6056,7 @@ function buildAll750Achievements() {
     "Fast & Furious", "2 Fast 2 Furious", "Tokyo Drift",
     "Ricky Bobby: Shake & Bake", "Speed Racer", "Lightning McQueen",
     "Sonic the Hedgehog", "Road Runner: Meep Meep", "Dash Parr",
-    "Doctor Who: Time Lord", "The Flash", "Quicksilver in the Kitchen",
+    "Doctor Who: Time Lord", "The Flash", "Time Is a Flat Circle",
     "Millennium Falcon Kessel Run", "Ludicrous Speed!"
   ];
   timedMilestones.forEach((n, i) => {
@@ -6028,37 +6074,37 @@ function buildAll750Achievements() {
   // =========================================================================
 
   // Friends (12)
-  push("pop_friends_break", "popculture", "🐴", "Back in the '90s", "Return and solve a puzzle after 3 or more calendar days away.", true);
-  push("pop_friends_pivot", "popculture", "🔥", "This Is Fine", "Hit Clear at least 3 times on a single puzzle, then solve it.", true);
-  push("pop_friends_how_you_doin", "popculture", "👌", "Noice. Smort.", "Solve your very first puzzle of a session on the first attempt.", true);
-  push("pop_friends_could_this_be", "popculture", "🕺", "Freakin' Sweet!", "Solve a target of 15 or less on the first try with zero edits.", true);
+  push("pop_friends_break", "popculture", "🐴", "We Were on a Break!", "Split up a pair: end one group and start the next with the same die, like (2+3)*(3+1).", true);
+  push("pop_friends_pivot", "popculture", "🔥", "PIVOT! Then Solve", "Hit Clear at least 3 times on a single puzzle, then solve it.", true);
+  push("pop_friends_how_you_doin", "popculture", "👌", "How You Doin'?", "Solve your very first puzzle of a session on the first attempt.", true);
+  push("pop_friends_could_this_be", "popculture", "🕺", "Could This Target BE Any Smaller?", "Solve a target of 15 or less on the first try with zero edits.", true);
   push("pop_friends_seven", "popculture", "💥", "Pop! Pop!", "Use three 7s in a winning expression (or evaluate to 777).", true);
-  push("pop_friends_unagi", "popculture", "🎈", "Vindication!", "Solve 10 puzzles in a row with zero misses and zero edits.", true);
-  push("pop_friends_joey_food", "popculture", "👔", "Suit Up!", "Solve a target over 100 without using '/'.", true);
-  push("pop_friends_smelly_cat", "popculture", "🐦", "Bird Is the Word", "Miss 4 times on the same puzzle, then solve it on attempt 5.", true);
-  push("pop_friends_moo_point", "popculture", "🔍", "Elementary, My Dear Watson", "Use at least two different redundant moves (*1, /1, ^1, 1^, 1!, or d-d) in one winning expression.", true);
-  push("pop_friends_im_fine", "popculture", "🦁", "East Dillon Lions", "Break a 10+ streak with a miss, then solve the very next puzzle on the first try.", true);
-  push("pop_friends_sandwich", "popculture", "🐶", "Doggy Doggy What Now?", "Submit a wrong answer off by exactly 1 on a Daily puzzle.", true);
-  push("pop_friends_the_one", "popculture", "🏈", "Clear Eyes, Full Hearts, Can't Lose", "Finish an 18-hole Golf round under par.", true);
+  push("pop_friends_unagi", "popculture", "🎈", "Ten Out of Ten, No Notes", "Solve 10 puzzles in a row with zero misses and zero edits.", true);
+  push("pop_friends_joey_food", "popculture", "👔", "Joey Doesn't Share (or Divide)", "Solve a target over 100 without using '/'.", true);
+  push("pop_friends_smelly_cat", "popculture", "🐦", "Fifth Time's the Charm, Smelly Cat", "Miss 4 times on the same puzzle, then solve it on attempt 5.", true);
+  push("pop_friends_moo_point", "popculture", "🔍", "It's a Moo Point", "Use at least two different redundant moves (*1, /1, ^1, 1^, 1!, or d-d) in one winning expression.", true);
+  push("pop_friends_im_fine", "popculture", "🦁", "I'm FINE!", "Break a 10+ streak with a miss, then solve the very next puzzle on the first try.", true);
+  push("pop_friends_sandwich", "popculture", "🐶", "So You're Telling Me There's a Chance", "Submit a wrong answer off by exactly 1 on a Daily puzzle.", true);
+  push("pop_friends_the_one", "popculture", "🏈", "The One Under Par", "Finish an 18-hole Golf round under par.", true);
 
   // The Office (18)
-  push("pop_office_bankruptcy", "popculture", "🦈", "We're Gonna Need a Bigger Boat", "Submit an expression evaluating to -10,000 or lower.", true);
+  push("pop_office_bankruptcy", "popculture", "🦈", "I Declare BANKRUPTCY!", "Submit an expression evaluating to -10,000 or lower.", true);
   push("pop_office_parkour", "popculture", "🏈", "Bortles!", "In Golf, score a Birdie or better right after a Bogey 3 times in one round.", true);
   push("pop_office_bears_beets", "popculture", "🎬", "What Is This, a Crossover Episode?", "Solve puzzles in 3 different game modes during a single session.", true);
-  push("pop_office_identity_theft", "popculture", "✨", "Legen—Wait for It—Dary!", "Solve a puzzle where the same digit appears 3 or more times.", true);
-  push("pop_office_no_god", "popculture", "🎲", "The Darkest Timeline", "Submit the exact same wrong answer 3 times in a row.", true);
-  push("pop_office_chili", "popculture", "🍩", "Free Churro", "Submit a wrong answer on a target of 10 or less while on a 5+ streak.", true);
-  push("pop_office_twss", "popculture", "🥋", "Roadhouse", "Solve a puzzle with an expression 20 or more characters long.", true);
-  push("pop_office_atrm", "popculture", "⚖️", "Lawyered!", "Finish a Timed Sprint within 1 second of your best time without beating it.", true);
-  push("pop_office_prison_mike", "popculture", "🐔", "Giant Chicken Fight", "Win the never-ending fight: solve after 10 or more misses.", true);
+  push("pop_office_identity_theft", "popculture", "✨", "Identity Theft Is Not a Joke, Jim!", "Solve a puzzle where the same digit appears 3 or more times.", true);
+  push("pop_office_no_god", "popculture", "🎲", "The Definition of Insanity", "Submit the exact same wrong answer 3 times in a row.", true);
+  push("pop_office_chili", "popculture", "🍩", "Kevin's Famous Chili", "Submit a wrong answer on a target of 10 or less while on a 5+ streak.", true);
+  push("pop_office_twss", "popculture", "🥋", "That's What She Said", "Solve a puzzle with an expression 20 or more characters long.", true);
+  push("pop_office_atrm", "popculture", "⚖️", "So You're Saying One Second?", "Finish a Timed Sprint within 1 second of your best time without beating it.", true);
+  push("pop_office_prison_mike", "popculture", "🐔", "I'm Still Standing", "Win the never-ending fight: solve after 10 or more misses.", true);
   push("pop_office_scotts_tots", "popculture", "🏈", "Fourth and Goal", "Enter Hole 18 of Golf under par and finish the round over par.", true);
   push("pop_office_pretzel_day", "popculture", "🥨", "These Pretzels Are Making Me Thirsty", "Solve a puzzle on a Friday afternoon (12 PM–5 PM) or on April 26.", true);
-  push("pop_office_shots", "popculture", "🚀", "Never Give Up, Never Surrender!", "Accumulate 100 total wrong submissions.", true);
-  push("pop_office_lot_word", "popculture", "🛣️", "Streets Ahead", "Solve a puzzle with an expression 7 characters or shorter.", true);
-  push("pop_office_boboddy", "popculture", "🌀", "Jeremy Bearimy", "Solve a puzzle with 4 or more pairs of parentheses.", true);
-  push("pop_office_start_sentence", "popculture", "🌵", "Not a Girl. Not a Robot.", "Hit Clear or Backspace 10+ times on a single puzzle and still solve it.", true);
-  push("pop_office_tlm", "popculture", "🌙", "Moonlight Greatsword", "Solve a puzzle during the 12:00 AM hour (midnight to 12:59 AM).", true);
-  push("pop_office_dundie", "popculture", "🎃", "Halloween Heist Champion", "Unlock 100 total achievements.", true);
+  push("pop_office_shots", "popculture", "🚀", "I've Missed More Than 9,000 Shots", "Accumulate 100 total wrong submissions.", true);
+  push("pop_office_lot_word", "popculture", "🛣️", "Short King", "Solve a puzzle with an expression 7 characters or shorter.", true);
+  push("pop_office_boboddy", "popculture", "🌀", "Bofa Parentheses? Boboddy!", "Solve a puzzle with 4 or more pairs of parentheses.", true);
+  push("pop_office_start_sentence", "popculture", "🌵", "Sometimes I'll Start a Sentence...", "Hit Clear or Backspace 10+ times on a single puzzle and still solve it.", true);
+  push("pop_office_tlm", "popculture", "🌙", "Threat Level Midnight", "Solve a puzzle during the 12:00 AM hour (midnight to 12:59 AM).", true);
+  push("pop_office_dundie", "popculture", "🎃", "You've Earned a Dundie", "Unlock 100 total achievements.", true);
   push("pop_office_worlds_best", "popculture", "🏆", "Texas Forever", "Unlock 250 total achievements.", true);
 
   // =========================================================================
@@ -6073,22 +6119,22 @@ function buildAll750Achievements() {
   push("pop_game_arrow_knee", "popculture", "🏹", "Arrow to the Knee", "Break a 15+ clean solve streak with a wrong submission.", true);
   push("pop_game_finish_him", "popculture", "🐉", "Finish Him!", "Score an Albatross (-3) on Hole 18 in Golf.", true);
   push("pop_game_leeroy", "popculture", "🍗", "Leeroy Jenkins!", "Submit a wrong answer within 2 seconds of a puzzle loading.", true);
-  push("pop_game_diamonds", "popculture", "⛏️", "A Full Stack of Diamonds", "Submit an expression that evaluates to 64.", true);
-  push("pop_game_pokemon", "popculture", "⚡", "Gotta Catch 'Em All", "Submit an expression that evaluates to 151.", true);
+  push("pop_game_diamonds", "popculture", "⛏️", "Double Stuf Oreo", "Sandwich your operators: the first and last match, and nothing between does.", true);
+  push("pop_game_pokemon", "popculture", "⚡", "Thanos Snap", "Snap away half: hit a target that is half the sum of your dice.", true);
   push("pop_game_waka", "popculture", "🟡", "Waka Waka", "Solve 5 puzzles in a row using only '+' and '*'.", true);
   push("pop_game_hadouken", "popculture", "🔵", "Hadouken!", "Solve a puzzle on the first try using both '^' and '!'.", true);
   push("pop_game_press_f", "popculture", "🫡", "Press F to Pay Respects", "Submit a wrong answer off by 1,000,000 or more.", true);
   push("pop_game_sus", "popculture", "📮", "Sus", "Submit the exact negative of the target (e.g. -24 when target is 24).", true);
   push("pop_game_blue_shell", "popculture", "🐢", "Blue Shell", "Bogey Hole 18 while under par for the round.", true);
   push("pop_game_1up", "popculture", "🍄", "1-Up", "Solve a puzzle whose winning expression ends with '+1'.", true);
-  push("pop_game_halo", "popculture", "🪖", "Finish the Fight", "Submit an expression that evaluates to 117.", true);
+  push("pop_game_halo", "popculture", "🪖", "Double Rainbow", "Hit a target that is double the sum of your dice.", true);
   push("pop_game_wasted", "popculture", "🚓", "Wasted", "Accumulate 250 total wrong submissions.", true);
-  push("pop_game_snake", "popculture", "📦", "Snake? Snake?! SNAAAKE!", "Solve a puzzle that uses two 1s in the expression.", true);
-  push("pop_game_dangerous", "popculture", "⚔️", "It's Dangerous to Go Alone", "Solve your first puzzle in Campaign mode.", true);
+  push("pop_game_snake", "popculture", "📦", "Snake? SNAAAKE!", "Solve a puzzle that uses two 1s in the expression.", true);
+  push("pop_game_dangerous", "popculture", "⚔️", "It's Dangerous to Go Alone", "Solve a Campaign puzzle.", true);
   push("pop_game_another_castle", "popculture", "🏰", "Sorry, Our Princess Is in Another Castle", "Miss a puzzle by exactly 1 on attempt 1, then solve it on attempt 2.", true);
   push("pop_game_praise_sun", "popculture", "☀️", "Praise the Sun!", "Solve a puzzle between 6:00 AM and 8:00 AM.", true);
   push("pop_game_git_gud", "popculture", "🛡️", "Git Gud", "Solve a puzzle after 3 or more misses on it.", true);
-  push("pop_game_war_never", "popculture", "☢️", "War Never Changes", "Submit an expression that evaluates to 101 or 111.", true);
+  push("pop_game_war_never", "popculture", "☢️", "Women and Children First", "Board your two biggest dice first.", true);
   push("pop_game_bad_time", "popculture", "💀", "Gonna Have a Bad Time", "Submit 5 wrong answers on a single puzzle.", true);
   push("pop_game_all_base", "popculture", "👾", "All Your Base Are Belong to Us", "Switch to the GameBoy or Terminal theme and solve a puzzle.", true);
   push("pop_game_fus_ro_dah", "popculture", "🗣️", "Fus Ro Dah!", "Solve a puzzle using 3 or more '!' characters.", true);
@@ -6098,7 +6144,7 @@ function buildAll750Achievements() {
   push("pop_game_gg_ez", "popculture", "😎", "GG EZ", "Solve 3 puzzles in a row on the first attempt with zero edits.", true);
   push("pop_game_one_more_turn", "popculture", "🌍", "Just One More Turn", "Solve 20 puzzles in a single session.", true);
   push("pop_game_motherlode", "popculture", "💎", "Motherlode", "Submit an expression that evaluates to 50,000 or more.", true);
-  push("pop_game_booyah", "popculture", "🦑", "Woomy!", "Solve a puzzle using at least 4 different operator types.", true);
+  push("pop_game_booyah", "popculture", "🦑", "The Infinity Gauntlet of Operators", "Solve a puzzle using at least 4 different operator types.", true);
   push("pop_game_rip_tear", "popculture", "🔥", "Rip and Tear", "Solve a Daily Mutator puzzle on the very first attempt.", true);
   push("pop_game_poyo", "popculture", "⭐", "Poyo!", "Solve a puzzle with a single-digit target using only '+' and '-'.", true);
   push("pop_game_what_a_save", "popculture", "⚽", "What a Save!", "Score a Birdie or better on Hole 18 after bogeying Hole 17.", true);
@@ -6108,10 +6154,10 @@ function buildAll750Achievements() {
   push("pop_game_lag_blame", "popculture", "📡", "I Swear It Was Lag", "Submit a wrong answer during a Timed Sprint.", true);
   push("pop_game_cheat_codes", "popculture", "🕹️", "GameShark", "Solve 10 puzzles in Sandbox mode.", true);
   push("pop_game_final_boss", "popculture", "👹", "Why Do I Hear Boss Music?", "Encounter and solve a target of 275 or higher.", true);
-  push("pop_game_double_jump", "popculture", "🦘", "Double Jump", "Solve a puzzle using a double factorial ('!!').", true);
+  push("pop_game_double_jump", "popculture", "🦘", "Double Jump!!", "Solve a puzzle using a double factorial ('!!').", true);
   push("pop_game_critical_hit", "popculture", "💥", "It's Super Effective!", "Solve a target over 150 using '^' on the first try.", true);
-  push("pop_game_respawn", "popculture", "🔄", "Respawn", "Solve 5 puzzles in a row immediately after a 3+ miss blunder.", true);
-  push("pop_game_nook_debt", "popculture", "🐯", "I Will Never Financially Recover From This", "Submit a negative result below -1,000.", true);
+  push("pop_game_respawn", "popculture", "🔄", "Tis Only a Respawn", "Solve 5 puzzles in a row immediately after a 3+ miss blunder.", true);
+  push("pop_game_nook_debt", "popculture", "🐯", "Tom Nook Is Calling", "Submit a negative result below -1,000.", true);
   push("pop_game_dark_mode", "popculture", "🌑", "Bravo Six, Going Dark", "Switch to the Dark theme and solve a puzzle.", true);
   push("pop_game_platinum", "popculture", "🏆", "Platinum Trophy", "Unlock 400 total achievements.", true);
 
@@ -6122,29 +6168,29 @@ function buildAll750Achievements() {
   // Star Wars (6)
   push("pop_sw_order66", "popculture", "⚔️", "Execute Order 66", "Submit an expression that evaluates to 66.", true);
   push("pop_sw_odds", "popculture", "🚀", "Never Tell Me the Odds", "Solve a puzzle using only odd digits (1, 3, 5, 7, 9).", true);
-  push("pop_sw_power", "popculture", "⚡", "Unlimited Power!", "Solve a puzzle using ONLY '^' operators.", true);
+  push("pop_sw_power", "popculture", "⚡", "UNLIMITED POWERS!", "Solve a puzzle using ONLY '^' operators.", true);
   push("pop_sw_high_ground", "popculture", "🌋", "I Have the High Ground", "Solve a target over 250 on your first attempt.", true);
   push("pop_sw_trap", "popculture", "🦑", "It's a Trap!", "Be off by 1 twice in a row on the same puzzle.", true);
   push("pop_sw_may4", "popculture", "🌌", "May the 4th Be With You", "Play on May 4, or solve a puzzle using four 4s.", true);
 
   // Lord of the Rings (5)
   push("pop_lotr_simply", "popculture", "💍", "One Does Not Simply...", "Solve a puzzle with a target over 120 using zero parentheses.", true);
-  push("pop_lotr_shall_not_pass", "popculture", "🧙", "You Shall Not Pass!", "Attempt to divide by zero in an expression.", true);
+  push("pop_lotr_shall_not_pass", "popculture", "🧙", "Don't Divide by Zero, Morty!", "Attempt to divide by zero in an expression.", true);
   push("pop_lotr_second_breakfast", "popculture", "🍳", "Second Breakfast", "Solve 2 puzzles between 8:00 AM and 10:59 AM in one morning.", true);
-  push("pop_lotr_precious", "popculture", "💍", "My Precious", "Solve a puzzle using only a single operator symbol repeated.", true);
+  push("pop_lotr_precious", "popculture", "💍", "One Op to Rule Them All", "Solve a puzzle using only a single operator symbol repeated.", true);
   push("pop_lotr_my_axe", "popculture", "🪓", "And My Axe!", "Use +, -, *, and / all in the same winning expression.", true);
 
   // The Simpsons (5)
   push("pop_simp_doh", "popculture", "🍩", "D'oh!", "Submit your very first wrong answer.", true);
-  push("pop_simp_steamed_hams", "popculture", "🍔", "Steamed Hams", "Clear an expression 3 times, miss once, and still solve it.", true);
-  push("pop_simp_flanders", "popculture", "⚖️", "The Medium Place", "Finish an 18-hole Golf round at exactly Even Par (0).", true);
+  push("pop_simp_steamed_hams", "popculture", "🍔", "You Call Them Steamed Hams?", "Clear an expression 3 times, miss once, and still solve it.", true);
+  push("pop_simp_flanders", "popculture", "⚖️", "Okily Dokily, Even Steven", "Finish an 18-hole Golf round at exactly Even Par (0).", true);
   push("pop_simp_cromulent", "popculture", "📖", "A Perfectly Cromulent Equation", "Solve a 3-digit target using zero parentheses.", true);
   push("pop_simp_monorail", "popculture", "🚝", "Monorail!", "Use the exact same operator 3 times in a row (e.g. a+b+c+d).", true);
 
   // Seinfeld (5)
   push("pop_sein_no_soup", "popculture", "🥣", "No Soup for You!", "Rack up 3+ wrong submissions during a single Timed Sprint.", true);
   push("pop_sein_serenity", "popculture", "😤", "Serenity Now!", "Hit Clear 5 times on a single puzzle without submitting.", true);
-  push("pop_sein_yada", "popculture", "💬", "36 Chambers (Wu-Tang)", "Put a 3 then a 6 next in line among your dice (36).", true);
+  push("pop_sein_yada", "popculture", "💬", "36 Chambers", "Put a 3 then a 6 next in line among your dice (36).", true);
   push("pop_sein_festivus", "popculture", "🪙", "Festivus for the Rest of Us", "Solve a puzzle on December 23, or solve a puzzle whose target is 23.", true);
   push("pop_sein_domain", "popculture", "🥇", "Gold, Jerry! Gold!", "Solve 25 puzzles in a row with zero wrong submissions.", true);
 
@@ -6172,7 +6218,7 @@ function buildAll750Achievements() {
   push("pop_iasip_pepe", "popculture", "📌", "Pepe Silvia", "Use 3+ pairs of parentheses AND a factorial in one winning expression.", true);
   push("pop_iasip_implication", "popculture", "🍍", "I've Heard It Both Ways", "Solve a puzzle using '^' twice in one expression.", true);
   push("pop_hg_happy", "popculture", "🐊", "Happy Gilmore", "Score 3 Albatrosses in a single 18-hole Golf round.", true);
-  push("pop_hg_shooter", "popculture", "👉", "Shooter McGavin", "Score 3 Eagles in a row in a single Golf round.", true);
+  push("pop_hg_shooter", "popculture", "👉", "Shooter McGavin's Finger Guns", "Score 3 Eagles in a row in a single Golf round.", true);
   push("pop_hg_price_wrong", "popculture", "🏌️", "The Price Is Wrong!", "Submit a wrong answer off by 100 or more.", true);
   push("pop_caddy_cinderella", "popculture", "⛳", "Cinderella Story", "Rally from over par on the front 9 to finish an 18-hole Golf round under par.", true);
   push("pop_shrek_layers", "popculture", "🧅", "Ogres Have Layers", "Solve a puzzle with 3 or more pairs of parentheses.", true);
@@ -6182,15 +6228,15 @@ function buildAll750Achievements() {
   push("pop_anchor_escalated", "popculture", "📈", "Boy, That Escalated Quickly", "Submit an answer off by 10,000 or more.", true);
   push("pop_step_activities", "popculture", "🛏️", "So Much Room for Activities!", "Solve a puzzle in Sandbox mode.", true);
   push("pop_b99_noice", "popculture", "🚓", "Cool Cool Cool Cool Cool", "Solve 5 puzzles in a row without a wrong submission.", true);
-  push("pop_comm_six_seasons", "popculture", "📚", "Six Seasons and a Movie", "Solve a puzzle that uses both a 6 and a 1 in the expression.", true);
+  push("pop_comm_six_seasons", "popculture", "📚", "Six Seasons and a (1) Movie", "Solve a puzzle that uses both a 6 and a 1 in the expression.", true);
   push("pop_lasso_believe", "popculture", "⚽", "BELIEVE", "Solve a Daily puzzle on attempt 3 or later.", true);
   push("pop_futurama_bite", "popculture", "🤖", "Shut Up and Take My Money", "Switch themes 3 different times.", true);
-  push("pop_rm_wubba", "popculture", "🚗", "Roads? Where We're Going...", "Use +, -, *, /, ^, and ! all in the same winning expression.", true);
+  push("pop_rm_wubba", "popculture", "🚗", "Everything Bagel", "Use +, -, *, /, ^, and ! all in the same winning expression.", true);
   push("pop_lebowski_abides", "popculture", "🎳", "The Dude Abides", "Finish an 18-hole Golf round with 12 or more Pars.", true);
   push("pop_fight_club", "popculture", "🧼", "First Rule of Qu0x! Club", "Unlock 25 secret achievements.", true);
   push("pop_forrest_box", "popculture", "🍫", "Life Is Like a Box of Chocolates", "Play at least 5 different game modes.", true);
-  push("pop_term_be_back", "popculture", "💔", "We Were on a Break!", "Return to play on 2 different calendar days.", true);
-  push("pop_thanos_balance", "popculture", "⚖️", "Perfectly Balanced", "Use an equal number of '+' and '-' operators (at least 2 each) in a winning expression.", true);
+  push("pop_term_be_back", "popculture", "💔", "I'll Be Back", "Return to play on 2 different calendar days.", true);
+  push("pop_thanos_balance", "popculture", "⚖️", "Plus-Minus, as All Things Should Be", "Use an equal number of '+' and '-' operators (at least 2 each) in a winning expression.", true);
   push("pop_sparta_300", "popculture", "🛡️", "This Is Sparta!", "Submit an expression that evaluates to 300.", true);
 
   // =========================================================================
@@ -6200,122 +6246,122 @@ function buildAll750Achievements() {
   push("num_420", "goofy", "⚡", "Great Scott! 1985", "Submit an expression that evaluates to 1985.", true);
   push("num_666", "goofy", "😈", "Number of the Beast", "Submit an expression that evaluates to 666.", true);
   push("num_777", "goofy", "🎰", "Jackie Robinson", "Put a 4 then a 2 next in line among your dice (42).", true);
-  push("num_1337", "goofy", "💻", "1337 H4X0R", "Submit an expression that evaluates to 1337.", true);
-  push("num_404", "goofy", "🚫", "404 Answer Not Found", "Submit an expression that evaluates to 404.", true);
-  push("num_over_9000", "goofy", "💥", "It's Over 9000!", "Submit an expression that evaluates to more than 9000.", true);
-  push("num_9001", "goofy", "🐉", "Vegeta, What Does the Scouter Say?", "Submit an expression evaluating to 9001+ without using '!'.", true);
-  push("num_42", "goofy", "🌌", "Meaning of Life", "Submit an expression that evaluates to 42.", true);
-  push("num_314", "goofy", "🥧", "Pi Day", "Submit an expression that evaluates to 314.", true);
-  push("num_67", "goofy", "🤲", "Six Seven", "Submit an expression that evaluates to 67.", true);
-  push("num_21", "goofy", "🤪", "What's 9 + 10?", "Submit an expression that evaluates to 21.", true);
-  push("num_24", "goofy", "🏀", "Kobe!", "Submit an expression that evaluates to 24.", true);
-  push("num_911", "goofy", "🚓", "911 What's Your Emergency", "Submit an expression that evaluates to 911.", true);
-  push("num_747", "goofy", "✈️", "Cleared for Takeoff", "Submit an expression that evaluates to 747.", true);
+  push("num_1337", "goofy", "💻", "King of the Hill", "Put your one biggest die dead center.", true);
+  push("num_404", "goofy", "🚫", "Error 404: Target Not Found", "Submit an expression that evaluates to 404.", true);
+  push("num_over_9000", "goofy", "💥", "IT'S OVER 9000!!!", "Submit an expression that evaluates to more than 9000.", true);
+  push("num_9001", "goofy", "🐉", "No Factorials, Only Power Level", "Submit an expression evaluating to 9001+ without using '!'.", true);
+  push("num_42", "goofy", "🌌", "Don't Panic", "Submit an expression that evaluates to 42.", true);
+  push("num_314", "goofy", "🥧", "Sweet, Sweet Pi", "Submit an expression that evaluates to 314.", true);
+  push("num_67", "goofy", "🤲", "Six Seven", "In Qu0x9, place the dice 6, 7 next to each other in that order.", true);
+  push("num_21", "goofy", "🤪", "You Stupid", "Submit an expression that evaluates to 21.", true);
+  push("num_24", "goofy", "🏀", "Mamba Out", "Submit an expression that evaluates to 24.", true);
+  push("num_911", "goofy", "🚓", "911 What's Your Emergency", "In Qu0x9, place the dice 9, 1, 1 next to each other in that order.", true);
+  push("num_747", "goofy", "✈️", "Cleared for Takeoff", "In Qu0x9, place the dice 7, 4, 7 next to each other in that order.", true);
   push("num_007", "goofy", "🔫", "License to Math", "Submit an expression evaluating to 7 using 3+ operators.", true);
   push("num_13", "goofy", "🐈‍⬛", "Taylor Swift's Lucky Number", "Submit an expression that evaluates to 13.", true);
   push("num_350", "goofy", "🦕", "Tree Fiddy", "Submit an expression that evaluates to 350.", true);
-  push("num_1984", "goofy", "📺", "Literally 1984", "Submit an expression that evaluates to 1984.", true);
-  push("num_2000", "goofy", "🪩", "Y2K Bug", "Submit an expression that evaluates to 2000.", true);
-  push("num_2026", "goofy", "🔮", "Back to the Future Is Now", "Submit an expression that evaluates to 2026.", true);
+  push("num_1984", "goofy", "📺", "Mmm... Donuts (Hole in the Middle)", "Leave a hole in the middle: put your one smallest die dead center.", true);
+  push("num_2000", "goofy", "🪩", "Fibonacci? I Hardly Know Her", "Make two neighbor dice add up to the die right after them.", true);
+  push("num_2026", "goofy", "🔮", "Times Have Changed", "Make two neighbor dice (no 1s) multiply to the die right after them.", true);
   push("num_20", "goofy", "🎲", "Nat 20", "Submit an expression that evaluates to 20.", true);
   push("num_nat1", "goofy", "🎲", "Stranger Things: Vecna Rolls a 1", "Submit an expression evaluating to 1 when target isn't 1.", true);
-  push("num_11", "goofy", "🎸", "Turn It Up to 11", "Submit an expression that evaluates to 11.", true);
-  push("num_blackjack", "goofy", "🃏", "Tim Duncan: The Big Fundamental", "Put a 2 then a 1 next in line among your dice (21).", true);
-  push("num_neg273", "goofy", "🪐", "Did You Hear About Pluto?", "Submit an expression that evaluates to -273.", true);
-  push("num_212", "goofy", "☕", "Hot Enough for Ya? (212°F)", "Submit an expression that evaluates to 212.", true);
-  push("num_451", "goofy", "🔥", "Fahrenheit 451", "Submit an expression that evaluates to 451.", true);
-  push("num_51", "goofy", "🛸", "Storm Area 51", "Submit an expression that evaluates to 51.", true);
-  push("num_182", "goofy", "🎸", "Blink-182", "Submit an expression that evaluates to 182.", true);
+  push("num_11", "goofy", "🎸", "These Go to Eleven", "Submit an expression that evaluates to 11.", true);
+  push("num_blackjack", "goofy", "🃏", "Winner Winner Chicken Dinner", "Put a 2 then a 1 next in line among your dice (21).", true);
+  push("num_neg273", "goofy", "🪐", "Absolute Zero Chill", "Submit an expression that evaluates to -273.", true);
+  push("num_212", "goofy", "☕", "Boiling Point (212°F)", "Place the dice 2, 1, 2 next to each other in that order.", true);
+  push("num_451", "goofy", "🔥", "Fahrenheit 451", "Place the dice 4, 5, 1 next to each other in that order.", true);
+  push("num_51", "goofy", "🛸", "Storm Area 51", "Place the dice 5, 1 next to each other in that order.", true);
+  push("num_182", "goofy", "🎸", "Blink-182", "In Qu0x9, place the dice 1, 8, 2 next to each other in that order.", true);
   push("num_99", "goofy", "🍺", "99 Problems But Math Ain't One", "Submit an expression that evaluates to 99.", true);
-  push("num_triple", "goofy", "👑", "Angel Numbers", "Submit an expression evaluating to 111, 222, 333, 444, 555, 888, or 999.", true);
+  push("num_triple", "goofy", "👑", "Make a Wish (222)", "Place the dice 2, 2, 2 next to each other in that order.", true);
   push("num_binary", "goofy", "🤖", "Bender's Binary Dream", "Submit an expression evaluating to 101 or 110.", true);
-  push("num_256", "goofy", "👾", "Pac-Man Kill Screen (Level 256)", "Submit an expression that evaluates to 256.", true);
-  push("num_512", "goofy", "🏆", "512: The Qu0x! Multiverse", "Submit an expression that evaluates to 512.", true);
-  push("num_1024", "goofy", "💾", "Hackerman: 1 Kilobyte", "Submit an expression that evaluates to 1024.", true);
-  push("num_2048", "goofy", "🧩", "2048 Tile", "Submit an expression that evaluates to 2048.", true);
-  push("num_365", "goofy", "📆", "525,600 Minutes (Rent)", "Submit an expression that evaluates to 365.", true);
-  push("num_360", "goofy", "🔄", "360 No-Scope Number", "Submit an expression that evaluates to 360.", true);
-  push("num_180", "goofy", "🔄", "Pulling a Complete 180", "Submit an expression that evaluates to 180.", true);
-  push("num_500", "goofy", "🏎️", "Indy 500", "Submit an expression that evaluates to 500.", true);
-  push("num_8008", "goofy", "🧳", "Spaceballs Luggage Combination", "Submit an expression evaluating to 1234 or 12345.", true);
-  push("num_123", "goofy", "🎤", "ABC, Easy as 1-2-3 (Jackson 5)", "Submit an expression that evaluates to 123.", true);
-  push("num_321", "goofy", "🚀", "Houston, We Have Liftoff!", "Submit an expression that evaluates to 321.", true);
-  push("num_720", "goofy", "🛹", "Tony Hawk 720", "Submit an expression that evaluates to 720.", true);
-  push("num_1776", "goofy", "🗽", "Hamilton: 1776", "Submit an expression that evaluates to 1776.", true);
+  push("num_256", "goofy", "👾", "Pac-Man Kill Screen (Level 256)", "Place the dice 2, 5, 6 next to each other in that order.", true);
+  push("num_512", "goofy", "🏆", "Lucky Sevens, Baby", "Roll lucky: have two sets of neighbor dice that each add to 7.", true);
+  push("num_1024", "goofy", "💾", "Your Mission, Should You Accept It", "Use four different operators before the 20 second fuse burns out.", true);
+  push("num_2048", "goofy", "🧩", "Inside Out", "Keep your feelings inside: start and end on a die with parentheses between.", true);
+  push("num_365", "goofy", "📆", "Shake It Off", "Make three edits and still solve within 30 seconds.", true);
+  push("num_360", "goofy", "🔄", "Rocky II: The Rematch", "Miss, then win the rematch without a single edit.", true);
+  push("num_180", "goofy", "🔄", "Sus Digits Among Us", "Hide in plain sight: every digit of your target appears on your dice.", true);
+  push("num_500", "goofy", "🏎️", "Where’s Waldo?", "Solve a two or three digit target sharing no digit with your dice.", true);
+  push("num_8008", "goofy", "🧳", "Uno!", "Lead with your one and only 1.", true);
+  push("num_123", "goofy", "🎤", "ABC, Easy as 1-2-3 (Jackson 5)", "Place the dice 1, 2, 3 next to each other in that order.", true);
+  push("num_321", "goofy", "🚀", "Houston, We Have Liftoff!", "Place the dice 3, 2, 1 next to each other in that order.", true);
+  push("num_720", "goofy", "🛹", "One of These Things Is Not Like the Others", "Use exactly one odd die.", true);
+  push("num_1776", "goofy", "🗽", "Me, Myself & Irene", "Spell your target with your opening dice.", true);
   push("num_50", "goofy", "🪙", "Fifty Cent", "Submit an expression that evaluates to 50.", true);
-  push("num_69_win", "goofy", "📘", "Jenny (867-5309)", "Put a 5 then a 3 next in line among your dice (53).", true);
-  push("num_neg69", "goofy", "❄️", "Let It Go", "Submit an expression that evaluates to -40.", true);
-  push("num_neg1", "goofy", "🪦", "RIP Bozo", "Submit an expression that evaluates to -1.", true);
-  push("num_144", "goofy", "📦", "Ew, David! (That's a Gross)", "Submit an expression that evaluates to 144 (a gross).", true);
-  push("num_400", "goofy", "⚠️", "400 Bad Request", "Submit an expression that evaluates to 400.", true);
-  push("num_504", "goofy", "⏳", "504 Gateway Timeout", "Submit an expression that evaluates to 504.", true);
-  push("num_616", "goofy", "🕸️", "Earth-616", "Submit an expression that evaluates to 616.", true);
-  push("num_808", "goofy", "🥁", "808s & Heartbreak", "Submit an expression that evaluates to 808.", true);
-  push("num_1000", "goofy", "💸", "A Thousand Miles (Vanessa Carlton)", "Submit an expression that evaluates to 1000.", true);
-  push("num_1999", "goofy", "🎉", "Party Like It's 1999", "Submit an expression that evaluates to 1999.", true);
-  push("num_4200", "goofy", "🔴", "Open the Pod Bay Doors, HAL", "Submit an expression that evaluates to 9000.", true);
-  push("num_47", "goofy", "🕵️", "Agent 47", "Submit an expression that evaluates to 47.", true);
-  push("num_73", "goofy", "🤓", "Sheldon's Favorite Number", "Submit an expression that evaluates to 73.", true);
-  push("num_86", "goofy", "🍽️", "86'd", "Submit an expression that evaluates to 86.", true);
-  push("num_108", "goofy", "🏝️", "4 8 15 16 23 42", "Submit an expression that evaluates to 108.", true);
-  push("num_237", "goofy", "🪓", "Room 237", "Submit an expression that evaluates to 237.", true);
-  push("num_900", "goofy", "🛹", "The 900", "Submit an expression that evaluates to 900.", true);
+  push("num_69_win", "goofy", "📘", "867-5309/Jenny", "Put a 5 then a 3 next in line among your dice (53).", true);
+  push("num_neg69", "goofy", "❄️", "Ice Ice Baby (-40)", "Submit an expression that evaluates to -40.", true);
+  push("num_neg1", "goofy", "🪦", "The Vibes Are Negative (One)", "Submit an expression that evaluates to -1.", true);
+  push("num_144", "goofy", "📦", "Ew, That's Gross", "Submit an expression that evaluates to 144 (a gross).", true);
+  push("num_400", "goofy", "⚠️", "The Prestige", "Reveal the trick: your first die equals your number of operators.", true);
+  push("num_504", "goofy", "⏳", "Freaky Friday", "Swap bodies: target ends in your first die and begins with your last.", true);
+  push("num_616", "goofy", "🕸️", "Earth-616", "Place the dice 6, 1, 6 next to each other in that order.", true);
+  push("num_808", "goofy", "🥁", "808s and Heartbreak", "Match your operator count to your number of different die values.", true);
+  push("num_1000", "goofy", "💸", "A Thousand Miles", "Submit an expression that evaluates to 1000.", true);
+  push("num_1999", "goofy", "🎉", "Party Like It's 1999", "In Qu0x9, place the dice 1, 9 next to each other in that order.", true);
+  push("num_4200", "goofy", "🔴", "HAL 9000", "Submit an expression that evaluates to 9000.", true);
+  push("num_47", "goofy", "🕵️", "Agent 47", "In Qu0x9, place the dice 4, 7 next to each other in that order.", true);
+  push("num_73", "goofy", "🤓", "Sheldon's Favorite Number", "In Qu0x9, place the dice 7, 3 next to each other in that order.", true);
+  push("num_86", "goofy", "🍽️", "86'd", "In Qu0x9, place the dice 8, 6 next to each other in that order.", true);
+  push("num_108", "goofy", "🏝️", "4 8 15 16 23 42", "In Qu0x9, place the dice 4, 8 next to each other in that order.", true);
+  push("num_237", "goofy", "🪓", "Room 237", "In Qu0x9, place the dice 2, 3, 7 next to each other in that order.", true);
+  push("num_900", "goofy", "🛹", "Tony Hawk's Pro Solver", "Submit an expression that evaluates to 900.", true);
   push("num_1969", "goofy", "🌕", "One Small Step for Man", "Submit an expression that evaluates to 1969.", true);
 
   // =========================================================================
   // 6. OPERATION & EXPRESSION SHENANIGANS (70)
   // =========================================================================
-  push("op_only_plus", "math", "➕", "Billy Madison's First Grade", "Solve a puzzle using ONLY '+' operators.", true);
-  push("op_only_minus", "math", "➖", "Haters Gonna Hate", "Solve a puzzle using ONLY '-' operators.", true);
-  push("op_only_mul", "math", "🐇", "Follow the White Rabbit", "Solve a puzzle using ONLY '*' operators.", true);
-  push("op_only_div", "math", "➗", "Julius Caesar: Divide & Conquer", "Solve a puzzle using ONLY '/' operators.", true);
-  push("op_4_plus", "math", "🧀", "Quatro Quesos Dos Fritos", "Use 4 or more '+' signs in a single winning expression.", true);
+  push("op_only_plus", "math", "➕", "Positive Vibes Only", "Solve a puzzle using ONLY '+' operators.", true);
+  push("op_only_minus", "math", "➖", "Negative Nancy", "Solve a puzzle using ONLY '-' operators.", true);
+  push("op_only_mul", "math", "🐇", "Go Forth and Multiply", "Solve a puzzle using ONLY '*' operators.", true);
+  push("op_only_div", "math", "➗", "A House Divided", "Solve a puzzle using ONLY '/' operators.", true);
+  push("op_4_plus", "math", "🧀", "The Plus Ultra", "Use 4 or more '+' signs in a single winning expression.", true);
   push("op_4_minus", "math", "🎀", "Four for You, Glen Coco!", "Use 4 or more '-' signs in a single winning expression.", true);
-  push("op_3_mul", "math", "👯", "Spider-Man Pointing Meme", "Use 3 or more '*' signs in a single winning expression.", true);
+  push("op_3_mul", "math", "👯", "Spider-Men Pointing (x x x)", "Use 3 or more '*' signs in a single winning expression.", true);
   push("op_2_div", "math", "🍕", "Cowabunga! Pizza Time", "Use 2 or more '/' signs in a single winning expression.", true);
-  push("op_two_facts", "math", "📢", "LOUD NOISES! (Anchorman)", "Solve a puzzle using two separate factorials (e.g. 3! + 4!).", true);
+  push("op_two_facts", "math", "📢", "LOUD NOISES!", "Solve a puzzle using two separate factorials (e.g. 3! + 4!).", true);
   push("op_triple_fact", "math", "🧨", "Oh Baby a Triple!", "Solve a puzzle using a triple factorial ('!!!').", true);
   push("op_pow_and_fact", "math", "👽", "Nuke It From Orbit (Aliens)", "Use both '^' and '!' in the same winning expression.", true);
-  push("op_gift_wrapped", "math", "🎁", "What's in the Box?! (Se7en)", "Wrap your entire winning expression in outer parentheses like (2+3*4).", true);
+  push("op_gift_wrapped", "math", "🎁", "What's in the Box?!", "Wrap your entire winning expression in outer parentheses like (2+3*4).", true);
   push("op_chaos_agent", "math", "🃏", "Some Men Just Want to Watch the World Burn", "Use +, -, *, /, and ^ all in the same winning expression.", true);
-  push("op_cancel_culture", "math", "🫰", "Mr. Stark, I Don't Feel So Good", "Include a digit subtracted from itself (like 5-5) in a winning expression.", true);
-  push("op_self_divided", "math", "🪞", "Trust Nobody, Not Even Yourself", "Include a digit divided by itself (like 4/4) in a winning expression.", true);
-  push("op_identity_crisis", "math", "🐄", "Moo Point", "Raise 1 to any power (1^) in a winning expression.", true);
-  push("op_power_of_one", "math", "💍", "One Ring to Rule Them All", "Include '^1' in a winning expression.", true);
+  push("op_cancel_culture", "math", "🫰", "Cancel Culture", "Include a digit subtracted from itself (like 5-5) in a winning expression.", true);
+  push("op_self_divided", "math", "🪞", "You Were the Chosen One!", "Include a digit divided by itself (like 4/4) in a winning expression.", true);
+  push("op_identity_crisis", "math", "🐄", "Who Am I? I'm 1.", "Raise 1 to any power (1^) in a winning expression.", true);
+  push("op_power_of_one", "math", "💍", "The Power of One (Is Nothing)", "Include '^1' in a winning expression.", true);
   push("op_zero_power", "math", "🕳️", "Zero to Hero (Hercules)", "Raise a number to '(a-a)' (power of 0) in a winning expression.", true);
-  push("op_ouroboros", "math", "🐍", "Snakes on a Plane", "Multiply and divide by the same digit in a winning expression.", true);
-  push("op_double_neg", "math", "🔄", "Uno Reverse Reverse", "Subtract a negative group like 5-(1-3) in a winning expression.", true);
-  push("op_sqrt_hack", "math", "🌳", "I Am Groot (Square Root)", "Raise a number to '(1/2)' in a winning expression.", true);
-  push("op_neg_exp", "math", "⚗️", "Fullmetal Alchemist", "Solve a puzzle using a negative exponent like 2^(1-2).", true);
-  push("op_stairway_1", "math", "🎸", "Stairway to Heaven", "Submit an expression with 4+ operators that evaluates to 1.", true);
+  push("op_ouroboros", "math", "🐍", "Undo Button (Multiply, Divide, Repeat)", "Multiply and divide by the same digit in a winning expression.", true);
+  push("op_double_neg", "math", "🔄", "Uno Reverse: Double Negative", "Subtract a negative group like 5-(1-3) in a winning expression.", true);
+  push("op_sqrt_hack", "math", "🌳", "I Am (G)Root", "Raise a number to '(1/2)' in a winning expression.", true);
+  push("op_neg_exp", "math", "⚗️", "Upside Down and Power-less", "Solve a puzzle using a negative exponent like 2^(1-2).", true);
+  push("op_stairway_1", "math", "🎸", "There Can Be Only One", "Submit an expression with 4+ operators that evaluates to 1.", true);
   push("op_minimalist", "math", "🚜", "31 Flavors", "Put a 3 then a 1 next in line among your dice (31).", true);
   push("op_overcomplicated", "math", "🧠", "Modern Problems Require Modern Solutions", "Solve a target under 10 using at least 5 operator characters.", true);
   push("op_hydrogen_bomb", "math", "🧨", "Hydrogen Bomb vs Coughing Baby", "Solve a target under 20 while using '!' or '^'.", true);
   push("op_ascending", "math", "📈", "Started From the Bottom, Now We're Here", "Solve a puzzle where the dice digits are strictly increasing.", true);
   push("op_descending", "math", "⛷️", "It's Going Down, I'm Yelling Timber", "Solve a puzzle where the dice digits are strictly decreasing.", true);
-  push("op_all_evens", "math", "☕", "Literally Can't Even", "Solve a puzzle using only even digits (2, 4, 6, 8).", true);
-  push("op_boxcars", "math", "🎲", "Snake Eyes's Evil Twin", "Solve a puzzle that uses two 6s in the expression.", true);
-  push("op_yahtzee", "math", "🎲", "Yahtzee!", "Solve a puzzle where 4 or more dice used are the exact same digit.", true);
+  push("op_all_evens", "math", "☕", "I Literally CAN Even", "Solve a puzzle using only even digits (2, 4, 6, 8).", true);
+  push("op_boxcars", "math", "🎲", "Devil's Dice Twins", "Solve a puzzle that uses two 6s in the expression.", true);
+  push("op_yahtzee", "math", "🎲", "YAHTZEE!", "Solve a puzzle where 4 or more dice used are the exact same digit.", true);
   push("op_twin_brackets", "math", "🍍", "Shawn Spenstar & Gus T.T. Showbiz", "Use two separate parenthesized groups like (a+b)*(c+d).", true);
   push("op_md_balance", "math", "☯️", "Wax On, Wax Off", "Use an equal number of '*' and '/' operators (at least 2 each).", true);
-  push("op_no_mul_big", "math", "🐢", "One Piece at a Time (Johnny Cash)", "Solve a target over 50 without using '*', '^', or '!'.", true);
-  push("op_no_plus_big", "math", "😒", "Grumpy Cat: Good.", "Solve a target over 50 without using '+'.", true);
-  push("op_no_minus_big", "math", "🌈", "SpongeBob: Imagination!", "Solve a target over 50 without using '-'.", true);
+  push("op_no_mul_big", "math", "🐢", "Times Are Tough", "Solve a target over 50 without using '*', '^', or '!'.", true);
+  push("op_no_plus_big", "math", "😒", "Ain't No Positivity Here", "Solve a target over 50 without using '+'.", true);
+  push("op_no_minus_big", "math", "🌈", "Nothing to Take Away", "Solve a target over 50 without using '-'.", true);
   push("op_pow_carry", "math", "⚡", "By the Power of Grayskull!", "Solve a target over 100 using '^' without '*' or '!'.", true);
-  push("op_cube_it", "math", "🧊", "Minecraft Cube", "Include '^3' in a winning expression.", true);
-  push("op_square_up", "math", "🥊", "Come at Me, Bro", "Include '^2' in a winning expression.", true);
-  push("op_fourth_dim", "math", "♟️", "The Queen's Gambit", "Include '^4' in a winning expression.", true);
-  push("op_one_sided", "math", "1️⃣", "Smitty WerbenJagerManJensen (#1)", "Solve a puzzle where the expression starts with '1' and ends with '1'.", true);
-  push("op_mirror_ends", "math", "☝️", "He's Out of Line, But He's Right", "Solve a puzzle where the first and last characters are the same digit.", true);
-  push("op_big_boom", "math", "💥", "Big Bada Boom (Fifth Element)", "Use '5!' or '6!' in a winning expression.", true);
-  push("op_baby_fact", "math", "👶", "Baby Yoda", "Use '2!' or '3!' in a winning expression.", true);
-  push("op_useless_fact", "math", "🤡", "Putting on Clown Makeup Meme", "Use '1!' in a winning expression.", true);
+  push("op_cube_it", "math", "🧊", "Ice Cube Says Cubed", "Include '^3' in a winning expression.", true);
+  push("op_square_up", "math", "🥊", "Square Up!", "Include '^2' in a winning expression.", true);
+  push("op_fourth_dim", "math", "♟️", "To the Fourth Power Awakens", "Include '^4' in a winning expression.", true);
+  push("op_one_sided", "math", "1️⃣", "Smitty Werben Was #1", "Solve a puzzle where the expression starts with '1' and ends with '1'.", true);
+  push("op_mirror_ends", "math", "☝️", "Mirror, Mirror on the Wall", "Solve a puzzle where the first and last characters are the same digit.", true);
+  push("op_big_boom", "math", "💥", "Big Badaboom", "Use '5!' or '6!' in a winning expression.", true);
+  push("op_baby_fact", "math", "👶", "Baby Factorial (doo doo)", "Use '2!' or '3!' in a winning expression.", true);
+  push("op_useless_fact", "math", "🤡", "I'm Doing My Part (1! = 1)", "Use '1!' in a winning expression.", true);
   push("op_end_div", "math", "🎢", "Rollercoaster", "Make your dice go up, down, up, down (or the reverse).", true);
   push("op_end_pm1", "math", "🐈‍⬛", "Lucky 13", "Use a 1 then a 3, in that order.", true);
-  push("op_alt_ops", "math", "👉", "Roll Safe", "Solve a puzzle where no two adjacent operators are the same (4+ ops).", true);
+  push("op_alt_ops", "math", "👉", "Never Gonna Repeat You Up", "Solve a puzzle where no two adjacent operators are the same (4+ ops).", true);
   push("op_plus_then_minus", "math", "🎢", "I Want to Get Off Mr. Bones's Wild Ride", "Use +, -, +, - in that order in a winning expression.", true);
   push("op_start_paren", "math", "🍔", "Sir, This Is a Wendy's", "Wrap a single digit in unnecessary parentheses like (5) in a winning expression.", true);
-  push("op_div_by_1", "math", "🛟", "Safety Dance", "Include '/1' in a winning expression.", true);
+  push("op_div_by_1", "math", "🛟", "Undivided Attention", "Include '/1' in a winning expression.", true);
   push("op_mul_by_1", "math", "🐶", "Emotional Support Calculator", "Include '*1' in a winning expression.", true);
   push("op_paren_party", "math", "🪆", "Inception: A Dream Within a Dream", "Submit an expression with 3-deep nested parentheses (((...))).", true);
   push("op_pow_tower_any", "math", "🗼", "Tower of Sauron", "Submit a chained power tower (like 2^2^2) in any expression.", true);
@@ -6326,55 +6372,55 @@ function buildAll750Achievements() {
   push("op_end_mul2", "math", "🥧", "A Slice of Pi", "Line up your dice to spell 3, 1, 4.", true);
   push("op_end_div2", "math", "💃", "Square Dance", "Hit a perfect square target of 16 or more.", true);
   push("op_no_1s", "math", "💅", "You Can't Sit With Us", "Solve a puzzle without using the digit 1.", true);
-  push("op_prime_digits", "math", "🤖", "Optimus Prime", "Solve a puzzle using only prime digits (2, 3, 5, 7).", true);
-  push("op_high_rollers", "math", "🎰", "Ocean's Eleven", "Solve a puzzle using only digits 4 or higher.", true);
-  push("op_low_ballers", "math", "🎳", "The Big Lebowski Gutterball", "Solve a puzzle using only digits 4 or lower.", true);
-  push("op_consecutive_run", "math", "🃏", "Casino Royale", "Solve a puzzle using at least 4 distinct consecutive digits.", true);
+  push("op_prime_digits", "math", "🤖", "The Usual (Prime) Suspects", "Solve a puzzle using only prime digits (2, 3, 5, 7).", true);
+  push("op_high_rollers", "math", "🎰", "High Rollers Only", "Solve a puzzle using only digits 4 or higher.", true);
+  push("op_low_ballers", "math", "🎳", "Gutterball, Donny", "Solve a puzzle using only digits 4 or lower.", true);
+  push("op_consecutive_run", "math", "🃏", "Straight Outta Compton", "Solve a puzzle using at least 4 distinct consecutive digits.", true);
   push("op_sum_digits_20", "math", "🏋️", "Do You Even Lift, Bro?", "Solve a puzzle where your used dice digits sum to 25 or more.", true);
-  push("op_sum_digits_10", "math", "☁️", "No Thoughts, Just Vibes", "Solve a puzzle where your used dice digits sum to 10 or less.", true);
-  push("op_three_mul_div", "math", "🔬", "I'm Something of a Scientist Myself", "Use at least 3 total '*' and '/' operators in a winning expression.", true);
-  push("op_exact_target_prime", "math", "🔍", "The Usual Suspects", "Solve a puzzle whose target is a prime number over 50.", true);
-  push("op_exact_target_square", "math", "🎵", "Showtime Magic Johnson", "Put a 3 then a 2 next in line among your dice (32).", true);
+  push("op_sum_digits_10", "math", "☁️", "Just a Little Guy", "Solve a puzzle where your used dice digits sum to 10 or less.", true);
+  push("op_three_mul_div", "math", "🔬", "Math! Science! History!", "Use at least 3 total '*' and '/' operators in a winning expression.", true);
+  push("op_exact_target_prime", "math", "🔍", "Prime Time, Optimus", "Solve a puzzle whose target is a prime number over 50.", true);
+  push("op_exact_target_square", "math", "🎵", "It's Showtime!", "Put a 3 then a 2 next in line among your dice (32).", true);
 
   // =========================================================================
   // 7. BLUNDERS, FUMBLES & RAGE QUITS (30)
   // =========================================================================
-  push("goofy_off_1000", "goofy", "👨‍🚀", "Always Has Been", "Submit an answer off by 1,000 or more.", true);
+  push("goofy_off_1000", "goofy", "👨‍🚀", "Houston, We Have a Problem", "Submit an answer off by 1,000 or more.", true);
   push("goofy_off_100000", "goofy", "🏠", "We Have Math at Home", "Submit an answer off by 100,000 or more.", true);
-  push("goofy_neg_submit", "goofy", "🧜", "Under the Sea (Little Mermaid)", "Submit a negative result.", true);
-  push("goofy_huge_neg", "goofy", "📢", "I Declare Bankruptcy!", "Submit a result below -100.", true);
-  push("goofy_miss_5", "goofy", "🌶️", "Kevin's Famous Chili", "Submit an incorrect answer 5 times.", true);
-  push("goofy_miss_25", "goofy", "😬", "Hide the Pain Harold", "Submit an incorrect answer 25 times.", true);
+  push("goofy_neg_submit", "goofy", "🧜", "Under the Sea (Level)", "Submit a negative result.", true);
+  push("goofy_huge_neg", "goofy", "📢", "Sunken Place", "Submit a result below -100.", true);
+  push("goofy_miss_5", "goofy", "🌶️", "Oopsie Daisy x5", "Submit an incorrect answer 5 times.", true);
+  push("goofy_miss_25", "goofy", "😬", "Hide the Pain, Harold", "Submit an incorrect answer 25 times.", true);
   push("goofy_miss_50", "goofy", "⚡", "Surprised Pikachu", "Submit an incorrect answer 50 times.", true);
-  push("goofy_miss_500", "goofy", "🤡", "Welcome to the Circus (Madagascar)", "Accumulate 500 total wrong submissions.", true);
+  push("goofy_miss_500", "goofy", "🤡", "Ah S***, Here We Go Again", "Accumulate 500 total wrong submissions.", true);
   push("fries_in_bag", "goofy", "🍟", "Just Put the Fries in the Bag", "Submit 3 wrong answers on a puzzle whose target is 20 or less.", true);
   push("bro_is_cooked", "goofy", "🪦", "Bro Is Cooked", "Submit the exact same wrong answer twice in a row.", true);
-  push("gen_fumble", "goofy", "📉", "Generational Fumble", "Be off by 1, then submit a second wrong answer even further away.", true);
+  push("gen_fumble", "goofy", "📉", "Butterfingers!", "Be off by 1, then submit a second wrong answer even further away.", true);
   push("brick_layup", "goofy", "🏀", "Shaqtin' a Fool", "Submit a wrong answer on a puzzle where the target is 10 or less.", true);
   push("emotional_damage", "goofy", "🪦", "Emotional Damage", "Break a 10+ solve streak with a wrong submission.", true);
   push("double_it_next", "goofy", "📉", "Double It and Give It to the Next Person", "Submit an answer that is exactly double the target.", true);
-  push("half_baked", "goofy", "🍍", "Gus, Don't Be Half an 11-Lb Black Forest Ham", "Submit an answer that is exactly half the target.", true);
-  push("blunder_triple_target", "goofy", "🚀", "Team Rocket's Blasting Off Again!", "Submit an answer that is exactly triple the target.", true);
+  push("half_baked", "goofy", "🍍", "Half Baked", "Submit an answer that is exactly half the target.", true);
+  push("blunder_triple_target", "goofy", "🚀", "Triple Whammy", "Submit an answer that is exactly triple the target.", true);
   push("blunder_off_2", "goofy", "💀", "Skill Issue", "Submit an answer off by exactly 2.", true);
-  push("blunder_off_10", "goofy", "🍍", "Come On, Son!", "Submit an answer off by exactly 10.", true);
+  push("blunder_off_10", "goofy", "🍍", "You Can't See Me (Off by 10)", "Submit an answer off by exactly 10.", true);
   push("blunder_off_69", "goofy", "🐬", "So Long, and Thanks for All the Fish", "Submit a wrong answer that is off by exactly 42.", true);
   push("blunder_off_100_exact", "goofy", "💯", "Missed It by That Much (Get Smart)", "Submit a wrong answer off by exactly 100.", true);
   push("blunder_ten_misses_one", "goofy", "🎀", "Personally Victimized by Math", "Submit 10 wrong answers on the exact same puzzle.", true);
-  push("blunder_clear_10", "goofy", "🛋️", "PIVOT!", "Hit Clear 10 times in a single session.", true);
+  push("blunder_clear_10", "goofy", "🛋️", "This Is Fine", "Hit Clear 10 times in a single session.", true);
   push("blunder_clear_50", "goofy", "🎀", "Stop Trying to Make Fetch Happen", "Hit Clear 50 times in a single session.", true);
   push("blunder_neg_big_target", "goofy", "🎀", "She Doesn't Even Go Here!", "Submit a negative answer when the target is over 100.", true);
-  push("blunder_decimal_miss", "goofy", "🧈", "Is Butter a Carb?", "Submit a non-integer wrong answer (e.g. 12.5).", true);
+  push("blunder_decimal_miss", "goofy", "🧈", "What's the Point?", "Submit a non-integer wrong answer (e.g. 12.5).", true);
   push("blunder_daily_miss_3", "goofy", "🏃", "Why Are You Running?", "Miss 3 times on a single Daily puzzle.", true);
   push("blunder_q9_miss_3", "qu0x9", "🐱", "Puss in Boots: Last Wish", "Solve a puzzle on your 9th life (after exactly 8 misses).", true);
-  push("blunder_golf_bogey_first", "golf", "🏌️", "Happy Gilmore's Subway Swing", "Score a Bogey on Hole 1 of an 18-hole Golf round.", true);
+  push("blunder_golf_bogey_first", "golf", "🏌️", "Oh, This Is Gonna Be a Long Day", "Score a Bogey on Hole 1 of an 18-hole Golf round.", true);
   push("blunder_button_masher", "goofy", "🤯", "Confused Math Lady", "Hit Clear/Backspace 50 times in a session and still solve a puzzle.", true);
   push("blunder_mondays", "goofy", "🐱", "Garfield Hates Mondays", "Submit a wrong answer on a Monday morning before 10:00 AM.", true);
 
   // =========================================================================
   // 8. FLEXES, STREAKS & FIRST-TRY RUNS (30)
   // =========================================================================
-  push("easy_3_streak", "math", "🔘", "Charlie Hustle", "Put a 1 then a 4 next in line among your dice (14).", true);
-  push("easy_light_work", "math", "💪", "Lightweight Baby! (Ronnie Coleman)", "Solve 5 puzzles in a row with zero misses and zero edits.", true);
+  push("easy_3_streak", "math", "🔘", "Charlie Hustle (#14)", "Put a 1 then a 4 next in line among your dice (14).", true);
+  push("easy_light_work", "math", "💪", "Ain't Nothing but a Peanut", "Solve 5 puzzles in a row with zero misses and zero edits.", true);
   push("easy_galaxy_brain", "math", "🧠", "Galaxy Brain", "Solve a puzzle on the first try using '^', '!', and parentheses.", true);
   push("easy_nah_id_win", "math", "👑", "Nah, I'd Win", "Solve a puzzle on the first try right after failing the previous puzzle 3+ times.", true);
   push("easy_cinema", "math", "🎬", "Absolute Cinema", "Solve a puzzle with a target over 100 on your first attempt.", true);
@@ -6382,22 +6428,22 @@ function buildAll750Achievements() {
   push("easy_gigachad", "math", "🗿", "Gigachad", "Solve a puzzle using only '+' and '*' on the first try.", true);
   push("easy_noscope", "math", "🎯", "360 No-Scope", "Solve a puzzle using only '/' and '*' on the first try.", true);
   push("easy_wait_worked", "math", "🎉", "Task Failed Successfully", "Solve a puzzle using a factorial ('!') on the first try.", true);
-  push("easy_hold_beer", "math", "🍍", "Hold My Pineapple", "Try something bold: use '^' and end your winning expression with '!'.", true);
+  push("easy_hold_beer", "math", "🍍", "Hold My Beer", "Try something bold: use '^' and end your winning expression with '!'.", true);
   push("easy_plus_1000_aura", "math", "✨", "+1000 Aura", "Solve 50 puzzles in a row without a single wrong submission.", true);
   push("easy_um_actually", "math", "🤓", "Um, Actually", "Solve a puzzle on the first try while including '*1' or '/1'.", true);
   push("easy_built_diff", "math", "🎩", "Built Different", "Solve a puzzle using division ('/') on the first try.", true);
   push("easy_main_char", "daily", "🦸", "Main Character Syndrome", "Solve 3 Daily puzzles in a row on the first attempt.", true);
   push("easy_goat", "math", "🐐", "The GOAT", "Solve 100 puzzles in a row with zero wrong submissions.", true);
   push("easy_silent_assassin", "math", "🥷", "John Wick", "Solve a puzzle on the first try using '-' and '/' only.", true);
-  push("easy_too_spicy", "math", "🌶️", "The Abyss", "Solve a target of -100 or lower.", true);
+  push("easy_too_spicy", "math", "🌶️", "Below Rock Bottom", "Solve a target of -100 or lower.", true);
   push("easy_one_punch", "math", "🥊", "One Punch Man", "Solve 20 total puzzles on your very first attempt.", true);
   push("easy_one_punch_100", "math", "🥊", "Saitama Certified", "Solve 100 total puzzles on your very first attempt.", true);
   push("easy_first_try_10_row", "math", "🍍", "You Know That's Right", "Solve 10 puzzles in a row on the very first attempt.", true);
   push("easy_no_backspace_25", "math", "🍣", "Unagi", "Solve 25 total puzzles with zero edits and zero misses.", true);
   push("easy_quick_thinker", "math", "🎀", "So Fetch!", "Solve a puzzle in under 5 seconds on the first attempt.", true);
   push("easy_session_50", "math", "🏀", "He's on Fire! (NBA Jam)", "Solve 50 puzzles in a single session.", true);
-  push("easy_all_ops_first", "math", "😏", "The Upside Down", "Solve a negative target on the first try.", true);
-  push("easy_big_target_no_edit", "math", "🧠", "Matilda Telekinesis", "Move numbers below zero: solve a negative target with zero edits.", true);
+  push("easy_all_ops_first", "math", "😏", "Welcome to the Upside Down", "Solve a negative target on the first try.", true);
+  push("easy_big_target_no_edit", "math", "🧠", "Negative, Ghost Rider", "Move numbers below zero: solve a negative target with zero edits.", true);
   push("easy_daily_bread", "daily", "🍞", "Let's Get This Bread", "Solve a Daily puzzle with zero wrong attempts.", true);
   push("easy_rev_first", "daily", "🍍", "Bruton Gaster", "Solve a !x0uQ (Reverse) puzzle on the first try.", true);
   push("easy_rev_10", "daily", "🔁", "Uno Reverse Card", "Solve 10 !x0uQ (Reverse) puzzles total.", true);
@@ -6408,12 +6454,12 @@ function buildAll750Achievements() {
   // 9. GOLF & DAILY GOLF COMEDY (30)
   // =========================================================================
   push("golf_bogey_bob", "golf", "🏌️", "Charles Barkley's Golf Swing", "Finish an 18-hole Golf course with ALL bogeys (+1 on every hole).", true);
-  push("golf_all_albatross", "golf", "🦅", "Top Gun: Maverick", "Finish an 18-hole Golf course with ALL albatrosses (-3 on every hole).", true);
+  push("golf_all_albatross", "golf", "🦅", "Goose, I Am the Albatross", "Finish an 18-hole Golf course with ALL albatrosses (-3 on every hole).", true);
   push("golf_all_eagle", "golf", "🦅", "Fly, Eagles, Fly", "Finish an 18-hole Golf course with ALL eagles (-2 on every hole).", true);
-  push("golf_all_birdie", "golf", "🐦", "The Birds (Hitchcock)", "Finish an 18-hole Golf course with ALL birdies (-1 on every hole).", true);
-  push("golf_all_par", "golf", "🤖", "Terminator Precision", "Finish an 18-hole Golf course with ALL pars (0 on every hole).", true);
+  push("golf_all_birdie", "golf", "🐦", "The Birds", "Finish an 18-hole Golf course with ALL birdies (-1 on every hole).", true);
+  push("golf_all_par", "golf", "🤖", "Consistency Is Key & Peele", "Finish an 18-hole Golf course with ALL pars (0 on every hole).", true);
   push("golf_round_minus_50", "golf", "🐯", "Tiger Woods 2000 Masters", "Score -50 or better in a single 18-hole Golf round.", true);
-  push("golf_round_minus_40", "golf", "🦄", "Charlie the Unicorn", "Score -40 or better in a single 18-hole Golf round.", true);
+  push("golf_round_minus_40", "golf", "🦄", "Charlie Bit My Scorecard", "Score -40 or better in a single 18-hole Golf round.", true);
   push("golf_round_minus_30", "golf", "🧥", "Gold Jacket, Green Jacket, Who Gives a Hoot", "Score -30 or better in a single 18-hole Golf round.", true);
   push("golf_round_minus_20", "golf", "🏌️", "Are You Too Good for Your Home?!", "Score -20 or better in a single 18-hole Golf round.", true);
   push("golf_round_minus_10", "golf", "⛳", "It's All in the Hips", "Score -10 or better in a single 18-hole Golf round.", true);
@@ -6421,22 +6467,22 @@ function buildAll750Achievements() {
   push("golf_good_round", "golf", "🎢", "Snip Snap! Snip Snap! (The Office)", "Finish an 18-hole Golf round with at least one Albatross and one Bogey.", true);
   push("golf_front_nine", "golf", "🏈", "They Had Us in the First Half", "Finish the front 9 under par, then finish the back 9 over par.", true);
   push("golf_cardio_only", "golf", "🏃", "Rule #1: Cardio (Zombieland)", "Finish an 18-hole Golf round with zero Birdies, Eagles, or Albatrosses.", true);
-  push("golf_all_vibes", "golf", "🌈", "Everything Everywhere All at Once", "Record an Albatross, Eagle, Birdie, Par, and Bogey in the same round.", true);
-  push("golf_bunker", "golf", "🏜️", "I Don't Like Sand (Anakin)", "Score 5 Bogeys in a row during a single Golf round.", true);
+  push("golf_all_vibes", "golf", "🌈", "Gotta Card 'Em All", "Record an Albatross, Eagle, Birdie, Par, and Bogey in the same round.", true);
+  push("golf_bunker", "golf", "🏜️", "I Don't Like Sand", "Score 5 Bogeys in a row during a single Golf round.", true);
   push("golf_jekyll_hyde", "golf", "🎭", "Dr. Jekyll and Mr. Hyde", "Score an Albatross (-3) and a Bogey (+1) on back-to-back holes.", true);
   push("golf_bounce_back", "golf", "🤸", "Parkour!", "Score an Eagle (-2) immediately after a Bogey (+1).", true);
   push("golf_club_lake", "golf", "🧂", "Throwing the Controller", "Bogey Holes 16, 17, and 18 in the same round.", true);
-  push("golf_twitter", "golf", "🐦", "Woodstock (Peanuts)", "Score 5 Birdies in a row in a single Golf round.", true);
+  push("golf_twitter", "golf", "🐦", "Free Bird!", "Score 5 Birdies in a row in a single Golf round.", true);
   push("golf_lucky_7", "golf", "🎰", "Lucky Number Slevin", "Finish an 18-hole Golf round at exactly -7.", true);
-  push("golf_eight_ball", "golf", "🎱", "Magic 8-Ball Says: Outlook Not So Good", "Finish an 18-hole Golf round at exactly +8.", true);
+  push("golf_eight_ball", "golf", "🎱", "Outlook Not So Good", "Finish an 18-hole Golf round at exactly +8.", true);
   push("golf_frosty_start", "golf", "⛄", "Frosty the Snowman", "Bogey Hole 1, then finish the round -10 or better.", true);
-  push("golf_double_bogey_energy", "golf", "🚗", "Mario Kart Off-Roading", "Finish an 18-hole round with 10+ Bogeys.", true);
+  push("golf_double_bogey_energy", "golf", "🚗", "Rainbow Road", "Finish an 18-hole round with 10+ Bogeys.", true);
   push("golf_fore", "golf", "⛳", "FORE! (Caddyshack)", "Score a Bogey on Hole 1 and a Bogey on Hole 18 in the same round.", true);
   push("golf_daily_albatross", "golf", "🦅", "Gandalf's Giant Eagle", "Score an Albatross (-3 or better) on a Daily Golf puzzle.", true);
   push("golf_daily_eagle", "golf", "🦅", "Stephen Colbert's Eagle Screech", "Score an Eagle (-2) on a Daily Golf puzzle.", true);
   push("golf_daily_5", "golf", "⛳", "Chubbs Peterson's Student", "Complete 5 Daily Golf puzzles.", true);
   push("golf_back9_clean", "golf", "🎵", "Closing Time (Semisonic)", "Play the entire Back 9 (Holes 10–18) with zero Bogeys.", true);
-  push("golf_front9_clean", "golf", "🌅", "Here Comes the Sun (Beatles)", "Play the entire Front 9 (Holes 1–9) with zero Bogeys.", true);
+  push("golf_front9_clean", "golf", "🌅", "Here Comes the Sun", "Play the entire Front 9 (Holes 1–9) with zero Bogeys.", true);
 
   // =========================================================================
   // 10. CLOCK, CALENDAR, TIMED & META EASTER EGGS (35)
@@ -6484,9 +6530,9 @@ function buildAll750Achievements() {
   push("golf_par_course_meadows", "golf", "🌿", "Follow the Yellow Brick Road", "Finish 18 holes on Emerald Meadows at or under par.", true);
   push("golf_par_course_casino", "golf", "🎰", "Danny Ocean's Heist", "Finish 18 holes on Royal Casino at or under par.", true);
   push("golf_par_course_links", "golf", "🌬️", "How Far I'll Go", "Finish 18 holes on Pebble Links at or under par.", true);
-  push("golf_par_course_highlands", "golf", "⛰️", "There Can Be Only One", "Finish 18 holes on Highland Heather at or under par.", true);
+  push("golf_par_course_highlands", "golf", "⛰️", "You Can Take Our Lives...", "Finish 18 holes on Highland Heather at or under par.", true);
   push("golf_par_course_canyon", "golf", "🏜️", "Ka-Chow! Radiator Springs", "Finish 18 holes on Red Rock Canyon at or under par.", true);
-  push("golf_par_course_volcano", "golf", "🌋", "Nomanisan Island", "Finish 18 holes on Caldera Crest at or under par.", true);
+  push("golf_par_course_volcano", "golf", "🌋", "The Floor Is Lava", "Finish 18 holes on Caldera Crest at or under par.", true);
   push("golf_par_course_skyline", "golf", "🏙️", "Friendly Neighborhood Golfer", "Finish 18 holes on Metro Skyline at or under par.", true);
   push("golf_par_course_atoll", "golf", "🏝️", "WIIILSOOON!", "Finish 18 holes on Four-Die Atoll at or under par.", true);
   push("golf_par_course_oasis", "golf", "🌴", "A Whole New World", "Finish 18 holes on Mirage Oasis at or under par.", true);
@@ -6496,20 +6542,20 @@ function buildAll750Achievements() {
   push("golf_par_course_savanna", "golf", "🦁", "Hakuna Matata", "Finish 18 holes on Serengeti Plains at or under par.", true);
   push("golf_par_course_fjord", "golf", "🧲", "Magnets, How Do They Work?", "Finish 18 holes on Magnetic Poles at or under par.", true);
   push("golf_par_course_dunes", "golf", "🐪", "Lisan al-Gaib", "Finish 18 holes on Sahara Dunes at or under par.", true);
-  push("golf_par_course_tundra", "golf", "🧊", "Avalanche at Tung-Shao Pass", "Finish 18 holes on Permafrost Peak at or under par.", true);
-  push("golf_par_course_cosmos", "golf", "🪐", "Define Dancing", "Finish 18 holes on Astral Observatory at or under par.", true);
+  push("golf_par_course_tundra", "golf", "🧊", "Ice to Meet You", "Finish 18 holes on Permafrost Peak at or under par.", true);
+  push("golf_par_course_cosmos", "golf", "🪐", "Space Jam Session", "Finish 18 holes on Astral Observatory at or under par.", true);
   push("golf_par_course_bayou", "golf", "🐊", "Get Out of My Swamp!", "Finish 18 holes on Cypress Bayou at or under par.", true);
   push("golf_par_course_harbor", "golf", "⚓", "I'm the Captain Now", "Finish 18 holes on Ironclad Harbor at or under par.", true);
-  push("golf_par_course_nebula", "golf", "🌌", "Hooked on a Feeling", "Finish 18 holes on Nebula Observatory at or under par.", true);
+  push("golf_par_course_nebula", "golf", "🌌", "Houston, I'm in Orbit", "Finish 18 holes on Nebula Observatory at or under par.", true);
   push("golf_par_course_citadel", "golf", "🏰", "Winter Is Coming", "Finish 18 holes on Obsidian Citadel at or under par.", true);
   push("golf_par_course_redwood", "golf", "🌲", "Welcome to Endor", "Finish 18 holes on Sequoia Grove at or under par.", true);
   push("golf_par_course_alchemist", "golf", "🧪", "Pull the Lever, Kronk!", "Finish 18 holes on Alchemist Lab at or under par.", true);
   push("golf_par_course_skeleton", "golf", "🏴‍☠️", "Why Is the Rum Gone?", "Finish 18 holes on Skeleton Cove at or under par.", true);
   push("golf_par_course_championship", "golf", "👑", "The Ocho World Champion", "Finish 18 holes on Qu0x! National Championship at or under par.", true);
-  push("golf_underpar_5", "golf", "🏌️", "Tin Cup Comeback Tour", "Finish 5 different Golf courses at or under par.", true);
+  push("golf_underpar_5", "golf", "🏌️", "Fore-midable Five", "Finish 5 different Golf courses at or under par.", true);
   push("golf_underpar_10", "golf", "⛳", "The Legend of Bagger Vance", "Finish 10 different Golf courses at or under par.", true);
   push("golf_underpar_15", "golf", "🥇", "The Masters: Hello, Friends", "Finish 15 different Golf courses at or under par.", true);
-  push("golf_underpar_25", "golf", "🏆", "Thanos Collects Every Stone", "Finish all 25 Golf courses at or under par.", true);
+  push("golf_underpar_25", "golf", "🏆", "I Am Inevitable", "Finish all 25 Golf courses at or under par.", true);
   push("ww_donna", "popculture", "📣", "Donna!!!!", "Use 4 or more factorials in a row ('!!!!') in a winning solve.", true);
   push("ww_whats_next", "popculture", "⚡", "What's Next?", "Solve a puzzle within 8 seconds of finishing the previous puzzle.", true);
   push("ww_let_bartlet", "popculture", "🏛️", "Let Bartlet Be Bartlet", "Solve a puzzle using 5+ operator characters on the first try with zero edits.", true);
@@ -6523,15 +6569,15 @@ function buildAll750Achievements() {
   push("ww_galileo_v", "popculture", "🛰️", "Galileo V", "Solve a target over 100 divisible by 5 using the digit 5.", true);
   push("ww_20_hours", "popculture", "🌽", "20 Hours in America", "Solve a puzzle during the 8:00 PM hour (or reach 20 Timed/Countdown solves).", true);
   push("monk_heres_what_happened", "popculture", "🔍", "Here's What Happened", "Solve Weekly 100 targets 1 through 10 in exact ascending order.", true);
-  push("monk_gift_and_curse", "popculture", "🧼", "It's a Gift... and a Curse", "Solve Weekly 100 targets 1 through 25 in exact ascending order.", true);
-  push("monk_wipe_wipe_wipe", "popculture", "🧻", "Wipe! Wipe! Wipe!", "Solve all 100 Weekly 100 targets in exact order from 1 to 100.", true);
+  push("monk_gift_and_curse", "popculture", "🧼", "Wipe! Wipe! Wipe!", "Solve Weekly 100 targets 1 through 25 in exact ascending order.", true);
+  push("monk_wipe_wipe_wipe", "popculture", "🧻", "It's a Gift... and a Curse", "Solve all 100 Weekly 100 targets in exact order from 1 to 100.", true);
   push("monk_ten_obsessed", "popculture", "🔟", "You'll Thank Me Later", "Submit an expression evaluating to a multiple of 10 that is 100 or higher.", true);
-  push("monk_even_steven", "popculture", "⚖️", "Even Steven (Monk Style)", "Solve 3 puzzles in a row with even-numbered targets.", true);
-  push("monk_no_edits_5", "popculture", "✨", "Spotless Mind", "Solve a puzzle on attempt 1 with zero edits using only even digits (3+ digits).", true);
-  push("monk_equal_ops", "popculture", "🪞", "Gemini (Sym)Man", "Solve using 2+ parenthesis pairs and equal non-zero counts of '+' and '-'.", true);
+  push("monk_even_steven", "popculture", "⚖️", "I Can't Even. Oh Wait, I Can", "Solve 3 puzzles in a row with even-numbered targets.", true);
+  push("monk_no_edits_5", "popculture", "✨", "Eternal Sunshine of the Spotless Slate", "Solve a puzzle on attempt 1 with zero edits using only even digits (3+ digits).", true);
+  push("monk_equal_ops", "popculture", "🪞", "Twinsies!", "Solve using 2+ parenthesis pairs and equal non-zero counts of '+' and '-'.", true);
   push("monk_clear_once", "popculture", "🧽", "Men in Black Neuralyzer", "Hit Clear at least once, make zero wrong submits, and solve the puzzle.", true);
-  push("monk_exact_10", "popculture", "🎯", "Perfect 10 (Bo Derek)", "Solve a puzzle whose exact target is 10 using 3 or more operators.", true);
-  push("monk_sorted_dice", "popculture", "📋", "The Alphabet Song", "Solve using 4+ digits in non-decreasing left-to-right order.", true);
+  push("monk_exact_10", "popculture", "🎯", "Perfect 10", "Solve a puzzle whose exact target is 10 using 3 or more operators.", true);
+  push("monk_sorted_dice", "popculture", "📋", "Now I Know My 1-2-3s", "Solve using 4+ digits in non-decreasing left-to-right order.", true);
   push("inc_super_suit", "popculture", "🧊", "Where Is My Super Suit?!", "Solve a target of 75 or higher in under 10 seconds.", true);
   push("inc_no_capes", "popculture", "🦸", "No Capes!", "Solve a target over 40 without using '(', ')', '^', or '!'.", true);
   push("inc_math_is_math", "popculture", "😡", "MATH IS MATH!", "Miss at least once, then solve using 2 or more distinct operators.", true);
@@ -6540,7 +6586,7 @@ function buildAll750Achievements() {
   push("inc_frozone", "popculture", "❄️", "I'm the Greatest Good!", "Solve a target of 100+ on the first try using '-'.", true);
   push("inc_elastigirl", "popculture", "🤸", "Elastigirl Stretches", "Solve with a 15+ character expression containing 2+ pairs of parentheses.", true);
   push("inc_cookie_num_num", "popculture", "🍪", "Cookie Num Num!", "Miss at least once, then solve a target ending in 0.", true);
-  push("pix_coco_guitar", "popculture", "🎸", "Seize Your Moment", "Solve a puzzle in under 6 seconds using 2+ different operators.", true);
+  push("pix_coco_guitar", "popculture", "🎸", "Lose Yourself (in 6 Seconds)", "Solve a puzzle in under 6 seconds using 2+ different operators.", true);
   push("pix_coco_marigold", "popculture", "🌼", "Un Poco Loco", "Use '+', '*', and '!' together in a single winning expression.", true);
   push("pix_rat_anyone", "popculture", "🐀", "Anyone Can Cook", "Cook with every ingredient: solve using 5 different die values.", true);
   push("pix_rat_ego", "popculture", "🍷", "I Don't Like Food, I Love It", "Score a Birdie or better on a Daily Golf puzzle on attempt 1.", true);
@@ -6557,7 +6603,7 @@ function buildAll750Achievements() {
   push("dis_froz_snowman", "popculture", "⛄", "Do You Want to Build a Snowman?", "Solve a puzzle during December, January, or February (or target 32).", true);
   push("dis_froz_summer", "popculture", "☀️", "In Summer", "Solve a puzzle during June, July, or August (or 12:00 PM–1:59 PM).", true);
   push("dis_moana_welcome", "popculture", "🌊", "You're Welcome!", "Solve a puzzle with zero edits when the target is between 50 and 99.", true);
-  push("dis_moana_shiny", "popculture", "🦀", "Roger Maris Chases the Babe", "Put a 6 then a 1 next in line among your dice (61).", true);
+  push("dis_moana_shiny", "popculture", "🦀", "Chasing Maris '61", "Put a 6 then a 1 next in line among your dice (61).", true);
   push("pix_mi_2319", "popculture", "🧦", "We Have a 23-19!", "Solve a target of 23 or 19 (or submit a wrong answer off by 19).", true);
   push("pix_mi_mike", "popculture", "👁️", "I'm on the Cover of a Magazine!", "Solve using at least three distinct digits of 4 or higher.", true);
   push("pix_nemo_swimming", "popculture", "🐠", "Joe DiMaggio's Streak", "Put a 5 then a 6 next in line among your dice (56).", true);
@@ -6570,7 +6616,7 @@ function buildAll750Achievements() {
   push("bway_ham_nonstop", "popculture", "🖋️", "Non-Stop", "Solve 15 puzzles in a single session.", true);
   push("bway_wicked_gravity", "popculture", "🧹", "Defying Gravity", "Solve a target over 200 using '^' and no '/'.", true);
   push("bway_wicked_popular", "popculture", "🫧", "Popular", "Solve a target under 50 using only '+' and '*'.", true);
-  push("bway_wicked_good", "popculture", "💚", "For Good", "Solve 10 puzzles in a row with zero misses.", true);
+  push("bway_wicked_good", "popculture", "💚", "I Walk the Line", "Walk the line: every neighboring pair of dice differs by 1 or less.", true);
   push("bway_lesmis_24601", "popculture", "🥖", "24601", "Submit an expression evaluating to 24,601 or higher (or exactly 246).", true);
   push("bway_lesmis_oneday", "popculture", "🇫🇷", "One Day More", "Solve a puzzle between 11:00 PM and 11:59 PM.", true);
   push("bway_phantom_music", "popculture", "🎭", "The Music of the Night", "Solve a puzzle between 9:00 PM and 10:59 PM.", true);
@@ -6592,7 +6638,7 @@ function buildAll750Achievements() {
   push("mov_db_bold", "popculture", "📺", "That's a Bold Strategy, Cotton", "Use both '!' and '/' in the same winning expression on attempt 1.", true);
   push("mov_db_globo", "popculture", "💪", "Nobody Makes Me Bleed My Own Blood", "Solve using three or more '*' signs without any '/'.", true);
   push("mov_stm_gouda", "popculture", "🧀", "Do You Like Cheese?", "Solve a positive target divisible by 4 (or end an expression with +4).", true);
-  push("mov_stm_tampons", "popculture", "⚽", "Viola's Playbook", "Solve on a Tuesday or use the digit 2 at least twice.", true);
+  push("mov_stm_tampons", "popculture", "⚽", "Just One of the Guys (Named Sebastian)", "Solve on a Tuesday or use the digit 2 at least twice.", true);
   push("snl_dsp_questions", "popculture", "🎃", "60 Minutes", "Solve between 58 and 62 seconds after the puzzle loads.", true);
   push("snl_dsp_skeletons", "popculture", "💀", "Part of It!", "Solve 2 puzzles using '!' within a single session.", true);
   push("mov_sb_boats", "popculture", "⛵", "Boats 'N Hoes", "Solve a Sandbox or Weekly 100 target of 69, 88, or 90+.", true);
@@ -6600,7 +6646,7 @@ function buildAll750Achievements() {
   push("mov_zoo_ants", "popculture", "🐜", "A Center for Ants?!", "Solve a puzzle with a target of 5 or less.", true);
   push("mov_zoo_bluesteel", "popculture", "😎", "Miracle on 34th Street", "Put a 3 then a 4 next in line among your dice (34).", true);
   push("mov_elf_cotton", "popculture", "🎄", "Cotton-Headed Ninny Muggins", "Submit 2 wrong answers on a puzzle with a target of 15 or less.", true);
-  push("tv_psych_pineapple", "popculture", "🍍", "Wait for the Pineapple", "Solve a Daily puzzle on a Friday or use the digit 5 three times.", true);
+  push("tv_psych_pineapple", "popculture", "🍍", "It's Friday, I'm in Love", "Solve a Daily puzzle on a Friday.", true);
   push("tv_psych_pluto", "popculture", "🪐", "That's Messed Up, Right?", "Submit a wrong answer off by exactly 9.", true);
   push("tv_psych_magic_head", "popculture", "👨", "Lavender Gooms", "Solve a puzzle with 3+ distinct digits and zero parentheses.", true);
   push("tv_b99_bone", "popculture", "🦴", "BOOOOONE?!", "Submit 4 wrong answers on a single puzzle with target over 50.", true);
@@ -6620,21 +6666,21 @@ function buildAll750Achievements() {
   push("tv_sc_bebeh", "popculture", "👶", "The Bébé", "Solve a target of 3 or less.", true);
   push("tv_ad_huge_mistake", "popculture", "😬", "I've Made a Huge Mistake", "Be off by 500 or more on a wrong submission.", true);
   push("tv_ad_blue_myself", "popculture", "🔵", "I Just Blue Myself", "Submit the exact negative of your target or miss by 100+.", true);
-  push("tv_ad_never_nude", "popculture", "🩳", "Colt 45", "Put a 4 then a 5 next in line among your dice (45).", true);
+  push("tv_ad_never_nude", "popculture", "🩳", "Colt .45", "Put a 4 then a 5 next in line among your dice (45).", true);
   push("tv_pr_lil_sebastian", "popculture", "🐴", "Bye Bye Li'l Sebastian", "Submit an expression evaluating to 5,000 or more.", true);
   push("tv_pr_calc_zone", "popculture", "🧮", "Calzone Zone", "Solve using at least 2 divisions ('/') and 1 addition ('+').", true);
   push("tv_pr_get_on_feet", "popculture", "🐕", "Get On Your Feet!", "Score a Birdie or better immediately after scoring a Par or worse in Golf.", true);
   push("tv_iasip_dayman", "popculture", "☀️", "Dayman! Ah-ah-ah!", "Solve a puzzle between 12:00 PM and 4:59 PM.", true);
-  push("tv_iasip_wildcard", "popculture", "🃏", "15 Minutes of Fame", "Put a 1 then a 5 next in line among your dice (15).", true);
+  push("tv_iasip_wildcard", "popculture", "🃏", "Fifteen Minutes of Fame", "Put a 1 then a 5 next in line among your dice (15).", true);
   push("tv_iasip_rum_ham", "popculture", "🍖", "Rum Ham!", "Solve a puzzle on a Saturday or Sunday afternoon (12 PM–5 PM).", true);
   push("tv_st_engage", "popculture", "🖖", "Make It So", "Solve a puzzle in under 5 seconds using '^'.", true);
   push("tv_st_illogical", "popculture", "🤨", "Highly Illogical", "Submit a non-integer answer using '/' twice in one expression.", true);
   push("tv_st_redshirt", "popculture", "🔴", "He's Dead, Jim", "Accumulate 10 wrong submissions in a single session.", true);
   push("math_two_pows_no_mul", "math", "⚡", "Exponential Growth", "Use 2+ '^' operators and zero '*' in a winning expression.", true);
-  push("math_pow_of_fact", "math", "😈", "The Sixth Sense", "Make a 6 your final die.", true);
+  push("math_pow_of_fact", "math", "😈", "I See Sixth People", "Make a 6 your final die.", true);
   push("math_fact_of_pow", "math", "⏪", "Tenet", "Hit a two or three digit target that reads the same backwards.", true);
   push("math_all_three_big", "math", "🔥", "The Heavy Artillery", "Fire the big guns: use '*' and '^' on a target beyond 120 or -120.", true);
-  push("math_no_add_sub", "math", "⚙️", "Times Are Tough (Toy Story)", "Solve using only '*', '/', '^', or '!' (no '+' or '-').", true);
+  push("math_no_add_sub", "math", "⚙️", "No Ads, Premium Plan", "Solve using only '*', '/', '^', or '!' (no '+' or '-').", true);
   push("math_three_parens", "math", "🏗️", "Inception Architect", "Solve using nested parentheses ((...)) with a binary op.", true);
   push("math_len_24_plus", "math", "🐍", "Benjamin Button", "Age backwards: first die 6, last die 1.", true);
   push("math_len_5_less", "math", "✂️", "Sum 41", "Put a 4 then a 1 next in line among your dice (41).", true);
@@ -6645,77 +6691,77 @@ function buildAll750Achievements() {
   push("math_ends_plus3", "math", "🪜", "R-E-L-A-X (Aaron Rodgers)", "Put a 1 then a 2 next in line among your dice (12).", true);
   push("math_ends_minus2", "math", "🏠", "Full House", "Solve with three of one die and two of another.", true);
   push("math_ends_mul3", "math", "🃏", "Eye of the Tiger", "Underdog story: first die 1, last die 6.", true);
-  push("math_target_cube", "math", "🎲", "Borg Cube", "Solve a target that is a perfect cube ≥ 8 (8, 27, 64, 125, 216...).", true);
-  push("math_target_pow2", "math", "💻", "Mario Power-Up", "Solve a target that is a power of 2 ≥ 8 (8, 16, 32, 64, 128, 256...).", true);
+  push("math_target_cube", "math", "🎲", "Noah's Ark", "Board two by two: make two separate pairs of matching neighbor dice.", true);
+  push("math_target_pow2", "math", "💻", "The Odd Couple", "Alternate odd and even dice all the way across.", true);
   push("math_target_fib", "math", "🌀", "The Da Vinci Code", "Solve a Fibonacci target ≥ 13 (13, 21, 34, 55, 89, 144, 233).", true);
-  push("math_target_mult11", "math", "👯", "The Parent Trap", "Solve a 2-digit target divisible by 11 (22, 33, 44...99).", true);
+  push("math_target_mult11", "math", "👯", "The Parent Trap (Double Digits)", "Solve a 2-digit target divisible by 11 (22, 33, 44...99).", true);
   push("math_target_mult25", "math", "🪙", "25 or 6 to 4", "Solve a target divisible by 25 (25, 50, 75, 100...).", true);
-  push("math_target_over_300", "math", "🏔️", "300: Spartan Stand", "Solve a target of 300 or higher.", true);
+  push("math_target_over_300", "math", "🏔️", "This. Is. MATH!", "Solve a target of 300 or higher.", true);
   push("math_digits_sum_30", "math", "🏋️", "Nintendo 64", "Put a 6 then a 4 next in line among your dice (64).", true);
-  push("math_digits_sum_7", "math", "🪶", "Chad Ochocinco", "Solve a target ending in 85.", true);
-  push("math_no_6s", "math", "🚫", "Six Feet Under", "Solve a target of 50+ without using the digit 6.", true);
-  push("math_no_2s", "math", "🚫", "No Doubt: Don’t Speak of 2", "Solve a target of 50+ without using the digit 2.", true);
+  push("math_digits_sum_7", "math", "🪶", "Ocho Cinco", "Solve a target ending in 85.", true);
+  push("math_no_6s", "math", "🚫", "Twin Peaks", "Make two dice tower over both of their neighbors.", true);
+  push("math_no_2s", "math", "🚫", "The Price Is Right", "Guess the exact total: hit a target equal to the sum of your dice.", true);
   push("math_three_5s", "math", "🖐️", "Mambo No. 5", "Use three or more 5s in a winning expression.", true);
   push("math_three_4s", "math", "🍀", "Fantastic Four", "Use three or more 4s in a winning expression.", true);
   push("math_three_3s", "math", "🔺", "Three Little Birds", "Use three or more 3s in a winning expression.", true);
   push("math_three_2s", "math", "👯", "Two and a Half Men", "Use three or more 2s in a winning expression.", true);
   push("math_div_chain", "math", "➗", "The Parting of the Red Sea", "Use two divisions ('/') with no '+' or '-' anywhere.", true);
-  push("math_plus_eq_mul", "math", "⚖️", "Thanos: Perfectly Balanced", "Use equal non-zero counts of '+' and '*' (at least 2 each) in a solve.", true);
+  push("math_plus_eq_mul", "math", "⚖️", "Peanut Butter and Jelly Time", "Use equal non-zero counts of '+' and '*' (at least 2 each) in a solve.", true);
   push("math_q9_all_high", "qu0x9", "🚀", "Top Gun", "Solve a Qu0x9 level using at least two digits from 7, 8, or 9.", true);
   push("math_q9_use_9", "qu0x9", "9️⃣", "Cloud Atlas", "Solve a Qu0x9 level with a target over 100 using the digit 9.", true);
   push("math_zero_parens_5ops", "math", "🧠", "Please Excuse My Dear Aunt Sally (Schoolhouse Rock)", "Solve using 5+ operator characters and zero parentheses.", true);
   push("math_implicit_mul", "math", "🎼", "Common Time", "Place two 4s back to back (4/4).", true);
-  push("num_16", "goofy", "🎂", "MTV’s My Super Sweet 16", "Submit an expression that evaluates to 16.", true);
-  push("num_27", "goofy", "🎸", "Forever 27: Nirvana", "Submit an expression that evaluates to 27.", true);
-  push("num_32", "goofy", "🖥️", "Super Mario World", "Submit an expression that evaluates to 32.", true);
-  push("num_36", "goofy", "🎲", "Mambo Italiano 36", "Submit an expression that evaluates to 36.", true);
-  push("num_49", "goofy", "⛏️", "San Francisco 49ers", "Submit an expression that evaluates to 49.", true);
-  push("num_55", "goofy", "🚗", "I Can’t Drive 55", "Submit an expression that evaluates to 55.", true);
+  push("num_16", "goofy", "🎂", "My Super Sweet 16", "Submit an expression that evaluates to 16.", true);
+  push("num_27", "goofy", "🎸", "Forever 27: Nirvana", "In Qu0x9, place the dice 2, 7 next to each other in that order.", true);
+  push("num_32", "goofy", "🖥️", "It's-a Me, 32-Bit!", "Submit an expression that evaluates to 32.", true);
+  push("num_36", "goofy", "🎲", "Six Squared, Don't Care", "Submit an expression that evaluates to 36.", true);
+  push("num_49", "goofy", "⛏️", "San Francisco 49ers", "In Qu0x9, place the dice 4, 9 next to each other in that order.", true);
+  push("num_55", "goofy", "🚗", "I Can't Drive 55", "Submit an expression that evaluates to 55.", true);
   push("num_60", "goofy", "⏱️", "Gone in 60 Seconds", "Submit an expression that evaluates to 60.", true);
-  push("num_72", "goofy", "⛳", "72 Hours (The Next Three Days)", "Submit an expression that evaluates to 72.", true);
-  push("num_81", "goofy", "🧮", "81: Kobe Drops the Mic", "Submit an expression that evaluates to 81.", true);
-  push("num_125", "goofy", "🧊", "Pokédex 125: Electabuzz", "Submit an expression that evaluates to 125.", true);
-  push("num_128", "goofy", "💾", "N64 Meets Sega 128", "Submit an expression that evaluates to 128.", true);
-  push("num_169", "goofy", "🍀", "Ocean’s 13 Squared", "Submit an expression that evaluates to 169.", true);
-  push("num_216", "goofy", "🎲", "NBA Jam: Boomshakalaka", "Submit an expression that evaluates to 216.", true);
-  push("num_225", "goofy", "🏋️", "Gym Bro: Ronnie Coleman 225", "Submit an expression that evaluates to 225.", true);
-  push("num_243", "goofy", "⚡", "Levi’s 501’s Little Brother", "Submit an expression that evaluates to 243.", true);
-  push("num_289", "goofy", "🔢", "Pokémon 289: Slaking", "Submit an expression that evaluates to 289.", true);
-  push("num_343", "goofy", "👾", "343 Guilty Spark", "Submit an expression that evaluates to 343.", true);
-  push("num_403", "goofy", "🚧", "You Shall Not Access (403)", "Submit an expression that evaluates to 403.", true);
-  push("num_418", "goofy", "🫖", "Teapot Mrs. Potts", "Submit an expression that evaluates to 418.", true);
-  push("num_502", "goofy", "🔌", "Lost: Signal Not Found", "Submit an expression that evaluates to 502.", true);
-  push("num_625", "goofy", "💎", "Sonic 625 Rings", "Submit an expression that evaluates to 625.", true);
-  push("num_729", "goofy", "🌌", "Nine Inch Nails Cubed", "Submit an expression that evaluates to 729.", true);
-  push("camp_clear_5", "campaign", "🗺️", "Concerning Hobbits", "Clear 5 Campaign levels.", true);
-  push("camp_clear_15", "campaign", "🗺️", "The Legend of Zelda: First Triforce", "Clear 15 Campaign levels.", true);
-  push("camp_clear_75", "campaign", "🗺️", "Seventy-Six Trombones Minus One", "Clear 75 Campaign levels.", true);
+  push("num_72", "goofy", "⛳", "Rule of 72", "In Qu0x9, place the dice 7, 2 next to each other in that order.", true);
+  push("num_81", "goofy", "🧮", "81: Kobe Drops the Mic", "In Qu0x9, place the dice 8, 1 next to each other in that order.", true);
+  push("num_125", "goofy", "🧊", "Electabuzz (#125)", "Place the dice 1, 2, 5 next to each other in that order.", true);
+  push("num_128", "goofy", "💾", "Byte Me", "Submit an expression that evaluates to 128.", true);
+  push("num_169", "goofy", "🍀", "Thirteen Going on Squared", "Submit an expression that evaluates to 169.", true);
+  push("num_216", "goofy", "🎲", "Boomshakalaka!", "Place the dice 2, 1, 6 next to each other in that order.", true);
+  push("num_225", "goofy", "🏋️", "Light Weight, Baby!", "Place the dice 2, 2, 5 next to each other in that order.", true);
+  push("num_243", "goofy", "⚡", "Three to the Fifth Element", "Submit an expression that evaluates to 243.", true);
+  push("num_289", "goofy", "🔢", "Slaking (#289)", "In Qu0x9, place the dice 2, 8, 9 next to each other in that order.", true);
+  push("num_343", "goofy", "👾", "343 Guilty Spark", "Place the dice 3, 4, 3 next to each other in that order.", true);
+  push("num_403", "goofy", "🚧", "You Shall Not Pass (403 Forbidden)", "Submit an expression that evaluates to 403.", true);
+  push("num_418", "goofy", "🫖", "I'm a Little Teapot", "In Qu0x9, place the dice 4, 1, 8 next to each other in that order.", true);
+  push("num_502", "goofy", "🔌", "Bad Gateway to Heaven", "Submit an expression that evaluates to 502.", true);
+  push("num_625", "goofy", "💎", "Five to the Fourth Be With You", "Place the dice 6, 2, 5 next to each other in that order.", true);
+  push("num_729", "goofy", "🌌", "Nine Cubed Nails", "In Qu0x9, place the dice 7, 2, 9 next to each other in that order.", true);
+  push("camp_clear_5", "campaign", "🗺️", "Second Elevenses", "Clear 5 Campaign levels.", true);
+  push("camp_clear_15", "campaign", "🗺️", "Just Keep Swimming", "Clear 15 Campaign levels.", true);
+  push("camp_clear_75", "campaign", "🗺️", "Are We There Yet?", "Clear 75 Campaign levels.", true);
   push("camp_clear_250", "campaign", "🗺️", "The Oregon Trail", "Clear 250 Campaign levels.", true);
-  push("qu0x9_clear_5", "qu0x9", "🔢", "Lou Bega’s High Five", "Clear 5 Qu0x9 levels.", true);
-  push("qu0x9_clear_15", "qu0x9", "🔢", "The Rookie", "Clear 15 Qu0x9 levels.", true);
-  push("qu0x9_clear_75", "qu0x9", "🔢", "Saving Private Ryan", "Clear 75 Qu0x9 levels.", true);
-  push("qu0x9_clear_250", "qu0x9", "🔢", "Jumanji Quartermain", "Clear 250 Qu0x9 levels.", true);
-  push("daily_solve_3", "daily", "📅", "Three’s Company", "Solve 3 Daily puzzles.", true);
+  push("qu0x9_clear_5", "qu0x9", "🔢", "A Little Bit of Nine in My Life", "Clear 5 Qu0x9 levels.", true);
+  push("qu0x9_clear_15", "qu0x9", "🔢", "Nein! Nein! Nein!", "Clear 15 Qu0x9 levels.", true);
+  push("qu0x9_clear_75", "qu0x9", "🔢", "Seventy-Five Shades of Nine", "Clear 75 Qu0x9 levels.", true);
+  push("qu0x9_clear_250", "qu0x9", "🔢", "Over Nine... Hundred? Not Yet", "Clear 250 Qu0x9 levels.", true);
+  push("daily_solve_3", "daily", "📅", "Three's Company", "Solve 3 Daily puzzles.", true);
   push("daily_solve_15", "daily", "📅", "15 Going on 30", "Solve 15 Daily puzzles.", true);
   push("daily_solve_30", "daily", "📅", "30 Days of Night", "Solve 30 Daily puzzles.", true);
   push("daily_solve_500", "daily", "📅", "(500) Days of Summer", "Solve 500 Daily puzzles.", true);
-  push("weekly100_prog_1", "daily", "⚡", "Footloose: Kick Off the Sunday Shoes", "Reach 1/100 in Qu0x! 100 (Weekly).", true);
-  push("weekly100_prog_5", "daily", "⚡", "Fallout: Vault Boot-Up", "Reach 5/100 in Qu0x! 100 (Weekly).", true);
-  push("weekly100_prog_33", "daily", "⚡", "Back to the Future: Charging 1.21", "Reach 33/100 in Qu0x! 100 (Weekly).", true);
-  push("weekly100_full_1", "daily", "🌩️", "Flash Gordon: Saviour of the Universe", "Complete 100/100 in a full Weekly 100 board.", true);
+  push("weekly100_prog_1", "daily", "⚡", "One Does Not Simply Stop at One", "Reach 1/100 in Qu0x! 100 (Weekly).", true);
+  push("weekly100_prog_5", "daily", "⚡", "Five Nights at Qu0x!'s", "Reach 5/100 in Qu0x! 100 (Weekly).", true);
+  push("weekly100_prog_33", "daily", "⚡", "Jesus Year of Math", "Reach 33/100 in Qu0x! 100 (Weekly).", true);
+  push("weekly100_full_1", "daily", "🌩️", "Gotta Solve 'Em All", "Complete 100/100 in a full Weekly 100 board.", true);
   push("timed_solve_1", "timed", "⏱️", "Tick Tock Goes the Croc", "Solve your very first puzzle in Timed mode.", true);
-  push("timed_solve_10", "timed", "⏱️", "Sonic: Spin Dash", "Solve 10 puzzles in Timed mode.", true);
+  push("timed_solve_10", "timed", "⏱️", "Kachow! Ten Down", "Solve 10 puzzles in Timed mode.", true);
   push("timed_solve_35", "timed", "⏱️", "Quick Draw McGraw", "Solve 35 puzzles in Timed mode.", true);
-  push("timed_solve_250", "timed", "⏱️", "Doctor Strange: Time Stone", "Solve 250 puzzles in Timed mode.", true);
-  push("countdown_5", "countdown", "⏳", "MythBusters Five-Second Rule", "Solve 5 puzzles in a single Countdown run.", true);
+  push("timed_solve_250", "timed", "⏱️", "I've Come to Bargain (for Time)", "Solve 250 puzzles in Timed mode.", true);
+  push("countdown_5", "countdown", "⏳", "Failure Is Not an Option", "Solve 5 puzzles in a single Countdown run.", true);
   push("countdown_10", "countdown", "⏳", "Ten Things I Hate About You", "Solve 10 puzzles in a single Countdown run.", true);
-  push("countdown_15", "countdown", "⏳", "Saved by the Bell", "Solve 15 puzzles in a single Countdown run.", true);
-  push("countdown_40", "countdown", "⏳", "The 40-Year-Old Virgin Run", "Solve 40 puzzles in a single Countdown run.", true);
+  push("countdown_15", "countdown", "⏳", "Fifteen Minutes of Flame", "Solve 15 puzzles in a single Countdown run.", true);
+  push("countdown_40", "countdown", "⏳", "40-Year-Old Calculator", "Solve 40 puzzles in a single Countdown run.", true);
   push("golf_course_2", "golf", "🏌️", "Happy Gilmore 2", "Complete 2 full 18-hole Golf rounds.", true);
-  push("golf_course_20", "golf", "🏌️", "The Legend of Kevin Na", "Complete 20 full 18-hole Golf rounds.", true);
-  push("math_solve_5", "math", "🧮", "Gimme Five! (Borat)", "Solve 5 total puzzles across all modes.", true);
-  push("math_solve_15", "math", "🧮", "Stranger Things: Eleven’s Training", "Solve 15 total puzzles across all modes.", true);
-  push("math_solve_250", "math", "🧮", "Mathletes: Mean Girls", "Solve 250 total puzzles across all modes.", true);
+  push("golf_course_20", "golf", "🏌️", "The Caddie Who Never Left", "Complete 20 full 18-hole Golf rounds.", true);
+  push("math_solve_5", "math", "🧮", "High Five! Very Nice!", "Solve 5 total puzzles across all modes.", true);
+  push("math_solve_15", "math", "🧮", "Friends Don't Lie About Math", "Solve 15 total puzzles across all modes.", true);
+  push("math_solve_250", "math", "🧮", "Mathletes, Assemble", "Solve 250 total puzzles across all modes.", true);
   push("meta_600_all", "goofy", "🌟", "Hall of Fame (The Script)", "Unlock 600 total achievements.", true);
   push("meta_700_all", "goofy", "💫", "We Are the Champions", "Unlock 700 total achievements.", true);
   // 12. MOVIE QUOTES EXPANSION PACK: 750 -> 777 (+27 CLEAN QUOTES)
@@ -6758,7 +6804,7 @@ function buildAll750Achievements() {
   push("mov_mulan_not_lizard", "pop", "🦎", "Kevin Durant: Easy Money Sniper", "Put a 3 then a 5 next in line among your dice (35).", true);
   push("mov_mulan_mountain", "pop", "⛰️", "No matter how the wind howls, the mountain cannot bow to it.", "Complete an 18-hole Golf round with no hole worse than Bogey (+1).", true);
 
-  push("meta_750_all", "goofy", "👑", "Avengers: Endgame", "Unlock all 777 secret achievements!", true);
+  push("meta_750_all", "goofy", "👑", "Avengers: Endgame", "Unlock every other achievement in the game!", true);
 
   // Deduplicate by id and normalized title (keep first occurrence)
   const seenIds = new Set();
@@ -6928,8 +6974,8 @@ const META_ACH_IDS = new Set([
   "meta_600_all", "meta_700_all", "meta_750_all"
 ]);
 
-const ACH_REPEATS = {"pop_game_speedrun_wr":3,"easy_quick_thinker":3,"pix_up_squirrel":3,"bway_ham_wait":3,"inc_super_suit":3,"mov_sor_melt_face":3,"ww_the_jackal":3,"dis_mulan_down_to_business":3,"easy_cinema":5,"easy_stonks":5,"pop_game_falcon_punch":5,"pop_sw_high_ground":5,"pop_friends_could_this_be":3,"easy_big_target_no_edit":3,"pix_rat_anyone":10,"easy_daily_bread":3,"easy_rev_first":3,"mode_elite_1":3,"pop_game_rip_tear":3,"pop_game_dangerous":10,"easy_q9_789":3,"pop_step_activities":10,"pop_game_final_boss":5,"op_4_plus":3,"op_4_minus":3,"op_3_mul":3,"op_2_div":5,"op_three_mul_div":3,"pop_game_double_jump":10,"op_triple_fact":10,"ww_donna":10,"pop_game_fus_ro_dah":3,"op_two_facts":10,"op_pow_and_fact":3,"pop_iasip_implication":5,"pop_shrek_layers":3,"pop_iasip_pepe":3,"pop_office_boboddy":3,"op_start_paren":10,"pop_simp_cromulent":3,"pop_lotr_simply":3,"pop_lotr_my_axe":3,"op_chaos_agent":3,"pop_rm_wubba":3,"op_self_divided":10,"op_zero_power":10,"op_sqrt_hack":10,"pop_sein_yada":3,"pop_office_twss":10,"op_minimalist":3,"pop_office_lot_word":3,"op_hydrogen_bomb":3,"op_twin_brackets":10,"pop_thanos_balance":3,"op_md_balance":3,"op_no_mul_big":3,"op_no_plus_big":3,"op_no_minus_big":3,"pop_friends_joey_food":3,"pop_pb_inconceivable":3,"op_pow_carry":3,"op_square_up":10,"op_cube_it":10,"op_fourth_dim":10,"op_five_dim":10,"op_one_sided":3,"op_mirror_ends":3,"op_big_boom":10,"op_four_fact":10,"op_baby_fact":10,"op_useless_fact":10,"pop_game_1up":10,"easy_galaxy_brain":3,"pop_game_hadouken":3,"pop_game_critical_hit":3,"easy_all_ops_first":3,"easy_wait_worked":10,"easy_hold_beer":3,"easy_built_diff":10,"easy_too_spicy":3,"tv_30r_blerg":3,"pix_nemo_swimming":3,"ww_two_gunmen":3,"ww_galileo_v":3,"monk_ten_obsessed":3,"monk_equal_ops":3,"inc_no_capes":3,"inc_frozone":3,"inc_elastigirl":3,"pix_coco_marigold":3,"dis_aladdin_wish":3,"dis_lk_scar":3,"dis_moana_shiny":3,"dis_moana_welcome":3,"pix_up_adventure":3,"mov_sky_save_world":3,"bway_wicked_gravity":3,"bway_bom_hello":3,"bway_chi_razzle":3,"bway_sor_stick":3,"mov_sor_cell":3,"mov_anch_60":3,"mov_anch_ron":3,"mov_db_bold":3,"mov_db_globo":3,"mov_stm_gouda":3,"mov_zoo_ants":5,"tv_sc_bebeh":5,"mov_zoo_bluesteel":3,"tv_tl_barbecue":3,"tv_sc_fold_cheese":10,"tv_ad_never_nude":3,"tv_pr_calc_zone":3,"tv_iasip_wildcard":3,"tv_st_engage":3,"math_two_pows_no_mul":3,"math_all_three_big":3,"math_len_5_less":3,"math_starts_paren":3,"math_target_pow2":3,"math_target_fib":5,"math_target_mult11":3,"math_target_mult25":3,"math_target_over_300":5,"math_plus_eq_mul":3,"math_div_chain":3,"mov_vb_oop_de_oop":3,"mov_mg_cool_mom":3,"mov_mg_already_raining":3,"mov_stm_illyria":3,"mov_bttf_chicken":3,"mov_bttf_tree":3,"mov_sky_ron_wilson":3,"mov_sky_i_glow":10,"mov_sky_welcome":3,"mov_mulan_stone_dragon":3,"mov_mulan_not_lizard":3,"math_ends_fact":3,"math_ends_pow2":3,"math_ends_pow3":3,"math_ends_plus3":3,"math_ends_minus2":3,"math_ends_mul3":3,"math_len_24_plus":3,"math_implicit_mul":3,"math_fact_of_pow":3,"op_end_div":3,"op_end_pm1":3,"op_end_minus1":5,"op_end_div2":5,"num_777":3,"num_blackjack":3,"num_69_win":3,"op_exact_target_square":3,"easy_3_streak":3,"inc_jack_jack":3,"snl_dsp_questions":3,"math_pow_of_fact":3,"math_digits_sum_30":3,"math_digits_sum_7":3,"mov_vb_give_it_ten":3,"mov_bttf_density":3};
-ALL_750_ACHIEVEMENTS.forEach(a => { if (ACH_REPEATS[a.id]) a.desc += ` (Do this ${ACH_REPEATS[a.id]} times.)`; });
+const ACH_REPEATS = {"pop_game_speedrun_wr":3,"easy_quick_thinker":3,"pix_up_squirrel":3,"bway_ham_wait":3,"inc_super_suit":3,"mov_sor_melt_face":3,"ww_the_jackal":3,"dis_mulan_down_to_business":3,"easy_cinema":5,"easy_stonks":5,"pop_game_falcon_punch":5,"pop_sw_high_ground":5,"pop_friends_could_this_be":3,"easy_big_target_no_edit":3,"pix_rat_anyone":10,"easy_daily_bread":3,"easy_rev_first":3,"mode_elite_1":3,"pop_game_rip_tear":3,"pop_game_dangerous":10,"easy_q9_789":3,"pop_step_activities":10,"pop_game_final_boss":5,"op_4_plus":3,"op_4_minus":3,"op_3_mul":3,"op_2_div":5,"op_three_mul_div":3,"pop_game_double_jump":10,"op_triple_fact":10,"ww_donna":10,"pop_game_fus_ro_dah":3,"op_two_facts":10,"op_pow_and_fact":3,"pop_iasip_implication":5,"pop_shrek_layers":3,"pop_iasip_pepe":3,"pop_office_boboddy":3,"op_start_paren":10,"pop_simp_cromulent":3,"pop_lotr_simply":3,"pop_lotr_my_axe":3,"op_chaos_agent":3,"pop_rm_wubba":3,"op_self_divided":10,"op_zero_power":10,"op_sqrt_hack":10,"pop_sein_yada":3,"pop_office_twss":10,"op_minimalist":3,"pop_office_lot_word":3,"op_hydrogen_bomb":3,"op_twin_brackets":10,"pop_thanos_balance":3,"op_md_balance":3,"op_no_mul_big":3,"op_no_plus_big":3,"op_no_minus_big":3,"pop_friends_joey_food":3,"pop_pb_inconceivable":3,"op_pow_carry":3,"op_square_up":10,"op_cube_it":10,"op_fourth_dim":10,"op_five_dim":10,"op_one_sided":3,"op_mirror_ends":3,"op_big_boom":10,"op_four_fact":10,"op_baby_fact":10,"op_useless_fact":10,"pop_game_1up":10,"easy_galaxy_brain":3,"pop_game_hadouken":3,"pop_game_critical_hit":3,"easy_all_ops_first":3,"easy_wait_worked":10,"easy_hold_beer":3,"easy_built_diff":10,"easy_too_spicy":3,"tv_30r_blerg":3,"pix_nemo_swimming":3,"ww_two_gunmen":3,"ww_galileo_v":3,"monk_ten_obsessed":3,"monk_equal_ops":3,"inc_no_capes":3,"inc_frozone":3,"inc_elastigirl":3,"pix_coco_marigold":3,"dis_aladdin_wish":3,"dis_lk_scar":3,"dis_moana_shiny":3,"dis_moana_welcome":3,"pix_up_adventure":3,"mov_sky_save_world":3,"bway_wicked_gravity":3,"bway_bom_hello":3,"bway_chi_razzle":3,"bway_sor_stick":3,"mov_sor_cell":3,"mov_anch_60":3,"mov_anch_ron":3,"mov_db_bold":3,"mov_db_globo":3,"mov_stm_gouda":3,"mov_zoo_ants":5,"tv_sc_bebeh":5,"mov_zoo_bluesteel":3,"tv_tl_barbecue":3,"tv_sc_fold_cheese":10,"tv_ad_never_nude":3,"tv_pr_calc_zone":3,"tv_iasip_wildcard":3,"tv_st_engage":3,"math_two_pows_no_mul":3,"math_all_three_big":3,"math_len_5_less":3,"math_starts_paren":3,"math_target_fib":5,"math_target_mult11":3,"math_target_mult25":3,"math_target_over_300":5,"math_plus_eq_mul":3,"math_div_chain":3,"mov_vb_oop_de_oop":3,"mov_mg_cool_mom":3,"mov_mg_already_raining":3,"mov_stm_illyria":3,"mov_bttf_chicken":3,"mov_bttf_tree":3,"mov_sky_ron_wilson":3,"mov_sky_i_glow":10,"mov_sky_welcome":3,"mov_mulan_stone_dragon":3,"mov_mulan_not_lizard":3,"math_ends_fact":3,"math_ends_pow2":3,"math_ends_pow3":3,"math_ends_plus3":3,"math_ends_minus2":3,"math_ends_mul3":3,"math_len_24_plus":3,"math_implicit_mul":3,"math_fact_of_pow":3,"op_end_div":3,"op_end_pm1":3,"op_end_minus1":5,"op_end_div2":5,"num_777":3,"num_blackjack":3,"num_69_win":3,"op_exact_target_square":3,"easy_3_streak":3,"inc_jack_jack":3,"snl_dsp_questions":3,"math_pow_of_fact":3,"math_digits_sum_30":3,"math_digits_sum_7":3,"mov_vb_give_it_ten":3,"mov_bttf_density":3,"qu0x9_clear_1":3,"num_47":3,"num_73":3,"num_86":3,"num_108":3,"num_51":3,"num_1999":3,"num_67":3,"pop_friends_break":3,"num_27":3,"num_49":3,"num_81":3,"num_72":3,"math_target_cube":3,"math_target_pow2":3,"math_no_6s":3,"math_no_2s":3,"pop_game_diamonds":3,"pop_game_pokemon":3,"pop_game_halo":3,"pop_game_war_never":3,"num_1337":3,"num_1984":3,"num_2000":3,"num_2026":3,"num_512":3,"num_1024":3,"num_2048":3,"num_365":3,"num_360":3,"num_180":3,"num_500":3,"num_8008":3,"num_720":3,"num_1776":3,"num_400":3,"num_504":3,"num_808":3};
+ALL_750_ACHIEVEMENTS.forEach(a => { if (ACH_REPEATS[a.id]) a.desc = `${a.desc.replace(/\.$/, "")} ${({ 3: "three", 5: "five", 10: "ten" })[ACH_REPEATS[a.id]]} times.`; });
 
 // Counts one per puzzle toward a repeat achievement; true once the goal is met
 function addRepeatProgress(id) {
@@ -6977,52 +7023,25 @@ function checkMemeNumbers(rawVal, expr, isFirstTry = false, targetVal = null) {
   const clean = (expr || "").replace(/\s+/g, "");
   const opCount = (clean.match(/[+\-*/^!]/g) || []).length;
 
-  if (rawVal === 55 || rawVal === 1955) void 0;
   const exactNumMap = {
     3000: "num_69",
     1985: "num_420",
     666: "num_666",
-    1337: "num_1337",
     404: "num_404",
     42: "num_42",
     314: "num_314",
-    67: "num_67",
     21: "num_21",
     25: "pop_sb_25",
     24: "num_24",
-    911: "num_911",
-    747: "num_747",
     13: "num_13",
     100: "pop_pr_literally",
     350: "num_350",
-    1984: "num_1984",
-    2000: "num_2000",
-    2026: "num_2026",
     20: "num_20",
     11: "num_11",
     "-273": "num_neg273",
-    212: "num_212",
-    451: "num_451",
-    51: "num_51",
     66: "pop_sw_order66",
-    182: "num_182",
     99: "num_99",
-    256: "num_256",
-    512: "num_512",
-    1024: "num_1024",
-    2048: "num_2048",
-    365: "num_365",
-    360: "num_360",
-    180: "num_180",
-    64: "pop_game_diamonds",
-    151: "pop_game_pokemon",
-    117: "pop_game_halo",
     300: "pop_sparta_300",
-    500: "num_500",
-    123: "num_123",
-    321: "num_321",
-    720: "num_720",
-    1776: "num_1776",
     88: "pop_bttf_88",
     121: "pop_bttf_121",
     50: "num_50",
@@ -7030,42 +7049,20 @@ function checkMemeNumbers(rawVal, expr, isFirstTry = false, targetVal = null) {
     "-1": "num_neg1",
     144: "num_144",
     250: "pop_ad_banana",
-    400: "num_400",
-    504: "num_504",
-    616: "num_616",
-    808: "num_808",
     1000: "num_1000",
-    1999: "num_1999",
     9000: "num_4200",
-    47: "num_47",
-    73: "num_73",
-    86: "num_86",
-    108: "num_108",
-    237: "num_237",
     900: "num_900",
     1969: "num_1969",
     16: "num_16",
-    27: "num_27",
     32: "num_32",
     36: "num_36",
-    49: "num_49",
     55: "num_55",
     60: "num_60",
-    72: "num_72",
-    81: "num_81",
-    125: "num_125",
     128: "num_128",
     169: "num_169",
-    216: "num_216",
-    225: "num_225",
     243: "num_243",
-    289: "num_289",
-    343: "num_343",
     403: "num_403",
-    418: "num_418",
     502: "num_502",
-    625: "num_625",
-    729: "num_729"
   };
 
   const mapped = exactNumMap[String(rawVal)];
@@ -7074,7 +7071,6 @@ function checkMemeNumbers(rawVal, expr, isFirstTry = false, targetVal = null) {
   if (rawVal === 777) unlockAchievement("pop_friends_seven");
   if (rawVal > 9000) unlockAchievement("num_over_9000");
   if (rawVal >= 9001 && !clean.includes("!")) unlockAchievement("num_9001");
-  if (rawVal === 21 && isFirstTry) void 0;
   if (rawVal === 7 && opCount >= 3) unlockAchievement("num_007");
   if (rawVal === 1 && targetVal !== null && targetVal !== 1) unlockAchievement("num_nat1");
   if (rawVal === 1 && opCount >= 4) unlockAchievement("op_stairway_1");
@@ -7084,14 +7080,10 @@ function checkMemeNumbers(rawVal, expr, isFirstTry = false, targetVal = null) {
   if (rawVal >= 100 && rawVal % 10 === 0) unlockAchievement("monk_ten_obsessed");
   if (rawVal >= 24601 || rawVal === 246) unlockAchievement("bway_lesmis_24601");
   if (rawVal <= -50) unlockAchievement("bway_hades_waydown");
-  if (rawVal === 100) void 0;
   if ((clean.match(/\//g) || []).length >= 2 && Number.isFinite(rawVal) && !Number.isInteger(rawVal)) {
     unlockAchievement("tv_st_illogical");
   }
-  if ([111, 222, 333, 444, 555, 888, 999].includes(rawVal)) unlockAchievement("num_triple");
   if (rawVal === 101 || rawVal === 110) unlockAchievement("num_binary");
-  if (rawVal === 101 || rawVal === 111) unlockAchievement("pop_game_war_never");
-  if (rawVal === 1234 || rawVal === 12345) unlockAchievement("num_8008");
 
   if (/\d+\^\d+\^\d+/.test(clean) || /\^\([^()]+\)\^/.test(clean)) unlockAchievement("op_pow_tower_any");
   if (/\)!/.test(clean)) unlockAchievement("op_fact_fan_any");
@@ -7128,10 +7120,7 @@ function checkClockEasterEggs(isWin) {
   if (lastActiveStr && lastActiveStr !== todayStr) {
     unlockAchievement("pop_term_be_back");
     const gapDays = daysBetweenDateKeys(lastActiveStr, todayStr);
-    if (gapDays >= 3) {
-      unlockAchievement("pop_friends_break");
-    }
-  }
+      }
   localStorage.setItem("qu0xLastActiveDate", todayStr);
 
   // Weekend Warrior tracking
@@ -7344,6 +7333,65 @@ function recordWinExpressionAchievements(expr, solvedVal) {
 
   achSession.sessionSolves++;
   const d = (clean.match(/\d/g) || []).join("");
+  const n = [...d].map(Number);
+  const sum = n.reduce((t,x) => t + x, 0);
+  const ops = clean.replace(/[\d()]/g, "");
+  if (ops.length >= 3 && ops[0] === ops.at(-1) && !ops.slice(1,-1).includes(ops[0])) unlockAchievement("pop_game_diamonds");
+  if (val > 0 && val * 2 === sum) unlockAchievement("pop_game_pokemon");
+  if (val === sum * 2) unlockAchievement("pop_game_halo");
+  if (n.length >= 4 && Math.min(n[0],n[1]) >= Math.max(...n.slice(2))) unlockAchievement("pop_game_war_never");
+  if (n.length % 2 === 1 && n.every((x,i) => i === (n.length-1)/2 || x < n[(n.length-1)/2])) unlockAchievement("num_1337");
+  if (n.length % 2 === 1 && n.every((x,i) => i === (n.length-1)/2 || x > n[(n.length-1)/2])) unlockAchievement("num_1984");
+  if (n.some((x,i) => i > 1 && n[i-2] + n[i-1] === x)) unlockAchievement("num_2000");
+  if (n.some((x,i) => i > 1 && n[i-2] > 1 && n[i-1] > 1 && n[i-2] * n[i-1] === x)) unlockAchievement("num_2026");
+  if (n.filter((x,i) => i > 0 && n[i-1] + x === 7).length >= 2) unlockAchievement("num_512");
+  if (elapsedMs <= 20000 && new Set(ops).size >= 4) unlockAchievement("num_1024");
+  if (/^\d.*\(.*\).*\d$/.test(clean)) unlockAchievement("num_2048");
+  if (achSession.puzzleEdits >= 3 && elapsedMs <= 30000) unlockAchievement("num_365");
+  if (achSession.puzzleMisses >= 1 && noEdits) unlockAchievement("num_360");
+  if (Math.abs(val) >= 10 && [...String(Math.abs(val))].every(c => d.includes(c))) unlockAchievement("num_180");
+  if (Math.abs(val) >= 10 && [...String(Math.abs(val))].every(c => !d.includes(c))) unlockAchievement("num_500");
+  if (d[0] === "1" && d.indexOf("1",1) === -1) unlockAchievement("num_8008");
+  if (n.length >= 4 && (n.filter(x => x % 2).length === 1)) unlockAchievement("num_720");
+  if (Math.abs(val) >= 10 && d.startsWith(String(Math.abs(val)))) unlockAchievement("num_1776");
+  if (n.length > 0 && ops.length === n[0]) unlockAchievement("num_400");
+  if (Math.abs(val) >= 10 && Math.abs(val) % 10 === n[0] && Math.floor(Math.abs(val) / 10) === n[n.length-1]) unlockAchievement("num_504");
+  if (ops.length >= 2 && ops.length === new Set(n).size) unlockAchievement("num_808");
+  if (currentMode === "qu0x9" && d.includes("99")) unlockAchievement("qu0x9_clear_1");
+  if (currentMode === "qu0x9" && d.includes("47")) unlockAchievement("num_47");
+  if (currentMode === "qu0x9" && d.includes("73")) unlockAchievement("num_73");
+  if (currentMode === "qu0x9" && d.includes("86")) unlockAchievement("num_86");
+  if (currentMode === "qu0x9" && d.includes("48")) unlockAchievement("num_108");
+  if (currentMode === "qu0x9" && d.includes("237")) unlockAchievement("num_237");
+  if (currentMode === "qu0x9" && d.includes("911")) unlockAchievement("num_911");
+  if (currentMode === "qu0x9" && d.includes("747")) unlockAchievement("num_747");
+  if (d.includes("123")) unlockAchievement("num_123");
+  if (d.includes("321")) unlockAchievement("num_321");
+  if (d.includes("222")) unlockAchievement("num_triple");
+  if (currentMode === "qu0x9" && d.includes("182")) unlockAchievement("num_182");
+  if (d.includes("451")) unlockAchievement("num_451");
+  if (d.includes("51")) unlockAchievement("num_51");
+  if (d.includes("212")) unlockAchievement("num_212");
+  if (d.includes("616")) unlockAchievement("num_616");
+  if (currentMode === "qu0x9" && d.includes("19")) unlockAchievement("num_1999");
+  if (currentMode === "qu0x9" && d.includes("67")) unlockAchievement("num_67");
+  if (currentMode === "qu0x9" && d.includes("27")) unlockAchievement("num_27");
+  if (currentMode === "qu0x9" && d.includes("49")) unlockAchievement("num_49");
+  if (currentMode === "qu0x9" && d.includes("81")) unlockAchievement("num_81");
+  if (currentMode === "qu0x9" && d.includes("72")) unlockAchievement("num_72");
+  if (d.includes("216")) unlockAchievement("num_216");
+  if (d.includes("225")) unlockAchievement("num_225");
+  if (d.includes("125")) unlockAchievement("num_125");
+  if (currentMode === "qu0x9" && d.includes("289")) unlockAchievement("num_289");
+  if (d.includes("625")) unlockAchievement("num_625");
+  if (currentMode === "qu0x9" && d.includes("729")) unlockAchievement("num_729");
+  if (d.includes("343")) unlockAchievement("num_343");
+  if (d.includes("256")) unlockAchievement("num_256");
+  if (currentMode === "qu0x9" && d.includes("418")) unlockAchievement("num_418");
+  if (/(\d)\1.*(\d)\2/.test(d)) unlockAchievement("math_target_cube");
+  if (d.length >= 4 && [...d].every((x,i,a) => i === 0 || x % 2 !== a[i-1] % 2)) unlockAchievement("math_target_pow2");
+  if ([...d].filter((x,i,a) => i > 0 && i < a.length-1 && +x > +a[i-1] && +x > +a[i+1]).length >= 2) unlockAchievement("math_no_6s");
+  if (val === [...d].reduce((t,x) => t + Number(x), 0)) unlockAchievement("math_no_2s");
   if (d.includes("36")) unlockAchievement("pop_sein_yada");
   if (d.includes("42")) unlockAchievement("num_777");
   if (d.includes("21")) unlockAchievement("num_blackjack");
@@ -7441,7 +7489,7 @@ function recordWinExpressionAchievements(expr, solvedVal) {
   // Clean streaks
   achSession.cleanStreak++;
   if (achSession.cleanStreak >= 5) unlockAchievement("pop_b99_noice");
-  if (achSession.cleanStreak >= 10) unlockAchievement("bway_wicked_good");
+  if (n.length >= 4 && n.every((x, i) => i === 0 || Math.abs(x - n[i - 1]) <= 1)) unlockAchievement("bway_wicked_good");
   if (achSession.cleanStreak >= 15) unlockAchievement("pop_bb_cook");
   if (achSession.cleanStreak >= 25) unlockAchievement("pop_sein_domain");
   if (achSession.cleanStreak >= 50) unlockAchievement("easy_plus_1000_aura");
@@ -7454,7 +7502,6 @@ function recordWinExpressionAchievements(expr, solvedVal) {
     }
     achSession.firstTryStreak++;
     const ftTotal = incAchCounter("first_try_solves", 1);
-    if (achSession.firstTryStreak >= 3) void 0;
     if (achSession.firstTryStreak >= 6) unlockAchievement("bway_ham_shot");
   if (achSession.firstTryStreak >= 10) unlockAchievement("easy_first_try_10_row");
     if (ftTotal >= 20) unlockAchievement("easy_one_punch");
@@ -7563,13 +7610,11 @@ function recordWinExpressionAchievements(expr, solvedVal) {
   }
 
   // Target-specific achievements
-  if (val === 42) void 0;
   if (val === 31) unlockAchievement("clk_halloween");
   if (val === 23) unlockAchievement("pop_sein_festivus");
   if (val >= 275) unlockAchievement("pop_game_final_boss");
   if (val === new Date().getDate()) unlockAchievement("pop_bb_say_name");
   if (val > 50 && isPrimeNumber(val)) unlockAchievement("op_exact_target_prime");
-  if (val > 16 && Number.isInteger(Math.sqrt(val))) void 0;
 
   checkMemeNumbers(val, clean, wasFirstTry, val);
   checkClockEasterEggs(true);
@@ -7622,6 +7667,7 @@ function recordWinExpressionAchievements(expr, solvedVal) {
   if (parenCnt >= 3 && factCnt >= 1) unlockAchievement("pop_iasip_pepe");
   if (parenCnt >= 4) unlockAchievement("pop_office_boboddy");
 
+  if (/(\d)\)[+\-*\/^]\(\1/.test(clean)) unlockAchievement("pop_friends_break");
   if (/\(\d+\)/.test(clean)) unlockAchievement("op_start_paren");
   if (clean.startsWith("(") && clean.endsWith(")")) {
     let depth = 0;
@@ -7691,9 +7737,7 @@ function recordWinExpressionAchievements(expr, solvedVal) {
     if (hasMulD && hasDivD) { unlockAchievement("op_ouroboros"); break; }
   }
 
-  if (clean.length >= 18) void 0;
   if (clean.length >= 20) unlockAchievement("pop_office_twss");
-  if (clean.length > 0 && clean.length <= 9) void 0;
   if (clean.length > 0 && clean.length <= 7) unlockAchievement("pop_office_lot_word");
   if (val < 10 && opsOnly.length >= 5) unlockAchievement("op_overcomplicated");
   if (val < 20 && (powCnt > 0 || factCnt > 0)) unlockAchievement("op_hydrogen_bomb");
@@ -7796,7 +7840,6 @@ function recordWinExpressionAchievements(expr, solvedVal) {
     if (powCnt > 0 && factCnt > 0 && parenCnt > 0) unlockAchievement("easy_galaxy_brain");
     if (powCnt > 0 && factCnt > 0) unlockAchievement("pop_game_hadouken");
     if (powCnt > 0 && val > 150) unlockAchievement("pop_game_critical_hit");
-    if ((clean.match(/\d/g) || []).length >= 2 && (clean.match(/\d/g) || [])[0] === (clean.match(/\d/g) || []).at(-1)) void 0;
     if (uniqueOps.size === 2 && uniqueOps.has("+") && uniqueOps.has("*")) unlockAchievement("easy_gigachad");
     if (uniqueOps.size === 2 && uniqueOps.has("/") && uniqueOps.has("*")) unlockAchievement("easy_noscope");
     if (uniqueOps.size === 2 && uniqueOps.has("-") && uniqueOps.has("/")) unlockAchievement("easy_silent_assassin");
@@ -7804,13 +7847,11 @@ function recordWinExpressionAchievements(expr, solvedVal) {
     if (powCnt > 0 && clean.endsWith("!")) unlockAchievement("easy_hold_beer");
     if (hasId1) unlockAchievement("easy_um_actually");
     if (divCnt > 0) unlockAchievement("easy_built_diff");
-    if (factCnt >= 3) void 0;
   }
   // --- EXPANSION PACK EXPRESSION, TARGET & PATTERN TRIGGERS (512 -> 750) ---
   if (achSession.puzzleEdits >= 5 && wasFirstTry) unlockAchievement("ww_toby_ball");
   if (divCnt >= 3) unlockAchievement("tv_30r_blerg");
   if (achSession.puzzleClears >= 1 && wasFirstTry) unlockAchievement("monk_clear_once");
-  if (plusCnt >= 4) void 0;
   if (puzzleMissesBeforeWin >= 2 && val > 100) unlockAchievement("ww_two_cathedrals");
   if (puzzleMissesBeforeWin >= 1 && val < 15) unlockAchievement("tv_30r_good_god");
   if (puzzleMissesBeforeWin >= 1 && uniqueOps.size >= 2) unlockAchievement("inc_math_is_math");
@@ -7825,14 +7866,12 @@ function recordWinExpressionAchievements(expr, solvedVal) {
   if (parenCnt >= 2 && plusCnt >= 1 && plusCnt === minusCnt) unlockAchievement("monk_equal_ops");
   if (val === 10 && opsOnly.length >= 3) unlockAchievement("monk_exact_10");
   if (val > 40 && parenCnt === 0 && powCnt === 0 && factCnt === 0) unlockAchievement("inc_no_capes");
-  if (uniqueOps.size >= 5) void 0;
   if (val >= 100 && wasFirstTry && minusCnt >= 1) unlockAchievement("inc_frozone");
   if (clean.length >= 15 && parenCnt >= 2) unlockAchievement("inc_elastigirl");
   if (plusCnt > 0 && mulCnt > 0 && factCnt > 0) unlockAchievement("pix_coco_marigold");
   if (val > 180 && powCnt > 0 && plusCnt > 0) unlockAchievement("dis_aladdin_wish");
   if (val <= 30 && opsOnly.length > 0 && [...uniqueOps].every(o => o === "-" || o === "/")) unlockAchievement("dis_aladdin_street_rat");
   if (wasFirstTry && noEdits && elapsedMs >= 120000) unlockAchievement("dis_lk_scar");
-  if (powCnt > 0 && factCnt > 0 && mulCnt > 0) void 0;
   if (noEdits && val >= 50 && val <= 99) unlockAchievement("dis_moana_welcome");
   if (val === 23 || val === 19) unlockAchievement("pix_mi_2319");
   if (val === 32) unlockAchievement("dis_froz_snowman");
@@ -7850,7 +7889,6 @@ function recordWinExpressionAchievements(expr, solvedVal) {
   if (wasFirstTry && factCnt > 0 && divCnt > 0) unlockAchievement("mov_db_bold");
   if (mulCnt >= 3 && divCnt === 0) unlockAchievement("mov_db_globo");
   if ((val % 4 === 0 && val > 0) || /\+4$/.test(clean)) unlockAchievement("mov_stm_gouda");
-  if (val === 100 && factCnt > 0) void 0;
   if (factCnt > 0) {
     achSession.sessionFactsUsed++;
     if (achSession.sessionFactsUsed >= 2) unlockAchievement("snl_dsp_skeletons");
@@ -7858,7 +7896,6 @@ function recordWinExpressionAchievements(expr, solvedVal) {
   if ((currentMode === "sandbox" || currentMode === "weekly100") && (val === 69 || val === 88 || val >= 90)) unlockAchievement("mov_sb_boats");
   if (val <= 5) unlockAchievement("mov_zoo_ants");
   if (val <= 3) unlockAchievement("tv_sc_bebeh");
-  if (wasFirstTry && clean.length > 0 && clean.length <= 8) void 0;
   if (val === 69 || (elapsedMs <= 4000 && (factCnt > 0 || powCnt > 0))) unlockAchievement("tv_b99_title");
   if (wasFirstTry && val % 10 === 7) unlockAchievement("tv_tl_barbecue");
   if (plusCnt > 0 && mulCnt > 0) {
@@ -7868,29 +7905,19 @@ function recordWinExpressionAchievements(expr, solvedVal) {
     achSession.plusMulStreak = 0;
   }
   if (/\([^()]*\+[^()]*-[^()]*\)|\([^()]*-[^()]*\+[^()]*\)/.test(clean)) unlockAchievement("tv_sc_fold_cheese");
-  if (val > 0 && val % 12 === 0 && val >= 24) void 0;
   if (divCnt >= 2 && plusCnt >= 1) unlockAchievement("tv_pr_calc_zone");
-  if (powCnt > 0 && factCnt > 0 && minusCnt > 0) void 0;
   if (elapsedMs <= 5000 && powCnt > 0) unlockAchievement("tv_st_engage");
   if (powCnt >= 2 && mulCnt === 0) unlockAchievement("math_two_pows_no_mul");
-  if ((clean.match(/\d/g) || []).join("").includes("666")) void 0;
   if (Math.abs(val) > 10 && String(Math.abs(val)) === [...String(Math.abs(val))].reverse().join("")) unlockAchievement("math_fact_of_pow");
   if (Math.abs(val) > 120 && mulCnt > 0 && powCnt > 0) unlockAchievement("math_all_three_big");
   if (opsOnly.length > 0 && plusCnt === 0 && minusCnt === 0) unlockAchievement("math_no_add_sub");
   if (typeof hasNestedParentheses === "function" && hasNestedParentheses(clean) && parenCnt >= 2 && binOps.length >= 1) unlockAchievement("math_three_parens");
-  if ((clean.match(/\d/g) || []).join("").includes("11")) void 0;
-  if (clean.length > 0 && clean.length <= 5) void 0;
   if ((clean.match(/\d/g) || []).join("").includes("23")) unlockAchievement("math_ends_fact");
   if (clean.startsWith("(") && /\d$/.test(clean)) unlockAchievement("math_starts_paren");
   if ((clean.match(/\d/g) || []).join("").includes("24")) unlockAchievement("math_ends_pow2");
-  if ([...(clean.match(/\d/g) || []).join("")].some((x,i,a) => i>2 && a[i-3]>a[i-2] && a[i-2]>a[i-1] && a[i-1]>x)) void 0;
-  if ([...(clean.match(/\d/g) || []).join("")].some((x,i,a) => i>2 && a[i-3]<a[i-2] && a[i-2]<a[i-1] && a[i-1]<x)) void 0;
   if ([..."123456"].map(n => (clean.match(/\d/g) || []).join("").split(n).length - 1).includes(3) && [..."123456"].map(n => (clean.match(/\d/g) || []).join("").split(n).length - 1).includes(2)) unlockAchievement("math_ends_minus2");
-  if (Math.max(...[..."123456"].map(n => (clean.match(/\d/g) || []).join("").split(n).length - 1)) >= 4) void 0;
   if (val >= 8 && Number.isInteger(val)) {
     const cr = Math.round(Math.cbrt(val));
-    if (cr * cr * cr === val) unlockAchievement("math_target_cube");
-    if (val <= 1073741824 && (val & (val - 1)) === 0) unlockAchievement("math_target_pow2");
   }
   if ([13, 21, 34, 55, 89, 144, 233, 377].includes(val)) unlockAchievement("math_target_fib");
   if (val >= 22 && val <= 99 && val % 11 === 0) unlockAchievement("math_target_mult11");
@@ -7911,12 +7938,8 @@ function recordWinExpressionAchievements(expr, solvedVal) {
       if (exDigits.filter(d => d >= 4).length >= 3 && new Set(exDigits.filter(d => d >= 4)).size >= 3) unlockAchievement("pix_mi_mike");
       if ((exCounts[3] || 0) >= 2) unlockAchievement("pix_nemo_mine");
       if ((exCounts[2] || 0) >= 2) unlockAchievement("mov_stm_tampons");
-      if ((currentMode === "daily" && new Date().getDay() === 5) || (exCounts[5] || 0) >= 3) unlockAchievement("tv_psych_pineapple");
+      if (currentMode === "daily" && new Date().getDay() === 5) unlockAchievement("tv_psych_pineapple");
       if (new Set(exDigits).size >= 3 && parenCnt === 0) unlockAchievement("tv_psych_magic_head");
-      if (exSum >= 30) void 0;
-      if (exSum <= 7) void 0;
-      if (val >= 50 && !exCounts[6]) unlockAchievement("math_no_6s");
-      if (val >= 50 && !exCounts[2]) unlockAchievement("math_no_2s");
       if ((exCounts[5] || 0) >= 3) unlockAchievement("math_three_5s");
       if ((exCounts[4] || 0) >= 3) unlockAchievement("math_three_4s");
       if ((exCounts[3] || 0) >= 3) unlockAchievement("math_three_3s");
@@ -7930,7 +7953,6 @@ function recordWinExpressionAchievements(expr, solvedVal) {
 
   // --- MOVIE QUOTES PACK TRIGGERS (750 -> 777) ---
   if ((currentMode === "campaign" || currentMode === "qu0x9") && parenCnt === 0 && puzzleMissesBeforeWin >= 1) unlockAchievement("mov_vb_dont_want_life");
-  if (val === 10 && wasFirstTry) void 0;
   if (divCnt > 0 && powCnt > 0) unlockAchievement("mov_vb_oop_de_oop");
   if (currentMode === "campaign" && achSession.puzzleClears >= 4 && wasFirstTry) unlockAchievement("mov_vb_not_play");
   if ([7, 14, 21, 28].includes(val) && opsOnly.length > 0 && [...uniqueOps].every(o => o === "+" || o === "*")) unlockAchievement("mov_vb_just_football");
@@ -7957,7 +7979,6 @@ function recordWinExpressionAchievements(expr, solvedVal) {
   if (puzzleMissesBeforeWin >= 1 && elapsedMs >= 300000) unlockAchievement("mov_mulan_flower");
   if (achSession.hadOffByOneOnPuzzle && /(\+1|-1)(?!\d)/.test(clean)) unlockAchievement("mov_mulan_grain_rice");
   if (val > 150 && /(4!|5!)/.test(clean)) unlockAchievement("mov_mulan_stone_dragon");
-  if (factCnt > 0 && !/!!/.test(clean)) void 0;
 
 }
 
@@ -8112,7 +8133,7 @@ function syncAllProgressAchievements(silent = true) {
 
   const q9Cleared = typeof qu0x9ClearedLevels === "object" && qu0x9ClearedLevels ? Object.keys(qu0x9ClearedLevels).length : 0;
   for (const n of campMilestones) {
-    if (q9Cleared >= n) tryUnlock(`qu0x9_clear_${n}`);
+    if (n > 1 && q9Cleared >= n) tryUnlock(`qu0x9_clear_${n}`);
   }
 
   let dailyTotal = 0;
@@ -8236,7 +8257,7 @@ function renderAchievementsUI() {
 
   const filtered = ALL_750_ACHIEVEMENTS.filter(a => {
     const isU = Boolean(unlockedAchievements[a.id]);
-    if (cat !== "all" && a.cat !== cat) return false;
+    if (cat !== "all" && a.cat !== cat && !(cat === "popculture" && a.cat === "pop")) return false;
     if (state === "unlocked" && !isU) return false;
     if (state === "locked" && isU) return false;
     if (q) {
@@ -8327,42 +8348,3 @@ document.addEventListener("DOMContentLoaded", () => {
   updateModeRulesList(currentMode);
 });
 
-
-(function initTimedModeDropdown() {
-  const dropdown = document.getElementById("timedModeDropdown");
-  const btn = document.getElementById("timedDropdownBtn");
-  const menu = document.getElementById("timedDropdownMenu");
-  if (!dropdown || !btn || !menu) return;
-
-  function closeMenu() {
-    menu.classList.add("hidden");
-    btn.setAttribute("aria-expanded", "false");
-  }
-
-  btn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    const willOpen = menu.classList.contains("hidden");
-    closeMenu();
-    if (willOpen) {
-      menu.classList.remove("hidden");
-      btn.setAttribute("aria-expanded", "true");
-    }
-  });
-
-  menu.querySelectorAll(".mode-dropdown-item").forEach((item) => {
-    item.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const targetMode = item.dataset.mode;
-      closeMenu();
-      if (targetMode && typeof switchMode === "function") {
-        switchMode(targetMode);
-      }
-    });
-  });
-
-  document.addEventListener("click", (e) => {
-    if (!dropdown.contains(e.target)) {
-      closeMenu();
-    }
-  });
-})();

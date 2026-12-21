@@ -413,7 +413,8 @@ body {
   font-size: 0.92em;
 }
 
-.sb-op-chk {
+.sb-op-chk,
+.sb-req-chk {
   display: inline-flex;
   align-items: center;
   gap: 3px;
@@ -1602,7 +1603,8 @@ body.theme-dark .golf-course-desc {
 body.theme-dark .golf-mini-legend {
   color: #95d5b2;
 }
-body.theme-dark .sb-op-chk {
+body.theme-dark .sb-op-chk,
+body.theme-dark .sb-req-chk {
   background: #242434;
   border-color: #444;
   color: #fff;
@@ -3310,4 +3312,15 @@ body.theme-dark .sb-manual-die-input {
 }
 .qu0x-barrel-roll {
   animation: qu0xBarrelRollSpin 1.1s cubic-bezier(0.45, 0.05, 0.55, 0.95) 1;
+}
+
+/* Manual dice pickers stay on one row, even with 6 dice on a phone */
+.sb-manual-dice-inputs { flex-wrap: nowrap; width: 100%; gap: clamp(3px, 1.5vw, 10px); }
+.sb-manual-dice-inputs .sb-die-stepper { flex: 0 1 66px; min-width: 0; box-sizing: border-box; padding: 6px 2px; }
+.sb-manual-dice-inputs .sb-die-stepper * { max-width: 100%; box-sizing: border-box; }
+.mode-tab[data-mode="countdown"].active { background: #c2410c; color: #fff; border-color: #c2410c; }
+@media (max-width: 640px) {
+  /* Six arcade modes: two rows of three so no label gets cut off */
+  .arcade-section .mode-section-buttons { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .daily-section .mode-tab, .mode-section-card .mode-tab[data-mode="weekly100"] { white-space: normal !important; line-height: 1.1; }
 }
