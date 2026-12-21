@@ -6466,7 +6466,7 @@ function buildAll750Achievements() {
   push("timed_photo_finish", "timed", "🏁", "Vin Diesel: Winning's Winning", "Finish a Timed Sprint within 2 seconds of your previous best time.", true);
   push("mode_w100_50", "daily", "🏃", "I Just Felt Like Running (Forrest Gump)", "Solve 10 puzzles in Qu0x! 100 (Weekly) during a single session.", true);
   push("mode_w100_100", "daily", "🛡️", "I Can Do This All Day (Captain America)", "Solve 25 puzzles in Qu0x! 100 (Weekly) during a single session.", true);
-  push("mode_elite_1", "daily", "🐢", "Teenage Mutant Ninja Turtles", "Solve a Daily Mutator puzzle.", true);
+  push("mode_elite_1", "daily", "🐢", "Where Would We Even Find a Vat...STEVE", "Solve a Daily Mutator puzzle.", true);
   push("mode_sb_mad", "timed", "🌮", "Taco Corp", "Solve 5 puzzles in Sandbox mode.", true);
   push("mode_all_dailies_day", "daily", "⚾", "Denny's Grand Slam", "Solve Regular Daily, !x0uQ, Mutator, and Daily Golf on the same day.", true);
   push("ui_mute_enjoyer", "goofy", "🤫", "John Krasinski: A Quiet Place", "Toggle Sound Effects off or on.", true);
