@@ -5862,7 +5862,7 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 
-// ==================== 750 ACHIEVEMENTS ENGINE (HIDDEN UNTIL UNLOCKED) ====================
+// ==================== 777 ACHIEVEMENTS ENGINE (HIDDEN UNTIL UNLOCKED) ====================
 let unlockedAchievements = JSON.parse(localStorage.getItem("qu0xUnlockedAchievements") || "{}");
 let achCounters = JSON.parse(localStorage.getItem("qu0xAchCounters") || "{}");
 
@@ -6718,7 +6718,47 @@ function buildAll750Achievements() {
   push("math_solve_250", "math", "🧮", "Quarter-Thousand Solver", "Solve 250 total puzzles across all modes.", true);
   push("meta_600_all", "goofy", "🌟", "600: The Grandmaster", "Unlock 600 total achievements.", true);
   push("meta_700_all", "goofy", "💫", "700: Hall of Fame Legend", "Unlock 700 total achievements.", true);
-  push("meta_750_all", "goofy", "👑", "750 / 750: Absolute Qu0x! Completionist", "Unlock all 750 secret achievements!", true);
+  // 12. MOVIE QUOTES EXPANSION PACK: 750 -> 777 (+27 CLEAN QUOTES)
+  // Varsity Blues (5)
+  push("mov_vb_dont_want_life", "pop", "🏈", "I don't want your life.", "Clear a Campaign or Qu0x9 level with zero parentheses after missing once.", true);
+  push("mov_vb_give_it_ten", "pop", "💯", "I give it a ten!", "Solve a puzzle whose exact target is 10 on the first attempt.", true);
+  push("mov_vb_oop_de_oop", "pop", "📣", "We're running the oop-de-oop.", "Solve a puzzle using both '/' and '^' in the same winning expression.", true);
+  push("mov_vb_not_play", "pop", "🚫", "I'm not gonna play for you.", "Hit Clear 4 or more times on a Campaign level, then beat it on your first submission.", true);
+  push("mov_vb_just_football", "pop", "🏟️", "It's just football.", "Solve a target of 7, 14, 21, or 28 using only '+' and '*'.", true);
+
+  // Mean Girls (4)
+  push("mov_mg_get_in_loser", "pop", "🚗", "Get in loser, we're going shopping.", "Solve at least 4 puzzles in a single session across 2 or more modes.", true);
+  push("mov_mg_october_3rd", "pop", "📅", "It's October 3rd.", "Solve a puzzle on October 3, or solve a puzzle whose target is 103.", true);
+  push("mov_mg_cool_mom", "pop", "💅", "I'm not like a regular mom, I'm a cool mom.", "Solve an Elite or Daily puzzle with zero edits.", true);
+  push("mov_mg_already_raining", "pop", "🌧️", "There's a 30% chance that it's already raining.", "Solve a positive target divisible by 30.", true);
+
+  // She's the Man (4)
+  push("mov_stm_chew_secret", "pop", "🤫", "Chew like you have a secret.", "Unlock 75 total secret achievements.", true);
+  push("mov_stm_ugly", "pop", "⚽", "When I close my eyes, I see you for who you truly are, which is ugly!", "Submit a wrong answer off by 20 or more, then solve the puzzle.", true);
+  push("mov_stm_first_string", "pop", "🥇", "You're first string, Hastings!", "Solve a puzzle without using the digits 1 or 2.", true);
+  push("mov_stm_illyria", "pop", "🏫", "Welcome to Illyria!", "Solve a puzzle in !x0uQ (Reverse) mode with zero edits.", true);
+
+  // Back to the Future (5)
+  push("mov_bttf_heavy", "pop", "🎸", "This is heavy.", "Solve a target of 200 or higher where your used digits sum to 22 or more.", true);
+  push("mov_bttf_chicken", "pop", "🐔", "Nobody calls me chicken.", "Solve a puzzle on your first try immediately after a puzzle where you missed.", true);
+  push("mov_bttf_tree", "pop", "🌳", "Make like a tree and get outta here.", "Solve a puzzle in under 4 seconds with zero edits.", true);
+  push("mov_bttf_density", "pop", "💫", "You're my density.", "Submit an expression that evaluates to 55 or 1955.", true);
+  push("mov_bttf_clock_tower", "pop", "🕰️", "Save the clock tower!", "Solve a Countdown puzzle with under 10 seconds left (or any puzzle at :04 past the hour).", true);
+
+  // Sky High (4)
+  push("mov_sky_ron_wilson", "pop", "🚌", "I'm Ron Wilson, bus driver!", "Solve 5 puzzles in a row without a miss in a single session.", true);
+  push("mov_sky_i_glow", "pop", "✨", "I glow!", "Solve a Weekly 100 puzzle using '^' or '!'.", true);
+  push("mov_sky_i_melt", "pop", "🫠", "I melt!", "Solve a puzzle after triggering an expression error on that same puzzle.", true);
+  push("mov_sky_welcome", "pop", "☁️", "Welcome to Sky High!", "Solve a target of 100 or higher in Campaign mode.", true);
+
+  // Mulan (5)
+  push("mov_mulan_flower", "pop", "🌸", "The flower that blooms in adversity is the most rare and beautiful of all.", "Solve a Campaign or Qu0x9 level after 3 or more misses.", true);
+  push("mov_mulan_grain_rice", "pop", "🍚", "A single grain of rice can tip the scale.", "Solve a puzzle using '+1' or '-1' after missing by 1 on that puzzle.", true);
+  push("mov_mulan_stone_dragon", "pop", "🐉", "I am the great stone dragon!", "Solve a target over 150 using '4!' or '5!'.", true);
+  push("mov_mulan_not_lizard", "pop", "🦎", "Dragon, not lizard. I don't do that tongue thing.", "Solve a puzzle using '!' without using '!!' or '!!!'.", true);
+  push("mov_mulan_mountain", "pop", "⛰️", "No matter how the wind howls, the mountain cannot bow to it.", "Complete an 18-hole Golf round with no hole worse than Bogey (+1).", true);
+
+  push("meta_750_all", "goofy", "👑", "777 / 777: Absolute Qu0x! Completionist", "Unlock all 777 secret achievements!", true);
 
   // Deduplicate by id and normalized title (keep first occurrence)
   const seenIds = new Set();
@@ -6778,7 +6818,10 @@ const achSession = {
   sessionMisses: 0,
   sawZeroWrongOnPuzzle: false,
   plusMulStreak: 0,
-  prevGolfHoleDiff: undefined
+  prevGolfHoleDiff: undefined,
+  hadExprErrorOnPuzzle: false,
+  hadBigMissOnPuzzle: false,
+  hadOffByOneOnPuzzle: false
 };
 
 function getLocalDateKey(d = new Date()) {
@@ -6822,6 +6865,9 @@ function syncPuzzleSessionKey() {
     achSession.lastWrongDiff = null;
     achSession.offByOneStreak = 0;
     achSession.sawZeroWrongOnPuzzle = false;
+    achSession.hadExprErrorOnPuzzle = false;
+    achSession.hadBigMissOnPuzzle = false;
+    achSession.hadOffByOneOnPuzzle = false;
   }
 }
 
@@ -6863,6 +6909,7 @@ function checkMetaSecretAchievements(silent = false) {
   if (secretUnlocked >= 1) unlockAchievement("pop_game_secret_everybody", silent);
   if (secretUnlocked >= 25) unlockAchievement("pop_fight_club", silent);
   if (secretUnlocked >= 50) unlockAchievement("meta_50_secret", silent);
+  if (secretUnlocked >= 75) unlockAchievement("mov_stm_chew_secret", silent);
   if (secretUnlocked >= 150) unlockAchievement("meta_150_secret", silent);
   if (secretUnlocked >= 200) unlockAchievement("meta_200_secret", silent);
   if (totalUnlocked >= 100) unlockAchievement("pop_office_dundie", silent);
@@ -6915,6 +6962,7 @@ function checkMemeNumbers(rawVal, expr, isFirstTry = false, targetVal = null) {
   const clean = (expr || "").replace(/\s+/g, "");
   const opCount = (clean.match(/[+\-*/^!]/g) || []).length;
 
+  if (rawVal === 55 || rawVal === 1955) unlockAchievement("mov_bttf_density");
   const exactNumMap = {
     3000: "num_69",
     1985: "num_420",
@@ -7144,6 +7192,8 @@ function recordWrongSubmission(diffAbs, rawVal, expr) {
   const elapsedMs = Date.now() - (achSession.puzzleStartMs || Date.now());
 
   if (misses === 1) unlockAchievement("pop_simp_doh");
+  if (diffAbs >= 20) achSession.hadBigMissOnPuzzle = true;
+  if (Math.abs(diffAbs - 1) < 1e-9) achSession.hadOffByOneOnPuzzle = true;
   if (elapsedMs <= 2000) unlockAchievement("pop_game_leeroy");
 
   if (typeof target === "number" && currentMode !== "weekly100" && target <= 10 && achSession.cleanStreak >= 5) {
@@ -7258,6 +7308,8 @@ function recordWrongSubmission(diffAbs, rawVal, expr) {
 }
 
 function recordExpressionErrorAchievements(expr, errMsg) {
+  syncPuzzleSessionKey();
+  achSession.hadExprErrorOnPuzzle = true;
   const clean = (expr || "").replace(/\s+/g, "");
   const msg = String(errMsg || "").toLowerCase();
   if (msg.includes("divide by zero") || msg.includes("division by zero") || /\/0(?!\d)/.test(clean)) {
@@ -7826,8 +7878,41 @@ function recordWinExpressionAchievements(expr, solvedVal) {
       if ((exCounts[2] || 0) >= 3) unlockAchievement("math_three_2s");
       if (currentMode === "qu0x9" && exDigits.filter(d => d >= 7).length >= 2) unlockAchievement("math_q9_all_high");
       if (currentMode === "qu0x9" && val > 100 && (exCounts[9] || 0) >= 1) unlockAchievement("math_q9_use_9");
+      if (!exCounts[1] && !exCounts[2]) unlockAchievement("mov_stm_first_string");
+      if (val >= 200 && exSum >= 22) unlockAchievement("mov_bttf_heavy");
     }
   }
+
+  // --- MOVIE QUOTES PACK TRIGGERS (750 -> 777) ---
+  if ((currentMode === "campaign" || currentMode === "qu0x9") && parenCnt === 0 && puzzleMissesBeforeWin >= 1) unlockAchievement("mov_vb_dont_want_life");
+  if (val === 10 && wasFirstTry) unlockAchievement("mov_vb_give_it_ten");
+  if (divCnt > 0 && powCnt > 0) unlockAchievement("mov_vb_oop_de_oop");
+  if (currentMode === "campaign" && achSession.puzzleClears >= 4 && wasFirstTry) unlockAchievement("mov_vb_not_play");
+  if ([7, 14, 21, 28].includes(val) && opsOnly.length > 0 && [...uniqueOps].every(o => o === "+" || o === "*")) unlockAchievement("mov_vb_just_football");
+
+  if (achSession.sessionSolves >= 4 && achSession.sessionModes.size >= 2) unlockAchievement("mov_mg_get_in_loser");
+  const _nowMq = new Date();
+  if ((_nowMq.getMonth() === 9 && _nowMq.getDate() === 3) || val === 103) unlockAchievement("mov_mg_october_3rd");
+  if ((currentMode === "daily" || currentMode === "elite") && noEdits) unlockAchievement("mov_mg_cool_mom");
+  if (val > 0 && val % 30 === 0) unlockAchievement("mov_mg_already_raining");
+
+  if (achSession.hadBigMissOnPuzzle) unlockAchievement("mov_stm_ugly");
+  if (currentMode === "reverse" && noEdits) unlockAchievement("mov_stm_illyria");
+
+  if (achSession.prevPuzzleMisses >= 1 && wasFirstTry) unlockAchievement("mov_bttf_chicken");
+  if (elapsedMs <= 4000 && noEdits) unlockAchievement("mov_bttf_tree");
+  const _cdLeft = (typeof countdownEndTime === "number") ? (countdownEndTime - Date.now()) : -1;
+  if (_nowMq.getMinutes() === 4 || (currentMode === "countdown" && _cdLeft > 0 && _cdLeft < 10000)) unlockAchievement("mov_bttf_clock_tower");
+
+  if (achSession.cleanStreak >= 5) unlockAchievement("mov_sky_ron_wilson");
+  if (currentMode === "weekly100" && (powCnt > 0 || factCnt > 0)) unlockAchievement("mov_sky_i_glow");
+  if (achSession.hadExprErrorOnPuzzle) unlockAchievement("mov_sky_i_melt");
+  if (currentMode === "campaign" && val >= 100) unlockAchievement("mov_sky_welcome");
+
+  if ((currentMode === "campaign" || currentMode === "qu0x9") && puzzleMissesBeforeWin >= 3) unlockAchievement("mov_mulan_flower");
+  if (achSession.hadOffByOneOnPuzzle && /(\+1|-1)(?!\d)/.test(clean)) unlockAchievement("mov_mulan_grain_rice");
+  if (val > 150 && /(4!|5!)/.test(clean)) unlockAchievement("mov_mulan_stone_dragon");
+  if (factCnt > 0 && !/!!/.test(clean)) unlockAchievement("mov_mulan_not_lizard");
 
 }
 
@@ -7963,6 +8048,7 @@ function recordGolfRoundAchievements(roundDiffs, totalRelative, courseId = null)
       if (parStreak >= 6) unlockAchievement("pop_game_npc_energy");
     }
     if (parkourCount >= 3) unlockAchievement("pop_office_parkour");
+    if (roundDiffs.every(d => d <= 1)) unlockAchievement("mov_mulan_mountain");
   }
 }
 
