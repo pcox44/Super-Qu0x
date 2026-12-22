@@ -3408,7 +3408,7 @@ body.golf-dark-page #equalsSign { color: #f8fafc; }
 #golfPutt {
   position: fixed; inset: 0; z-index: 100000; pointer-events: none;
   display: flex; align-items: center; justify-content: center;
-  background: rgba(8, 40, 20, 0.75);
+  background: rgba(6, 30, 15, 0.9);
   animation: puttFade 2.4s ease forwards;
 }
 #golfPutt svg { width: min(92vw, 440px); overflow: visible; }
@@ -3505,3 +3505,7 @@ body[data-mode="reverse"] #expressionBox, body[data-mode="reverse"] #expressionB
   width: 22px; height: 22px; border-radius: 50%; background: #f59e0b;
   font-size: 12px; line-height: 22px; text-align: center; text-shadow: none;
 }
+
+#golfPutt .putt-score { font-size: 26px; stroke: #0b1f12; stroke-width: 5px; }
+
+#toxicBarrel { pointer-events: auto; cursor: pointer; }
