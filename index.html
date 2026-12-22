@@ -8,7 +8,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@512;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=95" />
+  <link rel="stylesheet" href="style.css?v=101" />
 </head>
 <body>
   <!-- Clean Two-Tier Header -->
@@ -68,16 +68,16 @@
     <details class="instructions" id="instructionsBox">
       <summary>📘 Mode Rules & Keyboard Shortcuts</summary>
       <ul id="modeRulesList">
-        <li data-modes="daily"><strong>🎲 Daily Qu0x!:</strong> Use all 5 dice once with <strong>+, −, ×, ÷, ^, !, ( )</strong> to match today's Target (1–100). Score as close to 0 away as possible!</li>
+        <li data-modes="daily"><strong>🎲 Daily Qu0x!:</strong> Use all 5 dice once with <strong>+, -, *, /, ^, !, ( )</strong> to match today's Target (1–100). Score as close to 0 away as possible!</li>
         <li data-modes="reverse"><strong>🔄 Daily !x0uQ:</strong> Given today's Target (1–120), a locked operator formula, and 5 predetermined rolled dice, deduce where each die belongs to make the equation true.</li>
         <li data-modes="elite"><strong>☣️ Daily Mutator:</strong> High-challenge daily puzzle with stacked Mutator constraints (blocked, limited, or required operators) and expanded targets.</li>
-        <li data-modes="dailygolf"><strong>⛳ Golf (Daily):</strong> One daily hole with stroke-tiered scoring — score <strong>Par or better</strong> to clear the day, and replay anytime to push toward Albatross (−3)! Costs: <code>+ − ( )</code> = 1, <code>* /</code> = 2, <code>^ !</code> = 3.</li>
+        <li data-modes="dailygolf"><strong>⛳ Golf (Daily):</strong> One daily hole with stroke-tiered scoring — score <strong>Par or better</strong> to clear the day, and replay anytime to push toward Albatross (-3)! Costs: <code>+ - ( )</code> = 1, <code>* /</code> = 2, <code>^ !</code> = 3.</li>
         <li data-modes="weekly100"><strong>⚡ Qu0x! 100 (Weekly):</strong> One shared set of 5 random dice each week (repeats allowed, all ops unlocked). Solve every integer from <strong>1–100</strong> in any order, with escalating lightning pulses every 10 solved and a full thunderstorm at 100/100!</li>
         <li data-modes="campaign"><strong>🗺️ Campaign:</strong> 1,000 procedural mutator levels across 20 Worlds (Level 1 of every World unlocked!) — and unlock your way through all 1,000 levels.</li>
-        <li data-modes="qu0x9"><strong>🔢 Qu0x9:</strong> 1,000 procedural levels using 5 dice rolled from <strong>1–9</strong> with rotating affixes throughout every 50-level set and a full 1,000-level browser!</li>
+        <li data-modes="qu0x9"><strong>🔢 Qu0x9:</strong> 200 procedural levels using 5 dice rolled from <strong>1–9</strong> with rotating affixes throughout every 50-level set and a full 200-level browser!</li>
         <li data-modes="timed"><strong>⏱️ Timed:</strong> Sprint through 5, 10, 15, 25, or 50 Qu0x!s as fast as possible against the clock (skipping adds a <strong>+5s</strong> penalty).</li>
         <li data-modes="countdown"><strong>⏳ Countdown:</strong> Start with <strong>1:00.0</strong> and earn <strong>+30s</strong> for every solve until time runs out. Chase your highest solve count!</li>
-        <li data-modes="golf"><strong>⛳ Golf (18):</strong> 25 full 18-hole courses — each with its own unique affix, stroke-tiered scoring, hole retries, and auto-saved mid-round progress! Costs: <code>+ − ( )</code> = 1, <code>* /</code> = 2, <code>^ !</code> = 3.</li>
+        <li data-modes="golf"><strong>⛳ Golf (18):</strong> 30 full 18-hole courses — each with its own unique affix, stroke-tiered scoring, hole retries, and auto-saved mid-round progress! Costs: <code>+ - ( )</code> = 1, <code>* /</code> = 2, <code>^ !</code> = 3.</li>
         <li data-modes="sandbox"><strong>🧪 Sandbox:</strong> Build and share custom boards with your choice of dice count (3–6), manual dice values (1–9), target range, and allowed or required operators.</li>
         <li data-modes="all"><strong>🏆 777 Secret Achievements:</strong> All 777 achievements are hidden until unlocked — discover them by playing across modes, hitting milestones, or pulling off wild math! Track them in <strong>📊 Stats</strong>.</li>
         <li data-modes="all"><strong>⌨️ Shortcuts &amp; Math:</strong> Type digits &amp; operators directly (<code>!!</code>/<code>!!!</code> multi-factorials and implicit multiplication before brackets, like 2(3+4), supported), <code>Backspace</code> to undo, <code>Esc</code> to clear, <code>Enter</code> to submit.</li>
@@ -108,7 +108,7 @@
         <span class="mutator-badge" id="dailyGolfRuleBadge">🎲 5 Dice • All Ops</span>
         <button id="replayDailyGolfBtn" class="golf-inline-btn hidden" title="Clear board and replay this Daily Golf hole for fewer strokes">🔁 Replay</button>
         <button id="showBestDailyGolfBtn" class="golf-inline-btn hidden" title="Load your best recorded solution onto the board">👁️ Best Line</button>
-        <span class="golf-mini-legend">Costs: <strong>+ − ( )</strong>=1 • <strong>* /</strong>=2 • <strong>^ !</strong>=3</span>
+        <span class="golf-mini-legend">Costs: <strong>+ - ( )</strong>=1 • <strong>* /</strong>=2 • <strong>^ !</strong>=3</span>
       </div>
       <div id="dailyGolfSolvedBanner" class="golf-hole-solved-banner hidden"></div>
       <div id="dailyGolfTierStrip" class="golf-tier-strip hidden"></div>
@@ -134,13 +134,13 @@
       <div id="weekly100Grid" class="weekly100-grid"></div>
     </div>
 
-    <!-- QU0X9 MODE PANEL (1,000 LEVELS, DICE 1–9) -->
+    <!-- QU0X9 MODE PANEL (200 LEVELS, DICE 1–9) -->
     <div id="qu0x9Panel" class="mode-panel hidden">
       <div class="campaign-top-row">
         <button id="prevQu0x9LvlBtn" class="action-pill-btn secondary" title="Previous Qu0x9 Level">◀</button>
         <div class="campaign-title-group">
           <div id="qu0x9WorldBadge" class="world-badge">Qu0x9 • World 1</div>
-          <div id="qu0x9StageTitle" class="stage-title">Level 1 / 777</div>
+          <div id="qu0x9StageTitle" class="stage-title">Level 1 / 200</div>
         </div>
         <button id="nextQu0x9LvlBtn" class="action-pill-btn secondary" title="Next Qu0x9 Level">▶</button>
         <button id="toggleQu0x9BrowserBtn" class="action-pill-btn">📋 Levels</button>
@@ -219,11 +219,12 @@
       </div>
     </div>
 
-    <!-- GOLF MODE PANEL (25 COURSES • 18 HOLES EACH • STROKE-TIERED PAR) -->
+    <!-- GOLF MODE PANEL (30 COURSES • 18 HOLES EACH • STROKE-TIERED PAR) -->
     <div id="golfPanel" class="mode-panel hidden">
       <div class="golf-course-row">
         <label for="golfCourseSelect"><strong>Course:</strong></label>
-        <select id="golfCourseSelect" class="day-dropdown"></select>
+        <select id="golfCourseSelect" class="day-dropdown hidden"></select>
+        <button id="golfPickerBtn" type="button" class="action-pill-btn golf-picker-btn">Choose course ▾</button>
         <button id="toggleScorecardBtn" class="action-pill-btn secondary">📋 Card</button>
         <button id="retryHoleBtn" class="action-pill-btn secondary" title="Retry Current Hole">🔁 Retry Hole</button>
         <button id="restartRoundBtn" class="action-pill-btn secondary" title="Restart Full 18-Hole Round">🔄 Reset 18</button>
@@ -248,11 +249,12 @@
         <span class="golf-badge-strokes" id="golfStrokeBadge">Current: 0 strokes</span>
         <span class="golf-badge-round" id="golfRoundScoreBadge">Round: E (0)</span>
       </div>
+      <button id="golfShareBtn" type="button" class="action-pill-btn hidden">📤 Share Scorecard</button>
       <div id="golfHoleSolvedBanner" class="golf-hole-solved-banner hidden"></div>
 
       <div id="golfTierStrip" class="golf-tier-strip"></div>
       <div class="golf-legend">
-        Costs: <strong>+ − ( )</strong> = 1 • <strong>* /</strong> = 2 • <strong>^ !</strong> = 3 • <em>Optimal line = 🦢 Albatross (−3)</em>
+        Costs: <strong>+ - ( )</strong> = 1 • <strong>* /</strong> = 2 • <strong>^ !</strong> = 3 • <em>Optimal line = 🦢 Albatross (-3)</em>
       </div>
 
       <!-- Collapsible 18-Hole Scorecard -->
@@ -298,7 +300,7 @@
       <div class="sandbox-ops-row">
         <span class="sb-ops-label"><strong>Allowed Ops:</strong></span>
         <label class="sb-op-chk"><input type="checkbox" value="+" checked /> +</label>
-        <label class="sb-op-chk"><input type="checkbox" value="-" checked /> −</label>
+        <label class="sb-op-chk"><input type="checkbox" value="-" checked /> -</label>
         <label class="sb-op-chk"><input type="checkbox" value="*" checked /> *</label>
         <label class="sb-op-chk"><input type="checkbox" value="/" checked /> /</label>
         <label class="sb-op-chk"><input type="checkbox" value="^" checked /> ^</label>
@@ -309,7 +311,7 @@
       <div class="sandbox-ops-row">
         <span class="sb-ops-label"><strong>Required Ops:</strong></span>
         <label class="sb-req-chk"><input type="checkbox" value="+" /> +</label>
-        <label class="sb-req-chk"><input type="checkbox" value="-" /> −</label>
+        <label class="sb-req-chk"><input type="checkbox" value="-" /> -</label>
         <label class="sb-req-chk"><input type="checkbox" value="*" /> *</label>
         <label class="sb-req-chk"><input type="checkbox" value="/" /> /</label>
         <label class="sb-req-chk"><input type="checkbox" value="^" /> ^</label>
@@ -630,7 +632,7 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-  <script src="script.js?v=95"></script>
+  <script src="script.js?v=101"></script>
   <div id="achToastContainer" class="ach-toast-container"></div>
 </body>
 </html>
