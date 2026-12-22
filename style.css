@@ -3599,3 +3599,7 @@ body.golf-scene footer { width: fit-content; margin-left: auto; margin-right: au
 .ach-toast-footer .ach-toast-more, .ach-toast-footer button { pointer-events: auto; padding: 6px 12px; border-radius: 8px; border: 1px solid #facc15; background: #1e293b; color: #fef08a; font: inherit; font-size: 0.85rem; font-weight: 700; }
 .ach-toast-footer .ach-toast-more:empty { display: none; }
 .ach-toast-footer button { cursor: pointer; }
+
+/* Zeus over Mount Olympus at the top of Qu0x! 100 */
+#olympusBanner { display: block; width: 100%; max-width: 420px; margin: 0 auto 6px; border-radius: 8px; image-rendering: pixelated; }
+@media (max-width: 600px) { .weekly100-grid { max-height: 102px; } }
