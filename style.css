@@ -3403,3 +3403,93 @@ html:has(body[data-mode="dailygolf"]) { background: #3f9a37; }
 #golfPanel.golf-dark .golf-scorecard-drawer { color: #0f172a; }
 .golf-card.golf-dark { color: #fff; background-color: #111; text-shadow: 0 1px 3px #000; }
 body.golf-dark-page #equalsSign { color: #f8fafc; }
+
+/* Golf ball dropping into the cup */
+#golfPutt {
+  position: fixed; inset: 0; z-index: 100000; pointer-events: none;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(8, 40, 20, 0.75);
+  animation: puttFade 2.4s ease forwards;
+}
+#golfPutt svg { width: min(92vw, 440px); overflow: visible; }
+#golfPutt .putt-ball { animation: puttBall 0.95s linear forwards; }
+#golfPutt .putt-flag { transform-origin: 150px 118px; animation: puttFlag 0.5s ease 0.7s; }
+#golfPutt .putt-text {
+  font: 900 20px system-ui, sans-serif; fill: #fff; stroke: #14532d;
+  stroke-width: 4px; paint-order: stroke; opacity: 0;
+  animation: puttText 0.3s ease 0.85s forwards;
+}
+@keyframes puttBall {
+  0%   { transform: translate(0, 0); animation-timing-function: cubic-bezier(.3, .55, .6, 1); }
+  63%  { transform: translate(112px, 1px); }
+  75%  { transform: translate(122px, 2px); animation-timing-function: ease-in; }
+  100% { transform: translate(120px, 26px); }
+}
+@keyframes puttFlag { 30% { transform: rotate(4deg); } 65% { transform: rotate(-3deg); } }
+@keyframes puttText { to { opacity: 1; } }
+@keyframes puttFade { 0% { opacity: 0; } 8%, 82% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Mutator toxic waste barrel */
+#toxicBarrel { flex: 0 0 auto; width: min(56px, 12vw); margin-right: 4px; transform-origin: 50% 100%; position: relative; z-index: 2; }
+#toxicBarrel svg { display: block; width: 100%; overflow: visible; filter: drop-shadow(0 0 7px rgba(124, 252, 0, 0.85)); }
+#toxicBarrel .ooze-bubble { animation: oozeBubble 1.4s ease-in infinite; }
+#toxicBarrel .ooze-bubble + .ooze-bubble { animation-delay: -0.7s; }
+@keyframes oozeBubble { 0% { transform: translateY(2px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-14px); opacity: 0; } }
+body[data-mode="elite"] .die { width: min(68px, 13.2vw); height: min(68px, 13.2vw); }
+
+/* Sprint and Countdown before the run starts */
+body.awaiting-start[data-mode="timed"] #targetBox,
+body.awaiting-start[data-mode="countdown"] #targetBox { visibility: hidden; }
+.start-hint { margin: 0; min-height: min(68px, 14.5vw); display: flex; align-items: center; font-weight: 700; opacity: 0.7; }
+
+/* ===== !x0uQ: safe cracker ===== */
+body[data-mode="reverse"] #expressionBox {
+  border: 5px solid #252a31; border-radius: 16px; color: #eef1f5; padding: 0.95em 0.45em; min-height: 4.6em;
+  background:
+    radial-gradient(circle at 9px 9px, #e6e9ee 3px, #50565f 4px, transparent 5px),
+    radial-gradient(circle at calc(100% - 9px) 9px, #e6e9ee 3px, #50565f 4px, transparent 5px),
+    radial-gradient(circle at 9px calc(100% - 9px), #e6e9ee 3px, #50565f 4px, transparent 5px),
+    radial-gradient(circle at calc(100% - 9px) calc(100% - 9px), #e6e9ee 3px, #50565f 4px, transparent 5px),
+    linear-gradient(160deg, #6d7480, #3a404a 45%, #596069 70%, #30353d);
+  box-shadow: inset 0 0 0 2px #8b929d, 0 6px 14px rgba(0, 0, 0, 0.35);
+}
+body[data-mode="reverse"] .blank-slot {
+  border-radius: 50%; border: 2px dashed #20242a; color: #f5c84c; background-color: #171a1f;
+  box-shadow: 0 0 0 2px #cfd4db, 0 3px 6px rgba(0, 0, 0, 0.55); margin: 0 2px;
+}
+body[data-mode="reverse"] .blank-slot.active-slot { box-shadow: 0 0 0 3px #f5c84c, 0 0 12px 4px rgba(245, 200, 76, 0.75); }
+body[data-mode="reverse"] .blank-slot.dial-turn { animation: dialTurn 0.35s cubic-bezier(.2, .8, .3, 1.25); }
+@keyframes dialTurn { from { transform: rotate(-300deg) scale(1.2); } to { transform: rotate(0) scale(1); } }
+body[data-mode="reverse"] .paren-token.depth-0 { color: #8ec5ff; }
+body[data-mode="reverse"] .paren-token.depth-1 { color: #ff9ecb; }
+body[data-mode="reverse"] .paren-token.depth-2 { color: #ffc27a; }
+body[data-mode="reverse"] #evaluationBox {
+  background: #0d1a10; color: #5dff7a; border: 3px solid #3a404a; border-radius: 10px;
+  font-family: ui-monospace, Menlo, Consolas, monospace; text-shadow: 0 0 6px rgba(93, 255, 122, 0.8);
+}
+body[data-mode="reverse"] #expressionBox.vault-open { border-color: #1f9d55; box-shadow: inset 0 0 0 2px #7dffab, 0 0 16px rgba(46, 204, 113, 0.8); }
+body[data-mode="reverse"] #expressionBox.vault-denied { animation: vaultDenied 0.5s ease; }
+@keyframes vaultDenied {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-9px); box-shadow: 0 0 18px 5px #ff3b30; }
+  40%, 80% { transform: translateX(9px); box-shadow: 0 0 18px 5px #ff3b30; }
+}
+#vaultOpen {
+  position: fixed; inset: 0; z-index: 100000; pointer-events: none; display: flex; align-items: center; justify-content: center;
+  background: rgba(10, 12, 16, 0.78); animation: vaultFade 2.7s ease forwards;
+}
+.vault-frame { position: relative; width: min(74vw, 300px); aspect-ratio: 1; perspective: 900px; border-radius: 50%; box-shadow: 0 0 0 12px #6d7480, 0 0 0 18px #2b3038; }
+.vault-inside, .vault-door { position: absolute; inset: 0; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.vault-inside { background: radial-gradient(circle, #ffe38a, #b8860b 55%, #3b2a04); }
+.vault-loot { font-size: 46px; }
+.vault-word { font: 900 34px system-ui, sans-serif; color: #fff; text-shadow: 0 2px 0 #7a5600, 0 0 12px #7a5600; }
+.vault-door {
+  background: radial-gradient(circle, #9aa1ac 0 38%, #5b626d 39% 62%, #878e99 63% 66%, #454b55 67%);
+  transform-origin: left center; animation: vaultSwing 0.8s cubic-bezier(.5, 0, .3, 1) 0.8s forwards; backface-visibility: hidden;
+}
+.vault-wheel { width: 56%; animation: vaultWheel 0.65s ease-in-out forwards; }
+@keyframes vaultWheel { to { transform: rotate(420deg); } }
+@keyframes vaultSwing { to { transform: rotateY(-108deg); } }
+@keyframes vaultFade { 0% { opacity: 0; } 6%, 86% { opacity: 1; } 100% { opacity: 0; } }
+/* A font-size transition would fool the shrink-to-fit measurement and cut off the formula */
+body[data-mode="reverse"] #expressionBox, body[data-mode="reverse"] #expressionBox * { transition: none; }
