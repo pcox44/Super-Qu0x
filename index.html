@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@512;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=144" />
+  <link rel="stylesheet" href="style.css?v=145" />
 </head>
 <body>
   <!-- Clean Two-Tier Header -->
@@ -186,6 +186,21 @@
 
     <!-- COUNTDOWN MODE PANEL -->
     <div id="countdownPanel" class="mode-panel hidden">
+        <svg id="towerClock" viewBox="0 0 160 96" shape-rendering="crispEdges" role="img" aria-label="Clock tower that reaches 10:04 when time runs out">
+          <rect width="160" height="96" fill="#1c1c44"/>
+          <path d="M0 22h14v-8h22v6h14v-8h10v10H0zM100 14h20v-6h24v8h16v8H100z" fill="#34345e"/>
+          <path d="M8 6h2v2H8zM30 40h2v2h-2zM136 36h2v2h-2zM150 58h2v2h-2zM18 62h2v2h-2z" fill="#fff"/>
+          <rect x="4" y="70" width="34" height="26" fill="#2e2440"/><rect x="122" y="64" width="34" height="32" fill="#24304a"/>
+          <path d="M10 76h6v6h-6zM24 76h6v6h-6zM128 70h6v6h-6zM142 82h6v6h-6z" fill="#ffd880"/>
+          <rect x="44" y="24" width="72" height="72" fill="#948c86"/><rect x="48" y="30" width="8" height="3" fill="#77706a"/><rect x="100" y="30" width="8" height="3" fill="#77706a"/><rect x="54" y="39" width="8" height="3" fill="#77706a"/><rect x="106" y="39" width="8" height="3" fill="#77706a"/><rect x="48" y="48" width="8" height="3" fill="#77706a"/><rect x="100" y="48" width="8" height="3" fill="#77706a"/><rect x="54" y="57" width="8" height="3" fill="#77706a"/><rect x="106" y="57" width="8" height="3" fill="#77706a"/><rect x="48" y="66" width="8" height="3" fill="#77706a"/><rect x="100" y="66" width="8" height="3" fill="#77706a"/><rect x="54" y="75" width="8" height="3" fill="#77706a"/><rect x="106" y="75" width="8" height="3" fill="#77706a"/><rect x="48" y="84" width="8" height="3" fill="#77706a"/><rect x="100" y="84" width="8" height="3" fill="#77706a"/><rect x="54" y="93" width="8" height="3" fill="#77706a"/><rect x="106" y="93" width="8" height="3" fill="#77706a"/>
+          <path d="M40 26L80 4l40 22z" fill="#5a5270"/><rect x="79" y="0" width="2" height="8" fill="#ddd"/><rect x="40" y="24" width="80" height="4" fill="#c8c0b8"/>
+          <circle cx="80" cy="52" r="27" fill="#4a3a2a" shape-rendering="auto"/><circle class="tower-face" cx="80" cy="52" r="23" fill="#f4ead0" shape-rendering="auto"/><rect x="79" y="29" width="2" height="6" fill="#222" transform="rotate(0 80 52)"/><rect x="79" y="29" width="2" height="3" fill="#222" transform="rotate(30 80 52)"/><rect x="79" y="29" width="2" height="3" fill="#222" transform="rotate(60 80 52)"/><rect x="79" y="29" width="2" height="6" fill="#222" transform="rotate(90 80 52)"/><rect x="79" y="29" width="2" height="3" fill="#222" transform="rotate(120 80 52)"/><rect x="79" y="29" width="2" height="3" fill="#222" transform="rotate(150 80 52)"/><rect x="79" y="29" width="2" height="6" fill="#222" transform="rotate(180 80 52)"/><rect x="79" y="29" width="2" height="3" fill="#222" transform="rotate(210 80 52)"/><rect x="79" y="29" width="2" height="3" fill="#222" transform="rotate(240 80 52)"/><rect x="79" y="29" width="2" height="6" fill="#222" transform="rotate(270 80 52)"/><rect x="79" y="29" width="2" height="3" fill="#222" transform="rotate(300 80 52)"/><rect x="79" y="29" width="2" height="3" fill="#222" transform="rotate(330 80 52)"/>
+          <rect id="towerHour" x="78" y="39" width="4" height="15" fill="#161616"/>
+          <rect id="towerMinute" x="79" y="33" width="2" height="21" fill="#161616"/>
+          <rect id="towerSecond" x="79.5" y="31" width="1" height="25" fill="#d8283c"/>
+          <rect x="78" y="50" width="4" height="4" fill="#161616"/>
+          <rect x="40" y="82" width="80" height="4" fill="#c8c0b8"/><path d="M54 86h6v10h-6zM68 86h6v10h-6zM86 86h6v10h-6zM100 86h6v10h-6z" fill="#dcd6ce"/>
+        </svg>
       <div class="timed-controls">
         <button id="startCountdownBtn" class="action-pill-btn">▶ Start Countdown</button>
         <button id="skipCountdownBtn" class="action-pill-btn secondary hidden">⏭ Skip (-5s)</button>
@@ -639,7 +654,7 @@
     <a href="https://github.com/pcox44" target="_blank">GitHub</a>
   </footer>
 
-  <script src="script.js?v=144"></script>
+  <script src="script.js?v=145"></script>
   <div id="achToastContainer" class="ach-toast-container"></div>
 </body>
 </html>

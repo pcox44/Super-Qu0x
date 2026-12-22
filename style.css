@@ -3571,3 +3571,15 @@ body[data-mode="reverse"] #expressionBox, body[data-mode="reverse"] #expressionB
 .ach-toast-more:empty { display: none; }
 body.golf-scene #equalsSign { color: #0f172a; background: rgba(255, 255, 255, 0.9); border-radius: 6px; padding: 0 6px; }
 #creatorName { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+
+/* ===== Scenes: keep loose text readable ===== */
+body.golf-scene .start-hint { opacity: 1; justify-content: center; width: fit-content; margin: 0 auto; padding: 0 14px; border-radius: 10px; background: rgba(255, 255, 255, 0.9); color: #0f172a; }
+body.golf-scene footer { width: fit-content; margin-left: auto; margin-right: auto; padding: 4px 12px; border-radius: 8px; background: rgba(255, 255, 255, 0.9); color: #334155; }
+
+/* ===== Countdown clock tower and lightning ===== */
+#towerClock { display: block; width: 100%; max-width: 230px; margin: 0 auto 8px; border-radius: 8px; }
+#towerClock.struck .tower-face { fill: #fff6a0; }
+#lightningStrike { position: fixed; inset: 0; z-index: 99999; pointer-events: none; animation: lightningFlash 1.5s ease-out forwards; }
+#lightningStrike svg { display: block; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+@keyframes lightningFlash { 0% { background: rgba(255, 255, 255, 0.85); } 18% { background: rgba(160, 200, 255, 0.1); } 45% { background: rgba(255, 255, 255, 0.4); } 70% { background: rgba(160, 200, 255, 0.05); opacity: 1; } 100% { background: transparent; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #lightningStrike { animation: none; } }
