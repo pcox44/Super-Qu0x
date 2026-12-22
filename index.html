@@ -8,7 +8,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@512;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=94" />
+  <link rel="stylesheet" href="style.css?v=95" />
 </head>
 <body>
   <!-- Clean Two-Tier Header -->
@@ -45,7 +45,6 @@
           <button class="mode-tab" data-mode="reverse">🔄 !x0uQ</button>
           <button class="mode-tab" data-mode="elite">☣️ Mutator</button>
           <button class="mode-tab" data-mode="dailygolf">⛳ Golf</button>
-          <button class="mode-tab" data-mode="fog">🌫️ Fog</button>
           <button class="mode-tab" data-mode="weekly100">⚡ Qu0x! 100 (Weekly)</button>
         </div>
       </div>
@@ -73,7 +72,6 @@
         <li data-modes="reverse"><strong>🔄 Daily !x0uQ:</strong> Given today's Target (1–120), a locked operator formula, and 5 predetermined rolled dice, deduce where each die belongs to make the equation true.</li>
         <li data-modes="elite"><strong>☣️ Daily Mutator:</strong> High-challenge daily puzzle with stacked Mutator constraints (blocked, limited, or required operators) and expanded targets.</li>
         <li data-modes="dailygolf"><strong>⛳ Golf (Daily):</strong> One daily hole with stroke-tiered scoring — score <strong>Par or better</strong> to clear the day, and replay anytime to push toward Albatross (−3)! Costs: <code>+ − ( )</code> = 1, <code>* /</code> = 2, <code>^ !</code> = 3.</li>
-        <li data-modes="fog"><strong>🌫️ Daily Fog:</strong> You see one die at a time. Start your total with the first, then add each new die using <strong>+, −, ×, ÷ or ^</strong> (with an optional <strong>!</strong> on the die). The total works left to right and there are no take-backs. Your score is how far you finish from the target.</li>
         <li data-modes="weekly100"><strong>⚡ Qu0x! 100 (Weekly):</strong> One shared set of 5 random dice each week (repeats allowed, all ops unlocked). Solve every integer from <strong>1–100</strong> in any order, with escalating lightning pulses every 10 solved and a full thunderstorm at 100/100!</li>
         <li data-modes="campaign"><strong>🗺️ Campaign:</strong> 1,000 procedural mutator levels across 20 Worlds (Level 1 of every World unlocked!) — and unlock your way through all 1,000 levels.</li>
         <li data-modes="qu0x9"><strong>🔢 Qu0x9:</strong> 1,000 procedural levels using 5 dice rolled from <strong>1–9</strong> with rotating affixes throughout every 50-level set and a full 1,000-level browser!</li>
@@ -114,19 +112,6 @@
       </div>
       <div id="dailyGolfSolvedBanner" class="golf-hole-solved-banner hidden"></div>
       <div id="dailyGolfTierStrip" class="golf-tier-strip hidden"></div>
-    </div>
-
-    <!-- DAILY FOG PANEL -->
-    <div id="fogPanel" class="mode-panel hidden">
-      <div id="fogTarget" class="fog-target">🎯 Target: ?</div>
-      <div id="fogDice" class="fog-dice"></div>
-      <div id="fogWork" class="fog-work" aria-live="polite"></div>
-      <div id="fogControls" class="fog-controls"></div>
-      <div id="fogResult" class="fog-result hidden">
-        <strong id="fogResultText"></strong>
-        <div id="fogBestLine"></div>
-        <button id="fogShareBtn" type="button" class="action-pill-btn">📋 Share</button>
-      </div>
     </div>
 
     <!-- WEEKLY QU0X! 100 PANEL -->
@@ -404,13 +389,6 @@
       </div>
 
 
-      <div class="scoreboard hidden" id="fogScoreboard">
-        <p><strong>This Day:</strong> <span id="fogTodayScore">Not finished</span></p>
-        <p><strong>Fog Days Finished:</strong> <span id="fogPlayed">0</span></p>
-        <p><strong>Exact Hits:</strong> <span id="fogExact">0</span></p>
-        <p><strong>Fog Streak:</strong> <span id="fogStreakText">🔥 0 Days</span></p>
-      </div>
-
       <div class="scoreboard hidden" id="weekly100Scoreboard">
         <p><strong>Week Progress:</strong> <span id="weekly100SbSolved">0 / 100</span></p>
         <p><strong>Remaining:</strong> <span id="weekly100SbRemaining">100</span></p>
@@ -525,15 +503,14 @@
         </div>
         <div id="dailyHeatmapGrid" class="heatmap-grid"></div>
         <div class="heatmap-legend">
-          <span>0/5</span>
-          <span class="hm-swatch hm-0" title="0/5"></span>
-          <span class="hm-swatch hm-1" title="1/5 — Green"></span>
-          <span class="hm-swatch hm-2" title="2/5 — Bronze"></span>
-          <span class="hm-swatch hm-3" title="3/5 — Silver"></span>
-          <span class="hm-swatch hm-4" title="4/5 — Gold"></span>
-          <span class="hm-swatch hm-5" title="5/5 — Fog Violet"></span>
-          <span class="hm-swatch hm-prismatic" title="5/5 + Weekly 100 — Prismatic"></span>
-          <span>5/5 + ⚡100 (★ or ± = your Fog result • tap a day to play)</span>
+          <span>0/4</span>
+          <span class="hm-swatch hm-0" title="0/4"></span>
+          <span class="hm-swatch hm-1" title="1/4 — Green"></span>
+          <span class="hm-swatch hm-2" title="2/4 — Bronze"></span>
+          <span class="hm-swatch hm-3" title="3/4 — Silver"></span>
+          <span class="hm-swatch hm-4" title="4/4 — Gold"></span>
+          <span class="hm-swatch hm-prismatic" title="4/4 + Weekly 100 — Prismatic"></span>
+          <span>4/4 + ⚡100 (Tap a day to play)</span>
         </div>
       </div>
 
@@ -653,7 +630,7 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-  <script src="script.js?v=94"></script>
+  <script src="script.js?v=95"></script>
   <div id="achToastContainer" class="ach-toast-container"></div>
 </body>
 </html>

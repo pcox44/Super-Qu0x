@@ -475,9 +475,6 @@ let bestEliteScores = JSON.parse(
 
 // Daily Golf Storage & State
 let lockedDailyGolfDays = JSON.parse(localStorage.getItem("qu0xLockedDailyGolfDays") || "{}");
-// Daily Fog Storage
-let fogDays = JSON.parse(localStorage.getItem("qu0xFogDays") || "{}");
-const fogPuzzleCache = new Map();
 let dailyGolfPar = 5;
 let dailyGolfReplayingDay = null;
 const dailyGolfCache = new Map();
@@ -2685,12 +2682,7 @@ function renderSlotExpressionBox() {
         slot.title = "Click to select this slot, then click a die (1–6)";
       }
       slot.onclick = () => {
-        if (currentMode === "fog") {
-    fogKey(e);
-    return;
-  }
-
-  if (isCurrentPuzzleLocked()) return;
+        if (isCurrentPuzzleLocked()) return;
         if (tok.userVal !== null) {
           if (typeof tok.dieIdx === "number") {
             usedDice = usedDice.filter(i => i !== tok.dieIdx);
@@ -2767,11 +2759,6 @@ function fillActiveSlot(dieIdx) {
 
 // ==================== DIE & OPERATOR INPUT HANDLERS ====================
 function handleDieClick(idx, dieElement) {
-  if (currentMode === "fog") {
-    fogKey(e);
-    return;
-  }
-
   if (isCurrentPuzzleLocked()) return;
   if (currentMode === "timed" && !timedActive) {
     startTimedRun();
@@ -2847,11 +2834,6 @@ function handleDieClick(idx, dieElement) {
 }
 
 function addToExpression(char) {
-  if (currentMode === "fog") {
-    fogKey(e);
-    return;
-  }
-
   if (isCurrentPuzzleLocked()) return;
   if (currentMode === "timed" && !timedActive) {
     startTimedRun();
@@ -3080,11 +3062,6 @@ function evaluateExpression() {
 
 // ==================== BUTTON GRID & KEYBOARD SUPPORT ====================
 function handleBackspace() {
-  if (currentMode === "fog") {
-    fogKey(e);
-    return;
-  }
-
   if (isCurrentPuzzleLocked()) return;
   if (typeof recordAchEditAction === "function") recordAchEditAction(false);
   playSoundFX("back");
@@ -3139,11 +3116,6 @@ function handleBackspace() {
 }
 
 function handleClear() {
-  if (currentMode === "fog") {
-    fogKey(e);
-    return;
-  }
-
   if (isCurrentPuzzleLocked()) return;
   if (typeof recordAchEditAction === "function") recordAchEditAction(true);
   playSoundFX("back");
@@ -3182,12 +3154,7 @@ function buildButtons() {
     btn.dataset.op = op;
     btn.innerText = op;
     btn.onclick = () => {
-      if (currentMode === "fog") {
-    fogKey(e);
-    return;
-  }
-
-  if (isCurrentPuzzleLocked()) return;
+      if (isCurrentPuzzleLocked()) return;
       if (op === "Back") handleBackspace();
       else if (op === "Clear") handleClear();
       else addToExpression(op);
@@ -3212,7 +3179,7 @@ document.addEventListener("keydown", (e) => {
   }
   if (e.target.tagName === "SELECT" || e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
 
-  if (["daily", "reverse", "elite", "dailygolf", "fog"].includes(currentMode)) {
+  if (["daily", "reverse", "elite", "dailygolf"].includes(currentMode)) {
     if (e.key === "[" || (e.altKey && e.key === "ArrowLeft")) {
       e.preventDefault();
       document.getElementById("prevDay").click();
@@ -3223,11 +3190,6 @@ document.addEventListener("keydown", (e) => {
       document.getElementById("nextDay").click();
       return;
     }
-  }
-
-  if (currentMode === "fog") {
-    fogKey(e);
-    return;
   }
 
   if (isCurrentPuzzleLocked()) return;
@@ -3351,11 +3313,6 @@ function updateConstraintButtonStates() {
 
 // ==================== SUBMIT LOGIC (ALL 7 MODES) ====================
 function submit() {
-  if (currentMode === "fog") {
-    fogKey(e);
-    return;
-  }
-
   if (isCurrentPuzzleLocked()) return;
 
   const result = evaluationBox.innerText;
@@ -4201,7 +4158,6 @@ function getDailyModesCompletedForDay(d) {
   if (lockedReverseDays[d]?.score === 0) count++;
   if (bestEliteScores[d] === 0) count++;
   if (isDailyGolfBeaten(lockedDailyGolfDays[d])) count++;
-  if (fogDays[d]?.done) count++;
   return count;
 }
 
@@ -4314,7 +4270,7 @@ function renderDailyHeatmap() {
       const doneCount = getDailyModesCompletedForDay(diffDays);
       const weekIdx = getWeekIndex(cellDate);
       const weekly100Done = getWeekly100SolvedCount(weekIdx) >= 100;
-      const isPrismatic = doneCount === 5 && weekly100Done;
+      const isPrismatic = doneCount === 4 && weekly100Done;
 
       cell.className = isPrismatic ? "hm-cell hm-prismatic" : `hm-cell hm-${doneCount}`;
       if (isPrismatic) {
@@ -4323,19 +4279,11 @@ function renderDailyHeatmap() {
       }
       cell.innerText = dayNum;
       cell.title = isPrismatic
-        ? `Game #${diffDays + 1} (${monthNames[heatmapViewMonth]} ${dayNum}): 5/5 Daily Modes + ⚡ Weekly 100 Complete!`
-        : `Game #${diffDays + 1} (${monthNames[heatmapViewMonth]} ${dayNum}): ${doneCount}/5 Daily Modes Done`;
-      const fog = fogDays[diffDays];
-      if (fog?.done) {
-        const mark = document.createElement("span");
-        mark.className = "hm-fog-mark";
-        mark.textContent = fog.score === 0 ? "★" : `±${fog.score}`;
-        cell.appendChild(mark);
-        cell.title += fog.score === 0 ? " • Fog: exact!" : ` • Fog: off by ${fog.score}`;
-      }
+        ? `Game #${diffDays + 1} (${monthNames[heatmapViewMonth]} ${dayNum}): 4/4 Daily Modes + ⚡ Weekly 100 Complete!`
+        : `Game #${diffDays + 1} (${monthNames[heatmapViewMonth]} ${dayNum}): ${doneCount}/4 Daily Modes Solved`;
       cell.onclick = () => {
         toggleStatsModal(false);
-        if (!["daily", "reverse", "elite", "dailygolf", "fog"].includes(currentMode)) {
+        if (!["daily", "reverse", "elite", "dailygolf"].includes(currentMode)) {
           switchMode("daily");
         }
         renderGame(diffDays);
@@ -5278,11 +5226,6 @@ function showQu0xBanner(seedVal) {
 function renderGame(day) {
   maxDay = getDayIndex(new Date());
   currentDay = Math.max(0, Math.min(day, maxDay));
-  if (currentMode === "fog") {
-    updateDayNavControls();
-    renderFog();
-    return;
-  }
   generatePuzzle(currentDay);
   updateDayNavControls();
   if (typeof updateConstraintButtonStates === "function") {
@@ -5449,10 +5392,7 @@ function switchMode(newMode) {
 
   updateModeRulesList(newMode);
 
-  const isDayMode = newMode === "daily" || newMode === "reverse" || newMode === "elite" || newMode === "dailygolf" || newMode === "fog";
-  document.body.classList.toggle("mode-fog", newMode === "fog");
-  document.getElementById("fogPanel").classList.toggle("hidden", newMode !== "fog");
-  document.getElementById("fogScoreboard").classList.toggle("hidden", newMode !== "fog");
+  const isDayMode = newMode === "daily" || newMode === "reverse" || newMode === "elite" || newMode === "dailygolf";
   document.getElementById("dayNavPanel").classList.toggle("hidden", !isDayMode);
   document.getElementById("eliteRuleRow").classList.toggle("hidden", newMode !== "elite");
   document.getElementById("reverseHintRow").classList.toggle("hidden", newMode !== "reverse");
@@ -5468,8 +5408,7 @@ function switchMode(newMode) {
     daily: "🎲 Daily Qu0x! Puzzle (Target 1–100)",
     reverse: "🔄 Daily !x0uQ Puzzle (Target 1–120)",
     elite: "☣️ Daily Mutator Challenge",
-    dailygolf: "⛳ Daily Golf Hole (Replay to Beat Par!)",
-    fog: "🌫️ Daily Fog (One Die at a Time)"
+    dailygolf: "⛳ Daily Golf Hole (Replay to Beat Par!)"
   };
   if (titles[newMode]) {
     document.getElementById("modeBannerTitle").innerText = titles[newMode];
@@ -5591,9 +5530,6 @@ function populateDropdown() {
     } else if (currentMode === "dailygolf") {
       isSolved = isDailyGolfBeaten(lockedDailyGolfDays[i]);
       icon = "⛳ ";
-    } else if (currentMode === "fog") {
-      isSolved = Boolean(fogDays[i]?.done);
-      icon = fogDays[i]?.score === 0 ? "★ " : "🌫️ ";
     } else {
       isSolved = lockedDays[i] && lockedDays[i].score === 0;
     }
@@ -7109,22 +7045,22 @@ Fifteen (Taylor's Version)|Taylor Swift|ev=15|1
 65 Million Years Ago|Jurassic Park|ev=65|1
 Fahrenheit 451|Fahrenheit 451|s=451|1
 10-4, Good Buddy|CB radio|ev=104|1
-I Can See Clearly Now|Johnny Nash|fog=exact|1
-Close, but No Cigar|Idiom|fog=off1|1
-Horseshoes and Hand Grenades|Idiom|fog=within5|1
-The Mist|Stephen King|fog=days1|1
-Gorillas in the Mist|Gorillas in the Mist|fog=days10|1
-Hello Darkness, My Old Friend|The Sound of Silence|fog=days30|1
-Into the Unknown|Frozen 2|fog=days100|1
-The Fog of War|The Fog of War|fog=streak7|1
-Third Eye Blind|Third Eye Blind|fog=exact3|1
-Use the Force, Luke|Star Wars|fog=exact10|1
-You Know Nothing, Jon Snow|Game of Thrones|fog=far50|1
-Boom Goes the Dynamite|Internet meme|fog=bang|1
-With Great Power...|Spider-Man|fog=pow|1
-Bird Box|Bird Box|fog=allplus|1
-Jesus, Take the Wheel|Carrie Underwood|fog=big|1
-Fog Lights|Driving|fog=high|1
+84 Lumber|84 Lumber|ev=84|1
+Love Potion No. 9|The Clovers|ev=9|1
+.38 Special|.38 Special|ev=38|1
+46 & 2|Tool|ev=46|1
+96 Tears|Question Mark and the Mysterians|ev=96|1
+93 'Til Infinity|Souls of Mischief|ev=93|1
+'74 Jailbreak|AC/DC|ev=74|1
+One Shining Moment|March Madness|ev=1|1
+I Would Walk 500 Miles|The Proclaimers|ev=500|1
+The 4-4-2|Soccer|s=442|1
+4-3 Defense|NFL|s=43|1
+Austin 3:16|WWE|s=316|1
+2/14, Be Mine|Valentine's Day|s=214|1
+12/25, All Is Bright|Christmas|s=1225|1
+6-4-3 Double Play|MLB|s=643|1
+5-4-3-2-1, Blast Off!|Countdown|s=54321|1
 The Fifth Element|The Fifth Element|ev=5|1
 I'm Eighteen|Alice Cooper|ev=18|1
 February 29th, Leap Day|Calendar|ev=29|1
@@ -7285,45 +7221,10 @@ function refRepeatText(desc, n) {
   return desc.replace(/\.$/, `, on ${n} puzzles.`);
 }
 
-const FOG_GOALS = {
-  exact: ["Land exactly on the target in Fog.", s => s.score === 0],
-  off1: ["Finish a Fog puzzle exactly 1 away from the target.", s => s.score === 1],
-  within5: ["Finish a Fog puzzle within 5 of the target.", s => s.score <= 5],
-  days1: ["Finish your first Fog puzzle.", s => s.days >= 1],
-  days10: ["Finish 10 Fog puzzles.", s => s.days >= 10],
-  days30: ["Finish 30 Fog puzzles.", s => s.days >= 30],
-  days100: ["Finish 100 Fog puzzles.", s => s.days >= 100],
-  streak7: ["Finish Fog 7 days in a row.", s => s.streak >= 7],
-  exact3: ["Land exactly on the target in 3 Fog puzzles.", s => s.exact >= 3],
-  exact10: ["Land exactly on the target in 10 Fog puzzles.", s => s.exact >= 10],
-  far50: ["Finish a Fog puzzle 50 or more away from the target.", s => s.score >= 50],
-  bang: ["Land exactly on the target in Fog using a ! along the way.", s => s.score === 0 && s.usedFact],
-  pow: ["Land exactly on the target in Fog using ^ along the way.", s => s.score === 0 && s.usedPow],
-  allplus: ["Finish a Fog puzzle using only + between the dice.", s => s.allPlus],
-  big: ["Finish a Fog puzzle with a total of 500 or more.", s => s.total >= 500],
-  high: ["Land exactly on a Fog target of 75 or higher.", s => s.score === 0 && s.target >= 75]
-};
-
-function checkFogAchievements(score) {
-  const steps = fogDays[currentDay].steps;
-  const played = Object.values(fogDays).filter(e => e.done);
-  const { target: goal } = fogPuzzle(currentDay);
-  const stats = {
-    score, target: goal, total: fogState(currentDay, steps).total,
-    days: played.length, exact: played.filter(e => e.score === 0).length, streak: fogStreak(),
-    usedFact: steps.some(x => x.f), usedPow: steps.some(x => x.op === "^"),
-    allPlus: steps.slice(1).every(x => x.op === "+")
-  };
-  for (const a of REF_ACHIEVEMENTS) {
-    if (a.kind === "fog" && FOG_GOALS[a.goal][1](stats)) unlockAchievement(a.id);
-  }
-}
-
 function parseRefRule(rule) {
   // Special rules that are not "solve a puzzle and..."
   let m;
   if (rule === "divzero") return { kind: "divzero", desc: "Try to divide by zero using a group that equals 0.", atoms: [] };
-  if (rule.startsWith("fog=")) return { kind: "fog", goal: rule.slice(4), desc: FOG_GOALS[rule.slice(4)][0], atoms: [] };
   if (rule === "putback") return { kind: "putback", desc: "Place a die, then take it back out with Backspace.", atoms: [] };
   if (rule === "golfbroken") return { kind: "golfbroken", desc: "Finish an 18-hole Golf round under par even though you made 3 or more bogeys.", atoms: [] };
   if ((m = rule.match(/^off=(\d+)( then)?$/))) {
@@ -8983,197 +8884,3 @@ document.addEventListener("DOMContentLoaded", () => {
   updateModeRulesList(currentMode);
 });
 
-
-// ==================== DAILY FOG (ONE DIE AT A TIME) ====================
-// You only see the next die after committing the last one. The running total
-// is worked left to right; the score is the distance from the target.
-const FOG_OPS = { "+": "+", "-": "−", "*": "×", "/": "÷", "^": "^" };
-let fogFactorial = false;
-
-function fogFact(n) {
-  let r = 1;
-  for (let i = 2; i <= n; i++) r *= i;
-  return r;
-}
-
-// Returns the new running total, or null when the move is not allowed
-function fogApply(total, op, value) {
-  let r;
-  if (op === "+") r = total + value;
-  else if (op === "-") r = total - value;
-  else if (op === "*") r = total * value;
-  else if (op === "/") r = total % value === 0 ? total / value : null;
-  else r = Math.pow(total, value);
-  return r !== null && Number.isInteger(r) && Math.abs(r) <= 1000000 ? r + 0 : null;
-}
-
-function fogPuzzle(day) {
-  if (fogPuzzleCache.has(day)) return fogPuzzleCache.get(day);
-  const rand = mulberry32(90001 + day * 7907);
-  const dice = Array.from({ length: 5 }, () => 1 + Math.floor(rand() * 6));
-  // Every total that can be reached, with one way of getting there
-  let reach = new Map([[dice[0], [{ op: null, f: false }]]]);
-  if (dice[0] > 2) reach.set(fogFact(dice[0]), [{ op: null, f: true }]);
-  for (let i = 1; i < 5; i++) {
-    const next = new Map();
-    for (const [total, path] of reach) {
-      for (const f of [false, true]) {
-        if (f && dice[i] < 3) continue;
-        const value = f ? fogFact(dice[i]) : dice[i];
-        for (const op in FOG_OPS) {
-          const r = fogApply(total, op, value);
-          if (r !== null && !next.has(r)) next.set(r, [...path, { op, f }]);
-        }
-      }
-    }
-    reach = next;
-  }
-  const options = [...reach.keys()].filter(t => t >= 10 && t <= 100).sort((a, b) => a - b);
-  const target = options.length ? options[Math.floor(rand() * options.length)] : [...reach.keys()][0];
-  const puzzle = { dice, target, solution: reach.get(target) };
-  fogPuzzleCache.set(day, puzzle);
-  return puzzle;
-}
-
-// Replays saved steps: the running total and the written-out working
-function fogState(day, steps) {
-  const { dice } = fogPuzzle(day);
-  let total = null;
-  let text = "";
-  steps.forEach((step, i) => {
-    const value = step.f ? fogFact(dice[i]) : dice[i];
-    const shown = `${dice[i]}${step.f ? "!" : ""}`;
-    if (i === 0) {
-      total = value;
-      text = shown;
-    } else {
-      total = fogApply(total, step.op, value);
-      const wrap = i > 1 && (step.op === "*" || step.op === "/" || step.op === "^");
-      text = `${wrap ? `(${text})` : text} ${FOG_OPS[step.op]} ${shown}`;
-    }
-  });
-  return { total, text };
-}
-
-function fogPlay(op) {
-  const day = currentDay;
-  const entry = fogDays[day] || { steps: [] };
-  if (entry.done) return;
-  const i = entry.steps.length;
-  const { dice, target: goal } = fogPuzzle(day);
-  const f = fogFactorial && dice[i] >= 3;
-  if ((i === 0) !== (op === null)) return;
-  if (i > 0 && fogApply(fogState(day, entry.steps).total, op, f ? fogFact(dice[i]) : dice[i]) === null) return;
-  entry.steps.push({ op, f });
-  fogFactorial = false;
-  playSoundFX("die");
-  if (entry.steps.length === 5) {
-    entry.done = true;
-    entry.score = Math.abs(fogState(day, entry.steps).total - goal);
-  }
-  fogDays[day] = entry;
-  localStorage.setItem("qu0xFogDays", JSON.stringify(fogDays));
-  renderFog();
-  if (entry.done) {
-    checkFogAchievements(entry.score);
-    if (entry.score === 0) {
-      launchCelebrationFX("daily");
-      playSoundFX("win");
-    }
-    populateDropdown();
-  }
-}
-
-function fogStreak() {
-  let day = getDayIndex(new Date());
-  if (!fogDays[day]?.done) day--;
-  let streak = 0;
-  while (day >= 0 && fogDays[day]?.done) {
-    streak++;
-    day--;
-  }
-  return streak;
-}
-
-function renderFog() {
-  const day = currentDay;
-  const { dice, target: goal, solution } = fogPuzzle(day);
-  const entry = fogDays[day] || { steps: [] };
-  const step = entry.steps.length;
-  const { total, text } = fogState(day, entry.steps);
-  const $ = id => document.getElementById(id);
-
-  $("fogTarget").textContent = `🎯 Target: ${goal}`;
-  $("fogDice").innerHTML = "";
-  for (let i = 0; i < 5; i++) {
-    const die = document.createElement("div");
-    const seen = entry.done || i <= step;
-    die.className = `fog-die${!seen ? " fog-hidden" : ""}${!entry.done && i === step ? " fog-current" : ""}${!entry.done && i < step ? " fog-used" : ""}`;
-    die.textContent = seen ? `${dice[i]}${(entry.steps[i]?.f || (i === step && fogFactorial)) ? "!" : ""}` : "?";
-    $("fogDice").appendChild(die);
-  }
-  $("fogWork").textContent = step ? `${text} = ${total}` : "Your running total starts with the first die.";
-
-  const controls = $("fogControls");
-  controls.innerHTML = "";
-  const button = (label, onClick, disabled, extra) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = `fog-btn${extra ? ` ${extra}` : ""}`;
-    b.textContent = label;
-    b.disabled = Boolean(disabled);
-    b.onclick = onClick;
-    controls.appendChild(b);
-  };
-  if (!entry.done) {
-    const f = fogFactorial && dice[step] >= 3;
-    const value = f ? fogFact(dice[step]) : dice[step];
-    button(f ? "! on" : "!", () => { fogFactorial = !fogFactorial; renderFog(); }, dice[step] < 3, f ? "fog-on" : "");
-    if (step === 0) {
-      button(`Start with ${value}`, () => fogPlay(null), false, "fog-wide");
-    } else {
-      for (const op in FOG_OPS) {
-        const result = fogApply(total, op, value);
-        button(`${FOG_OPS[op]} ${value}`, () => fogPlay(op), result === null);
-        if (result !== null) controls.lastChild.dataset.result = `= ${result}`;
-      }
-    }
-  }
-
-  const done = $("fogResult");
-  done.classList.toggle("hidden", !entry.done);
-  if (entry.done) {
-    $("fogResultText").textContent = entry.score === 0 ? "Qu0x! Right through the fog." : `You finished ${entry.score} away from ${goal}.`;
-    const best = fogState(day, solution);
-    $("fogBestLine").textContent = entry.score === 0 ? "" : `One way to hit it: ${best.text} = ${best.total}`;
-  }
-
-  const played = Object.values(fogDays).filter(e => e.done);
-  $("fogTodayScore").textContent = entry.done ? (entry.score === 0 ? "★ Exact" : `Off by ${entry.score}`) : "Not finished";
-  $("fogPlayed").textContent = String(played.length);
-  $("fogExact").textContent = String(played.filter(e => e.score === 0).length);
-  $("fogStreakText").textContent = `🔥 ${fogStreak()} Days`;
-}
-
-function fogKey(e) {
-  if (e.target.tagName === "BUTTON" && e.key === "Enter") return;
-  const entry = fogDays[currentDay] || { steps: [] };
-  if (entry.done) return;
-  if (e.key === "!") {
-    if (fogPuzzle(currentDay).dice[entry.steps.length] >= 3) {
-      fogFactorial = !fogFactorial;
-      renderFog();
-    }
-  } else if (e.key === "Enter" && entry.steps.length === 0) fogPlay(null);
-  else if (FOG_OPS[e.key]) {
-    e.preventDefault();
-    fogPlay(e.key);
-  }
-}
-
-document.getElementById("fogShareBtn").addEventListener("click", () => {
-  const entry = fogDays[currentDay];
-  if (!entry?.done) return;
-  const result = entry.score === 0 ? "★ exact hit!" : `off by ${entry.score}`;
-  navigator.clipboard.writeText(`Qu0x! 🌫️ Fog #${currentDay + 1}: ${result}`).then(() => alert("Copied your Fog result to clipboard!"));
-});
