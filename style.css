@@ -3583,3 +3583,19 @@ body.golf-scene footer { width: fit-content; margin-left: auto; margin-right: au
 #lightningStrike svg { display: block; fill: none; stroke-linejoin: round; stroke-linecap: round; }
 @keyframes lightningFlash { 0% { background: rgba(255, 255, 255, 0.85); } 18% { background: rgba(160, 200, 255, 0.1); } 45% { background: rgba(255, 255, 255, 0.4); } 70% { background: rgba(160, 200, 255, 0.05); opacity: 1; } 100% { background: transparent; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { #lightningStrike { animation: none; } }
+
+/* Several pop-ups at once: tighter, so five fit on a phone */
+.ach-toast-container:has(.ach-toast + .ach-toast) { gap: 5px; }
+.ach-toast-container:has(.ach-toast + .ach-toast) .ach-toast { padding: 7px 12px; gap: 10px; }
+.ach-toast-container:has(.ach-toast + .ach-toast) .ach-toast-title { font-size: 0.86rem; }
+.ach-toast-container:has(.ach-toast + .ach-toast) .ach-toast-desc { font-size: 0.76rem; line-height: 1.25; }
+
+/* Achievement pop-ups stay until dismissed */
+.ach-toast-container { max-height: calc(100dvh - 24px); overflow-y: auto; }
+.ach-toast { animation: achSlideIn 0.3s ease-out; pointer-events: auto; flex-shrink: 0; }
+.ach-toast-text { flex: 1; }
+.ach-toast-close { flex: 0 0 auto; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 8px; background: rgba(255, 255, 255, 0.14); color: #fff; font-size: 1rem; cursor: pointer; }
+.ach-toast-footer { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-shrink: 0; }
+.ach-toast-footer .ach-toast-more, .ach-toast-footer button { pointer-events: auto; padding: 6px 12px; border-radius: 8px; border: 1px solid #facc15; background: #1e293b; color: #fef08a; font: inherit; font-size: 0.85rem; font-weight: 700; }
+.ach-toast-footer .ach-toast-more:empty { display: none; }
+.ach-toast-footer button { cursor: pointer; }
