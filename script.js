@@ -2695,16 +2695,32 @@ function formatPrettyOperator(op) {
   return op;
 }
 
+// Keep the whole !x0uQ formula on one line by shrinking it until it fits
+function fitSlotExpression() {
+  if (!expressionBox.classList.contains("reverse-formula-flow")) return;
+  expressionBox.style.fontSize = "";
+  let size = parseFloat(getComputedStyle(expressionBox).fontSize) || 16;
+  while (expressionBox.scrollWidth > expressionBox.clientWidth + 1 && size > 10) {
+    size -= 0.5;
+    expressionBox.style.fontSize = `${size}px`;
+  }
+}
+window.addEventListener("resize", () => fitSlotExpression());
+
 function renderSlotExpressionBox() {
   expressionBox.innerHTML = "";
   expressionBox.classList.add("reverse-formula-flow");
 
+  let depth = 0;
   reverseTokens.forEach((tok, idx) => {
     if (tok.type === "fixed") {
       const span = document.createElement("span");
       const isParen = tok.val === "(" || tok.val === ")";
       span.className = isParen ? "fixed-token paren-token" : "fixed-token op-token";
       span.innerText = formatPrettyOperator(tok.val);
+      if (tok.val === "(") span.classList.add(`depth-${depth++ % 3}`);
+      if (tok.val === ")") span.classList.add(`depth-${--depth % 3}`);
+      if (tok.val === "!") span.classList.add("fact-token");
       expressionBox.appendChild(span);
     } else {
       const slot = document.createElement("span");
@@ -2740,6 +2756,7 @@ function renderSlotExpressionBox() {
       expressionBox.appendChild(slot);
     }
   });
+  requestAnimationFrame(() => fitSlotExpression());
 }
 
 function buildStringFromSlotTokens() {
@@ -3349,6 +3366,7 @@ function updateConstraintButtonStates() {
     if (golfOpBlocked(op)) btn.disabled = true;
   });
   updateDiceOrderLockUI();
+  document.body.dataset.mode = currentMode;
   paintGolfCourse();
 }
 
@@ -3380,15 +3398,23 @@ function golfOpBlocked(op) {
   return ops.length % 2 === 1 && op !== ops[ops.length - 1];
 }
 
-const GOLF_HUES = { windmill: 195, zen: 110, meadows: 90, casino: 350, links: 200, highlands: 275, canyon: 18, volcano: 6, skyline: 220, groundhog: 30,
-  atoll: 180, oasis: 45, glacier: 195, graveyard: 265, savanna: 38, dunes: 42, eightmile: 0, tundra: 205, cosmos: 250, bayou: 140, harbor: 215,
-  nebula: 290, avalanche: 210, citadel: 240, redwood: 130, alchemist: 305, skeleton: 170, fjord: 355, moonshot: 232, championship: 48 };
+// Each course's colors: [top, bottom]; a third value of 1 means a dark course with light text
+const GOLF_COLORS = {
+  windmill: ["#bfe6ff", "#c9f2b0"], zen: ["#d8efc0", "#7fb069"], meadows: ["#b7eb8f", "#3fa34d"], casino: ["#7a0c1e", "#0b4d2c", 1],
+  links: ["#cfe8f5", "#e8d9ac"], highlands: ["#d9c6ea", "#7d9471"], canyon: ["#f4a261", "#b23a1e"], volcano: ["#2b0a05", "#c2410c", 1],
+  skyline: ["#1e2a47", "#4b5d85", 1], groundhog: ["#dfe9f3", "#a98b6b"], atoll: ["#a5eef0", "#f5dfa0"], oasis: ["#ffd89b", "#2ec4b6"],
+  glacier: ["#eaf8ff", "#8ecae6"], graveyard: ["#0a0a0c", "#4b4b52", 1], savanna: ["#ffd166", "#c9772f"], dunes: ["#f7e1a8", "#d49a4a"],
+  eightmile: ["#141414", "#565656", 1], tundra: ["#f4fbff", "#b4c9d9"], cosmos: ["#0b0c2a", "#3b2a78", 1], bayou: ["#1f3b25", "#5b6b2f", 1],
+  harbor: ["#16324f", "#5f6f7e", 1], nebula: ["#1a0536", "#8e2a8b", 1], avalanche: ["#ffffff", "#a9cbee"], citadel: ["#111018", "#3d3552", 1],
+  redwood: ["#2f4f2f", "#7a3e22", 1], alchemist: ["#2a0f4a", "#1f7a5c", 1], skeleton: ["#06222b", "#35524a", 1], fjord: ["#d62f3f", "#1f4fb5", 1],
+  moonshot: ["#05060f", "#2c3350", 1], championship: ["#ffe89a", "#c9981f"]
+};
 function golfCourseEmoji(c) { return c.name.split(" ")[0]; }
-function golfCourseBackground(c, strength) {
-  const hue = GOLF_HUES[c.id] ?? 120;
-  const sat = c.id === "eightmile" ? 8 : 75;
-  const tile = `<svg xmlns='http://www.w3.org/2000/svg' width='90' height='90'><g opacity='0.16' font-size='24'><text x='8' y='32'>${golfCourseEmoji(c)}</text><text x='52' y='76'>${golfCourseEmoji(c)}</text></g></svg>`;
-  return `url("data:image/svg+xml,${encodeURIComponent(tile)}"), linear-gradient(160deg, hsla(${hue},${sat}%,55%,${strength}), hsla(${(hue + 40) % 360},${sat}%,50%,${strength / 2}))`;
+function golfCourseColors(c) { return GOLF_COLORS[c.id] || ["#d8f3c8", "#6fbf73"]; }
+function golfCourseBackground(c) {
+  const [top, bottom, dark] = golfCourseColors(c);
+  const tile = `<svg xmlns='http://www.w3.org/2000/svg' width='90' height='90'><g opacity='${dark ? 0.22 : 0.18}' font-size='24'><text x='8' y='32'>${golfCourseEmoji(c)}</text><text x='52' y='76'>${golfCourseEmoji(c)}</text></g></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(tile)}"), linear-gradient(165deg, ${top}, ${bottom})`;
 }
 let paintedCourseKey = "";
 function paintGolfCourse() {
@@ -3401,8 +3427,12 @@ function paintGolfCourse() {
   if (key === paintedCourseKey) return;
   paintedCourseKey = key;
   const panel = document.getElementById("golfPanel");
-  if (panel) panel.style.backgroundImage = c ? golfCourseBackground(c, 0.22) : "";
-  document.body.style.backgroundImage = c ? golfCourseBackground(c, 0.3) : "";
+  if (panel) {
+    panel.style.backgroundImage = c ? golfCourseBackground(c) : "";
+    panel.classList.toggle("golf-dark", Boolean(c && golfCourseColors(c)[2]));
+  }
+  document.body.style.backgroundImage = c ? golfCourseBackground(c) : "";
+  document.body.classList.toggle("golf-dark-page", Boolean(c && golfCourseColors(c)[2]));
 }
 
 function openGolfPicker() {
@@ -3430,7 +3460,8 @@ function openGolfPicker() {
     const card = document.createElement("button");
     card.type = "button";
     card.className = "golf-card" + (idx === activeGolfCourseIdx ? " current" : "");
-    card.style.backgroundImage = golfCourseBackground(c, 0.4);
+    card.style.backgroundImage = golfCourseBackground(c);
+    if (golfCourseColors(c)[2]) card.classList.add("golf-dark");
     card.innerHTML = `<span class="golf-card-mark">${mark}</span><span class="golf-card-emoji">${golfCourseEmoji(c)}</span>
       <span class="golf-card-name">${c.name.replace(/^\S+ /, "")}</span><span class="golf-card-rule">${c.ruleTag}</span><span class="golf-card-status">${status}</span>`;
     card.onclick = () => { close(); select.value = String(idx); select.dispatchEvent(new Event("change")); };
@@ -5432,6 +5463,7 @@ function renderGame(day) {
     evaluateExpression();
   } else {
     expressionBox.classList.remove("reverse-formula-flow");
+    expressionBox.style.fontSize = "";
     if (locked) {
       const savedExpr = currentMode === "daily"
         ? lockedDays[currentDay]?.expression

@@ -3367,3 +3367,39 @@ body.theme-dark .sb-manual-die-input {
   #golfPanel .golf-header-row { gap: 4px; margin-bottom: 4px; }
   #golfPanel .golf-tier-strip { margin-top: 4px; padding-top: 4px; }
 }
+
+/* ===== Mutator: toxic dice ===== */
+body[data-mode="elite"] .die { position: relative; overflow: visible; border-color: #2f7d00; animation: toxicDie 1.6s ease-in-out infinite; }
+body[data-mode="elite"] .die::before { content: ""; position: absolute; left: -5px; right: -5px; top: -7px; height: 34%; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2060%2034%27%20preserveAspectRatio%3D%27none%27%3E%3Cpath%20d%3D%27M0%200H60V8Q55%208%2054%2014Q53%2024%2049%2024Q45%2024%2045%2015Q45%209%2039%209Q33%209%2032%2016V27Q32%2034%2027%2034Q22%2034%2022%2027V14Q21%208%2015%209Q10%2010%2010%2015Q10%2020%206%2020Q2%2020%202%2013Q2%209%200%209Z%27%20fill%3D%27%237CFC00%27%20stroke%3D%27%231f6f00%27%20stroke-width%3D%271.5%27/%3E%3C/svg%3E") top center / 100% 100% no-repeat; pointer-events: none; }
+body[data-mode="elite"] .die::after { content: "☣"; position: absolute; right: -7px; bottom: -8px; width: 20px; height: 20px; line-height: 20px; font-size: 14px; border-radius: 50%; background: #111; color: #9dff3c; pointer-events: none; }
+body[data-mode="elite"] .die:nth-child(2n) { animation-delay: -0.5s; }
+body[data-mode="elite"] .die:nth-child(3n) { animation-delay: -1.1s; }
+@keyframes toxicDie {
+  0%, 100% { box-shadow: 0 0 8px 2px rgba(124, 252, 0, 0.65); }
+  50% { box-shadow: 0 0 20px 7px rgba(124, 252, 0, 0.95); }
+}
+@media (prefers-reduced-motion: reduce) { body[data-mode="elite"] .die { animation: none; box-shadow: 0 0 12px 3px rgba(124, 252, 0, 0.8); } }
+
+/* ===== !x0uQ: one-line formula with the result underneath ===== */
+body[data-mode="reverse"] .expression-section { flex-wrap: wrap; }
+body[data-mode="reverse"] #expressionBox { flex: 1 0 100%; max-width: 640px; flex-wrap: nowrap; white-space: nowrap; gap: 0.16em; padding: 0.6em 0.3em; justify-content: safe center; font-size: 18px; }
+body[data-mode="reverse"] .blank-slot { flex: 0 0 auto; width: 2.15em; min-width: 0; height: 2.15em; padding: 0; font-size: 1em; }
+body[data-mode="reverse"] .fixed-token.op-token { flex: 0 0 auto; min-width: 0.9em; height: auto; padding: 0 0.1em; border: 0; background: none; color: inherit; font-size: 1.45em; }
+body[data-mode="reverse"] .fixed-token.fact-token { margin-left: -0.14em; }
+body[data-mode="reverse"] .fixed-token.paren-token { flex: 0 0 auto; padding: 0; font-size: 2em; font-weight: 500; }
+body[data-mode="reverse"] .paren-token.depth-0 { color: #2563eb; }
+body[data-mode="reverse"] .paren-token.depth-1 { color: #db2777; }
+body[data-mode="reverse"] .paren-token.depth-2 { color: #ea580c; }
+
+/* ===== Daily Golf: course scenery ===== */
+body[data-mode="dailygolf"]::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20400%20800%27%20preserveAspectRatio%3D%27xMidYMax%20slice%27%3E%0A%3Cdefs%3E%3ClinearGradient%20id%3D%27s%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%237cc6f5%27/%3E%3Cstop%20offset%3D%270.7%27%20stop-color%3D%27%23d9f1ff%27/%3E%3C/linearGradient%3E%3C/defs%3E%0A%3Crect%20width%3D%27400%27%20height%3D%27800%27%20fill%3D%27url%28%23s%29%27/%3E%3Ccircle%20cx%3D%27330%27%20cy%3D%27300%27%20r%3D%2734%27%20fill%3D%27%23ffe066%27/%3E%0A%3Cg%20fill%3D%27%23fff%27%20opacity%3D%270.9%27%3E%3Cellipse%20cx%3D%2770%27%20cy%3D%27330%27%20rx%3D%2748%27%20ry%3D%2717%27/%3E%3Cellipse%20cx%3D%27100%27%20cy%3D%27318%27%20rx%3D%2730%27%20ry%3D%2718%27/%3E%3Cellipse%20cx%3D%27240%27%20cy%3D%27390%27%20rx%3D%2744%27%20ry%3D%2714%27/%3E%3C/g%3E%0A%3Cpath%20d%3D%27M0%20520Q90%20450%20200%20510T400%20480V800H0Z%27%20fill%3D%27%238fd16a%27/%3E%0A%3Cpath%20d%3D%27M0%20600Q120%20530%20250%20600T400%20570V800H0Z%27%20fill%3D%27%235cb548%27/%3E%0A%3Cpath%20d%3D%27M0%20690Q140%20640%20260%20690T400%20670V800H0Z%27%20fill%3D%27%233f9a37%27/%3E%0A%3Cellipse%20cx%3D%2795%27%20cy%3D%27745%27%20rx%3D%2770%27%20ry%3D%2720%27%20fill%3D%27%23eed9a0%27/%3E%3Cellipse%20cx%3D%27310%27%20cy%3D%27730%27%20rx%3D%2768%27%20ry%3D%2718%27%20fill%3D%27%232f7d2c%27/%3E%0A%3Cellipse%20cx%3D%27318%27%20cy%3D%27730%27%20rx%3D%2711%27%20ry%3D%274%27%20fill%3D%27%2316350f%27/%3E%3Cpath%20d%3D%27M318%20730V670%27%20stroke%3D%27%23444%27%20stroke-width%3D%274%27/%3E%3Cpath%20d%3D%27M318%20670L352%20682L318%20696Z%27%20fill%3D%27%23e11d48%27/%3E%0A%3Ccircle%20cx%3D%27268%27%20cy%3D%27734%27%20r%3D%279%27%20fill%3D%27%23fff%27%20stroke%3D%27%23999%27/%3E%3C/svg%3E") center bottom / cover no-repeat; }
+body[data-mode="dailygolf"] { background: transparent; }
+html:has(body[data-mode="dailygolf"]) { background: #3f9a37; }
+
+/* ===== Dark golf courses: keep text readable ===== */
+#golfPanel.golf-dark { color: #f8fafc; }
+#golfPanel.golf-dark label, #golfPanel.golf-dark strong, #golfPanel.golf-dark .golf-hole-badge, #golfPanel.golf-dark .golf-legend, #golfPanel.golf-dark .scorecard-hint { color: #f8fafc; }
+#golfPanel.golf-dark .golf-course-desc { background: rgba(0, 0, 0, 0.55); color: #f8fafc; border-color: rgba(255, 255, 255, 0.25); }
+#golfPanel.golf-dark .golf-scorecard-drawer { color: #0f172a; }
+.golf-card.golf-dark { color: #fff; background-color: #111; text-shadow: 0 1px 3px #000; }
+body.golf-dark-page #equalsSign { color: #f8fafc; }
