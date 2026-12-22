@@ -3493,3 +3493,15 @@ body[data-mode="reverse"] #expressionBox.vault-denied { animation: vaultDenied 0
 @keyframes vaultFade { 0% { opacity: 0; } 6%, 86% { opacity: 1; } 100% { opacity: 0; } }
 /* A font-size transition would fool the shrink-to-fit measurement and cut off the formula */
 body[data-mode="reverse"] #expressionBox, body[data-mode="reverse"] #expressionBox * { transition: none; }
+
+/* "Not yet" (a rule is holding this die back) looks different from "used" */
+.die.faded { filter: grayscale(1); opacity: 0.25; }
+.die.die-order-wait:not(.faded) {
+  opacity: 1; position: relative; cursor: not-allowed;
+  outline: 3px dashed #f59e0b; outline-offset: 2px;
+}
+.die.die-order-wait:not(.faded)::before {
+  content: "🔒"; position: absolute; top: -10px; left: -9px; z-index: 3;
+  width: 22px; height: 22px; border-radius: 50%; background: #f59e0b;
+  font-size: 12px; line-height: 22px; text-align: center; text-shadow: none;
+}
