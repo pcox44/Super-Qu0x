@@ -5,10 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0"/>
   <meta name="theme-color" content="#1e1e2e" />
   <title>Qu0x!</title>
+  <link rel="icon" type="image/png" sizes="512x512" href="icon.png" />
+  <link rel="apple-touch-icon" href="icon.png" />
+  <meta name="apple-mobile-web-app-title" content="Qu0x!" />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@512;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=130" />
+  <link rel="stylesheet" href="style.css?v=144" />
 </head>
 <body>
   <!-- Clean Two-Tier Header -->
@@ -546,6 +549,10 @@
             <option value="unlocked">Unlocked</option>
             <option value="locked">Locked</option>
           </select>
+          <select id="achSortSelect" class="ach-filter-select" aria-label="Sort achievements">
+            <option value="default">Default order</option>
+            <option value="newest">Newest first</option>
+          </select>
         </div>
         <div id="achGrid" class="ach-grid"></div>
       </div>
@@ -628,12 +635,11 @@
   </div>
 
   <footer>
-    Built by Patrick Cox • 
+    Built by <a id="creatorName" href="https://github.com/pcox44/" target="_blank" rel="noopener noreferrer">Patrick Cox</a> • 
     <a href="https://github.com/pcox44" target="_blank">GitHub</a>
   </footer>
 
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-  <script src="script.js?v=130"></script>
+  <script src="script.js?v=144"></script>
   <div id="achToastContainer" class="ach-toast-container"></div>
 </body>
 </html>

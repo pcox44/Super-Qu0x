@@ -1,3 +1,656 @@
+/* Built-in copy of canvas-confetti 1.6.0, so celebrations work offline.
+
+ISC License
+
+Copyright (c) 2020, Kiril Vatev
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+*/
+// canvas-confetti v1.6.0 built on 2022-10-24T21:26:41.619Z
+!(function (window, module) {
+// source content
+(function main(global, module, isWorker, workerSize) {
+  var canUseWorker = !!(
+    global.Worker &&
+    global.Blob &&
+    global.Promise &&
+    global.OffscreenCanvas &&
+    global.OffscreenCanvasRenderingContext2D &&
+    global.HTMLCanvasElement &&
+    global.HTMLCanvasElement.prototype.transferControlToOffscreen &&
+    global.URL &&
+    global.URL.createObjectURL);
+
+  function noop() {}
+
+  // create a promise if it exists, otherwise, just
+  // call the function directly
+  function promise(func) {
+    var ModulePromise = module.exports.Promise;
+    var Prom = ModulePromise !== void 0 ? ModulePromise : global.Promise;
+
+    if (typeof Prom === 'function') {
+      return new Prom(func);
+    }
+
+    func(noop, noop);
+
+    return null;
+  }
+
+  var raf = (function () {
+    var TIME = Math.floor(1000 / 60);
+    var frame, cancel;
+    var frames = {};
+    var lastFrameTime = 0;
+
+    if (typeof requestAnimationFrame === 'function' && typeof cancelAnimationFrame === 'function') {
+      frame = function (cb) {
+        var id = Math.random();
+
+        frames[id] = requestAnimationFrame(function onFrame(time) {
+          if (lastFrameTime === time || lastFrameTime + TIME - 1 < time) {
+            lastFrameTime = time;
+            delete frames[id];
+
+            cb();
+          } else {
+            frames[id] = requestAnimationFrame(onFrame);
+          }
+        });
+
+        return id;
+      };
+      cancel = function (id) {
+        if (frames[id]) {
+          cancelAnimationFrame(frames[id]);
+        }
+      };
+    } else {
+      frame = function (cb) {
+        return setTimeout(cb, TIME);
+      };
+      cancel = function (timer) {
+        return clearTimeout(timer);
+      };
+    }
+
+    return { frame: frame, cancel: cancel };
+  }());
+
+  var getWorker = (function () {
+    var worker;
+    var prom;
+    var resolves = {};
+
+    function decorate(worker) {
+      function execute(options, callback) {
+        worker.postMessage({ options: options || {}, callback: callback });
+      }
+      worker.init = function initWorker(canvas) {
+        var offscreen = canvas.transferControlToOffscreen();
+        worker.postMessage({ canvas: offscreen }, [offscreen]);
+      };
+
+      worker.fire = function fireWorker(options, size, done) {
+        if (prom) {
+          execute(options, null);
+          return prom;
+        }
+
+        var id = Math.random().toString(36).slice(2);
+
+        prom = promise(function (resolve) {
+          function workerDone(msg) {
+            if (msg.data.callback !== id) {
+              return;
+            }
+
+            delete resolves[id];
+            worker.removeEventListener('message', workerDone);
+
+            prom = null;
+            done();
+            resolve();
+          }
+
+          worker.addEventListener('message', workerDone);
+          execute(options, id);
+
+          resolves[id] = workerDone.bind(null, { data: { callback: id }});
+        });
+
+        return prom;
+      };
+
+      worker.reset = function resetWorker() {
+        worker.postMessage({ reset: true });
+
+        for (var id in resolves) {
+          resolves[id]();
+          delete resolves[id];
+        }
+      };
+    }
+
+    return function () {
+      if (worker) {
+        return worker;
+      }
+
+      if (!isWorker && canUseWorker) {
+        var code = [
+          'var CONFETTI, SIZE = {}, module = {};',
+          '(' + main.toString() + ')(this, module, true, SIZE);',
+          'onmessage = function(msg) {',
+          '  if (msg.data.options) {',
+          '    CONFETTI(msg.data.options).then(function () {',
+          '      if (msg.data.callback) {',
+          '        postMessage({ callback: msg.data.callback });',
+          '      }',
+          '    });',
+          '  } else if (msg.data.reset) {',
+          '    CONFETTI && CONFETTI.reset();',
+          '  } else if (msg.data.resize) {',
+          '    SIZE.width = msg.data.resize.width;',
+          '    SIZE.height = msg.data.resize.height;',
+          '  } else if (msg.data.canvas) {',
+          '    SIZE.width = msg.data.canvas.width;',
+          '    SIZE.height = msg.data.canvas.height;',
+          '    CONFETTI = module.exports.create(msg.data.canvas);',
+          '  }',
+          '}',
+        ].join('\n');
+        try {
+          worker = new Worker(URL.createObjectURL(new Blob([code])));
+        } catch (e) {
+          // eslint-disable-next-line no-console
+          typeof console !== undefined && typeof console.warn === 'function' ? console.warn('🎊 Could not load worker', e) : null;
+
+          return null;
+        }
+
+        decorate(worker);
+      }
+
+      return worker;
+    };
+  })();
+
+  var defaults = {
+    particleCount: 50,
+    angle: 90,
+    spread: 45,
+    startVelocity: 45,
+    decay: 0.9,
+    gravity: 1,
+    drift: 0,
+    ticks: 200,
+    x: 0.5,
+    y: 0.5,
+    shapes: ['square', 'circle'],
+    zIndex: 100,
+    colors: [
+      '#26ccff',
+      '#a25afd',
+      '#ff5e7e',
+      '#88ff5a',
+      '#fcff42',
+      '#ffa62d',
+      '#ff36ff'
+    ],
+    // probably should be true, but back-compat
+    disableForReducedMotion: false,
+    scalar: 1
+  };
+
+  function convert(val, transform) {
+    return transform ? transform(val) : val;
+  }
+
+  function isOk(val) {
+    return !(val === null || val === undefined);
+  }
+
+  function prop(options, name, transform) {
+    return convert(
+      options && isOk(options[name]) ? options[name] : defaults[name],
+      transform
+    );
+  }
+
+  function onlyPositiveInt(number){
+    return number < 0 ? 0 : Math.floor(number);
+  }
+
+  function randomInt(min, max) {
+    // [min, max)
+    return Math.floor(Math.random() * (max - min)) + min;
+  }
+
+  function toDecimal(str) {
+    return parseInt(str, 16);
+  }
+
+  function colorsToRgb(colors) {
+    return colors.map(hexToRgb);
+  }
+
+  function hexToRgb(str) {
+    var val = String(str).replace(/[^0-9a-f]/gi, '');
+
+    if (val.length < 6) {
+        val = val[0]+val[0]+val[1]+val[1]+val[2]+val[2];
+    }
+
+    return {
+      r: toDecimal(val.substring(0,2)),
+      g: toDecimal(val.substring(2,4)),
+      b: toDecimal(val.substring(4,6))
+    };
+  }
+
+  function getOrigin(options) {
+    var origin = prop(options, 'origin', Object);
+    origin.x = prop(origin, 'x', Number);
+    origin.y = prop(origin, 'y', Number);
+
+    return origin;
+  }
+
+  function setCanvasWindowSize(canvas) {
+    canvas.width = document.documentElement.clientWidth;
+    canvas.height = document.documentElement.clientHeight;
+  }
+
+  function setCanvasRectSize(canvas) {
+    var rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width;
+    canvas.height = rect.height;
+  }
+
+  function getCanvas(zIndex) {
+    var canvas = document.createElement('canvas');
+
+    canvas.style.position = 'fixed';
+    canvas.style.top = '0px';
+    canvas.style.left = '0px';
+    canvas.style.pointerEvents = 'none';
+    canvas.style.zIndex = zIndex;
+
+    return canvas;
+  }
+
+  function ellipse(context, x, y, radiusX, radiusY, rotation, startAngle, endAngle, antiClockwise) {
+    context.save();
+    context.translate(x, y);
+    context.rotate(rotation);
+    context.scale(radiusX, radiusY);
+    context.arc(0, 0, 1, startAngle, endAngle, antiClockwise);
+    context.restore();
+  }
+
+  function randomPhysics(opts) {
+    var radAngle = opts.angle * (Math.PI / 180);
+    var radSpread = opts.spread * (Math.PI / 180);
+
+    return {
+      x: opts.x,
+      y: opts.y,
+      wobble: Math.random() * 10,
+      wobbleSpeed: Math.min(0.11, Math.random() * 0.1 + 0.05),
+      velocity: (opts.startVelocity * 0.5) + (Math.random() * opts.startVelocity),
+      angle2D: -radAngle + ((0.5 * radSpread) - (Math.random() * radSpread)),
+      tiltAngle: (Math.random() * (0.75 - 0.25) + 0.25) * Math.PI,
+      color: opts.color,
+      shape: opts.shape,
+      tick: 0,
+      totalTicks: opts.ticks,
+      decay: opts.decay,
+      drift: opts.drift,
+      random: Math.random() + 2,
+      tiltSin: 0,
+      tiltCos: 0,
+      wobbleX: 0,
+      wobbleY: 0,
+      gravity: opts.gravity * 3,
+      ovalScalar: 0.6,
+      scalar: opts.scalar
+    };
+  }
+
+  function updateFetti(context, fetti) {
+    fetti.x += Math.cos(fetti.angle2D) * fetti.velocity + fetti.drift;
+    fetti.y += Math.sin(fetti.angle2D) * fetti.velocity + fetti.gravity;
+    fetti.wobble += fetti.wobbleSpeed;
+    fetti.velocity *= fetti.decay;
+    fetti.tiltAngle += 0.1;
+    fetti.tiltSin = Math.sin(fetti.tiltAngle);
+    fetti.tiltCos = Math.cos(fetti.tiltAngle);
+    fetti.random = Math.random() + 2;
+    fetti.wobbleX = fetti.x + ((10 * fetti.scalar) * Math.cos(fetti.wobble));
+    fetti.wobbleY = fetti.y + ((10 * fetti.scalar) * Math.sin(fetti.wobble));
+
+    var progress = (fetti.tick++) / fetti.totalTicks;
+
+    var x1 = fetti.x + (fetti.random * fetti.tiltCos);
+    var y1 = fetti.y + (fetti.random * fetti.tiltSin);
+    var x2 = fetti.wobbleX + (fetti.random * fetti.tiltCos);
+    var y2 = fetti.wobbleY + (fetti.random * fetti.tiltSin);
+
+    context.fillStyle = 'rgba(' + fetti.color.r + ', ' + fetti.color.g + ', ' + fetti.color.b + ', ' + (1 - progress) + ')';
+    context.beginPath();
+
+    if (fetti.shape === 'circle') {
+      context.ellipse ?
+        context.ellipse(fetti.x, fetti.y, Math.abs(x2 - x1) * fetti.ovalScalar, Math.abs(y2 - y1) * fetti.ovalScalar, Math.PI / 10 * fetti.wobble, 0, 2 * Math.PI) :
+        ellipse(context, fetti.x, fetti.y, Math.abs(x2 - x1) * fetti.ovalScalar, Math.abs(y2 - y1) * fetti.ovalScalar, Math.PI / 10 * fetti.wobble, 0, 2 * Math.PI);
+    } else if (fetti.shape === 'star') {
+      var rot = Math.PI / 2 * 3;
+      var innerRadius = 4 * fetti.scalar;
+      var outerRadius = 8 * fetti.scalar;
+      var x = fetti.x;
+      var y = fetti.y;
+      var spikes = 5;
+      var step = Math.PI / spikes;
+
+      while (spikes--) {
+        x = fetti.x + Math.cos(rot) * outerRadius;
+        y = fetti.y + Math.sin(rot) * outerRadius;
+        context.lineTo(x, y);
+        rot += step;
+
+        x = fetti.x + Math.cos(rot) * innerRadius;
+        y = fetti.y + Math.sin(rot) * innerRadius;
+        context.lineTo(x, y);
+        rot += step;
+      }
+    } else {
+      context.moveTo(Math.floor(fetti.x), Math.floor(fetti.y));
+      context.lineTo(Math.floor(fetti.wobbleX), Math.floor(y1));
+      context.lineTo(Math.floor(x2), Math.floor(y2));
+      context.lineTo(Math.floor(x1), Math.floor(fetti.wobbleY));
+    }
+
+    context.closePath();
+    context.fill();
+
+    return fetti.tick < fetti.totalTicks;
+  }
+
+  function animate(canvas, fettis, resizer, size, done) {
+    var animatingFettis = fettis.slice();
+    var context = canvas.getContext('2d');
+    var animationFrame;
+    var destroy;
+
+    var prom = promise(function (resolve) {
+      function onDone() {
+        animationFrame = destroy = null;
+
+        context.clearRect(0, 0, size.width, size.height);
+
+        done();
+        resolve();
+      }
+
+      function update() {
+        if (isWorker && !(size.width === workerSize.width && size.height === workerSize.height)) {
+          size.width = canvas.width = workerSize.width;
+          size.height = canvas.height = workerSize.height;
+        }
+
+        if (!size.width && !size.height) {
+          resizer(canvas);
+          size.width = canvas.width;
+          size.height = canvas.height;
+        }
+
+        context.clearRect(0, 0, size.width, size.height);
+
+        animatingFettis = animatingFettis.filter(function (fetti) {
+          return updateFetti(context, fetti);
+        });
+
+        if (animatingFettis.length) {
+          animationFrame = raf.frame(update);
+        } else {
+          onDone();
+        }
+      }
+
+      animationFrame = raf.frame(update);
+      destroy = onDone;
+    });
+
+    return {
+      addFettis: function (fettis) {
+        animatingFettis = animatingFettis.concat(fettis);
+
+        return prom;
+      },
+      canvas: canvas,
+      promise: prom,
+      reset: function () {
+        if (animationFrame) {
+          raf.cancel(animationFrame);
+        }
+
+        if (destroy) {
+          destroy();
+        }
+      }
+    };
+  }
+
+  function confettiCannon(canvas, globalOpts) {
+    var isLibCanvas = !canvas;
+    var allowResize = !!prop(globalOpts || {}, 'resize');
+    var globalDisableForReducedMotion = prop(globalOpts, 'disableForReducedMotion', Boolean);
+    var shouldUseWorker = canUseWorker && !!prop(globalOpts || {}, 'useWorker');
+    var worker = shouldUseWorker ? getWorker() : null;
+    var resizer = isLibCanvas ? setCanvasWindowSize : setCanvasRectSize;
+    var initialized = (canvas && worker) ? !!canvas.__confetti_initialized : false;
+    var preferLessMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion)').matches;
+    var animationObj;
+
+    function fireLocal(options, size, done) {
+      var particleCount = prop(options, 'particleCount', onlyPositiveInt);
+      var angle = prop(options, 'angle', Number);
+      var spread = prop(options, 'spread', Number);
+      var startVelocity = prop(options, 'startVelocity', Number);
+      var decay = prop(options, 'decay', Number);
+      var gravity = prop(options, 'gravity', Number);
+      var drift = prop(options, 'drift', Number);
+      var colors = prop(options, 'colors', colorsToRgb);
+      var ticks = prop(options, 'ticks', Number);
+      var shapes = prop(options, 'shapes');
+      var scalar = prop(options, 'scalar');
+      var origin = getOrigin(options);
+
+      var temp = particleCount;
+      var fettis = [];
+
+      var startX = canvas.width * origin.x;
+      var startY = canvas.height * origin.y;
+
+      while (temp--) {
+        fettis.push(
+          randomPhysics({
+            x: startX,
+            y: startY,
+            angle: angle,
+            spread: spread,
+            startVelocity: startVelocity,
+            color: colors[temp % colors.length],
+            shape: shapes[randomInt(0, shapes.length)],
+            ticks: ticks,
+            decay: decay,
+            gravity: gravity,
+            drift: drift,
+            scalar: scalar
+          })
+        );
+      }
+
+      // if we have a previous canvas already animating,
+      // add to it
+      if (animationObj) {
+        return animationObj.addFettis(fettis);
+      }
+
+      animationObj = animate(canvas, fettis, resizer, size , done);
+
+      return animationObj.promise;
+    }
+
+    function fire(options) {
+      var disableForReducedMotion = globalDisableForReducedMotion || prop(options, 'disableForReducedMotion', Boolean);
+      var zIndex = prop(options, 'zIndex', Number);
+
+      if (disableForReducedMotion && preferLessMotion) {
+        return promise(function (resolve) {
+          resolve();
+        });
+      }
+
+      if (isLibCanvas && animationObj) {
+        // use existing canvas from in-progress animation
+        canvas = animationObj.canvas;
+      } else if (isLibCanvas && !canvas) {
+        // create and initialize a new canvas
+        canvas = getCanvas(zIndex);
+        document.body.appendChild(canvas);
+      }
+
+      if (allowResize && !initialized) {
+        // initialize the size of a user-supplied canvas
+        resizer(canvas);
+      }
+
+      var size = {
+        width: canvas.width,
+        height: canvas.height
+      };
+
+      if (worker && !initialized) {
+        worker.init(canvas);
+      }
+
+      initialized = true;
+
+      if (worker) {
+        canvas.__confetti_initialized = true;
+      }
+
+      function onResize() {
+        if (worker) {
+          // TODO this really shouldn't be immediate, because it is expensive
+          var obj = {
+            getBoundingClientRect: function () {
+              if (!isLibCanvas) {
+                return canvas.getBoundingClientRect();
+              }
+            }
+          };
+
+          resizer(obj);
+
+          worker.postMessage({
+            resize: {
+              width: obj.width,
+              height: obj.height
+            }
+          });
+          return;
+        }
+
+        // don't actually query the size here, since this
+        // can execute frequently and rapidly
+        size.width = size.height = null;
+      }
+
+      function done() {
+        animationObj = null;
+
+        if (allowResize) {
+          global.removeEventListener('resize', onResize);
+        }
+
+        if (isLibCanvas && canvas) {
+          document.body.removeChild(canvas);
+          canvas = null;
+          initialized = false;
+        }
+      }
+
+      if (allowResize) {
+        global.addEventListener('resize', onResize, false);
+      }
+
+      if (worker) {
+        return worker.fire(options, size, done);
+      }
+
+      return fireLocal(options, size, done);
+    }
+
+    fire.reset = function () {
+      if (worker) {
+        worker.reset();
+      }
+
+      if (animationObj) {
+        animationObj.reset();
+      }
+    };
+
+    return fire;
+  }
+
+  // Make default export lazy to defer worker creation until called.
+  var defaultFire;
+  function getDefaultFire() {
+    if (!defaultFire) {
+      defaultFire = confettiCannon(null, { useWorker: true, resize: true });
+    }
+    return defaultFire;
+  }
+
+  module.exports = function() {
+    return getDefaultFire().apply(this, arguments);
+  };
+  module.exports.reset = function() {
+    getDefaultFire().reset();
+  };
+  module.exports.create = confettiCannon;
+}((function () {
+  if (typeof window !== 'undefined') {
+    return window;
+  }
+
+  if (typeof self !== 'undefined') {
+    return self;
+  }
+
+  return this || {};
+})(), module, false));
+
+// end source content
+
+  window.confetti = module.exports;
+}(window, {}));;
+
 // ==================== USER ACCOUNT & PROFILE STORAGE ENGINE ====================
 const QU0X_DATA_KEYS = [
   "qu0xMain_lockedDays",
@@ -493,7 +1146,7 @@ function isDailyGolfBeaten(entry) {
 function isSavedDailyGolfValidForBoard(entry, dice, expectedTarget, blockedOps) {
   if (!entry || !entry.expression) return false;
   const cleaned = entry.expression.replace(/\s+/g, "");
-  const digits = (cleaned.match(/[1-6]/g) || []).map(Number);
+  const digits = (cleaned.match(/[1-9]/g) || []).map(Number);
   if (digits.length !== dice.length) return false;
   const avail = dice.slice();
   for (const d of digits) {
@@ -519,7 +1172,7 @@ function loadDailyGolfExpressionOntoBoard(exprStr) {
   const cleaned = exprStr.replace(/\s+/g, "");
   for (let i = 0; i < cleaned.length; i++) {
     const ch = cleaned[i];
-    if (/^[1-6]$/.test(ch)) {
+    if (/^[1-9]$/.test(ch)) {
       const digit = Number(ch);
       const availIdx = diceValues.findIndex((v, idx) => v === digit && !usedDice.includes(idx));
       if (availIdx !== -1) {
@@ -2263,7 +2916,7 @@ function generateSandboxBoard() {
     .filter(op => !blockedOps.includes(op));
   const opNames = list => list.map(op => (op === "(" ? "( )" : op)).join(" ");
   const dropRequired = why => {
-    alert(why);
+    showNotice(why);
     requiredOps = [];
     document.querySelectorAll(".sb-req-chk input").forEach(chk => { chk.checked = false; });
   };
@@ -2291,7 +2944,7 @@ function generateSandboxBoard() {
     const makeable = [...computeExactGolfReachableMap(manualDice, blockedOps, minT, maxT).keys()]
       .filter(t => Number.isInteger(t) && t >= minT && t <= maxT);
     if (makeable.length) target = makeable[Math.floor(Math.random() * makeable.length)];
-    else alert(`Those dice can't make any target from ${minT} to ${maxT} with these operators. Try other dice or a wider range.`);
+    else showNotice(`Those dice can't make any target from ${minT} to ${maxT} with these operators. Try other dice or a wider range.`);
   }
 
   const must = requiredOps.length ? ` • Must use ${opNames(requiredOps)}` : "";
@@ -2614,7 +3267,7 @@ function renderToxicBarrel() {
     <circle class="ooze-bubble" cx="30" cy="11" r="2" fill="#c8ff8a"/>
     <text x="24" y="44" text-anchor="middle" font-size="18" fill="#111">☣</text>
   </svg>`;
-  barrel.addEventListener("click", () => unlockAchievement("new_smelly_cat"));
+  barrel.addEventListener("click", () => unlockAchievement("mode_vat_steve"));
   diceContainer.prepend(barrel);
 
   if (isCurrentPuzzleLocked()) return;
@@ -3308,6 +3961,7 @@ function handleBackspace() {
 
 function handleClear() {
   if (isCurrentPuzzleLocked()) return;
+  if (diceValues.length && usedDice.length === diceValues.length) unlockAchievement("new_dont_feel_good");
   if (typeof recordAchEditAction === "function") recordAchEditAction(true);
   if (!isSlotMode() && usedDice.length === requiredDiceCount && Number(evaluationBox.innerText) === target) {
     achSession.clearedCorrectKey = achSession.puzzleKey;
@@ -3388,7 +4042,7 @@ document.addEventListener("keydown", (e) => {
 
   if (isCurrentPuzzleLocked()) return;
 
-  if (/^[1-6]$/.test(e.key)) {
+  if (/^[1-9]$/.test(e.key)) {
     const digit = Number(e.key);
     let availableIdx = -1;
     if (activeConstraints && activeConstraints.diceOrderLocked) {
@@ -3549,11 +4203,10 @@ const GOLF_COLORS = {
 };
 function golfCourseEmoji(c) { return c.name.split(" ")[0]; }
 function golfCourseColors(c) { return GOLF_COLORS[c.id] || ["#d8f3c8", "#6fbf73"]; }
-function golfCourseBackground(c) {
-  const [top, bottom, dark] = golfCourseColors(c);
-  const tile = `<svg xmlns='http://www.w3.org/2000/svg' width='90' height='90'><g opacity='${dark ? 0.22 : 0.18}' font-size='24'><text x='8' y='32'>${golfCourseEmoji(c)}</text><text x='52' y='76'>${golfCourseEmoji(c)}</text></g></svg>`;
-  return `url("data:image/svg+xml,${encodeURIComponent(tile)}"), linear-gradient(165deg, ${top}, ${bottom})`;
-}
+// Pixel-art scenery for each course: [picture, sky colour above it, ground colour below it].
+const GOLF_SCENES = {"windmill":["data:image/png;base64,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","#5a9fea","#49ab3f"],"zen":["data:image/png;base64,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","#ffc8a8","#9abd6c"],"meadows":["data:image/png;base64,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","#5a9fea","#49ab3f"],"casino":["data:image/png;base64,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","#1a0410","#0b5a32"],"links":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUAAAADwCAMAAABG801ZAAAASFBMVEX////0+Pv09PTu7u7v4qD/4GbJ2OS82Ojw1Yrgz4CPxOSP0GCYwNjJvXK8rmJ6qMi4iT9qmkA/f7DYOjroKDyKejozMzMUJA8bB7+lAAALmElEQVR42u3c6ZajOg4AYGWZueWaQHdPRl3v/6aTEMJiS7a8ACbIP+7pc0NA/my8p+CXpqwESqCACqiACqhJARVQARVQkwIqoAIqoCYFVMCF0umZFDCLrzQhbF+Ga/OVzQFsX4Yb+BXMAGxfhocBXCqELfzKhX8IwBOT1gVcrAy34iuTB9i+DDf0K5AB2L4Mt/TLjx+2L8Pt8EpkAbYvw839srIA25fh9n458cP2ZViBX0b8sH0Zfi7gSiEooAJ+IuDptE74Crgc4FohKKACHh3wroBZ0d/vdwUk0r+F6f5Mv/YKuCB9BF8GIZQow2eqZ6c2Kt3vmYJbAlbQANzvuYLweRuNqX5pgocGvN/zBeHzdmqT+ZII4fN2anP84gXh83Zqs/yiBeHzdmql6S+V9vAK1zKj2SVgTdPCDuxfY9oDYFUT6x0C1rU0sT/AyhZ3FFABFVABf8FttRS7QLt0PCRg9F2ODminSagKmAoYFcGBAW+3s52cMBUwGjA2iCMDns+EYMWAt1vMJtXttglgdDEq4CzFvwurAlaWxIA+QgUUAZ4UMBPwpIASP58gg6iAEYAnBcwEPClgJuBJARVQAWv2i28EFTCzCiqgAiYm5nDWxoB/pyvmCpi00bAPvmoBX3T1893ODOC5gjZwB3wewMhl3sN2Igq4FOCt2pMJCqiACjiZh3CAZwXcA+DfnQ1apDPh9wGZ5WvgfmYclQLuZsZRL+Ce+SoBvH2kX6SgAh4LsFTvf9waWKj3P/IrXKT3P3YbmN/7n8/FBEH7EAVUQAVUQAVUwHJ+UYIKqIDl9kNS9kUUUAEVUAE/ZUcuZWdOARVQARXw0ID/HC8JAOU3gyP6hQHPCugFDCcFVEAFVEAFVMBUP7mgAiqgAiqgAiqgAhb2EwsqYC7gfw+WxIDC+x0OsHSSAX6/knKFAL+HdESLpLxD6lO+i8W7TmllPMz7LVi1cCutc8u3gWUKa1/NgzBSKFGGua/wsqrL3l2HMQsAplaLffXehSo+7GbwUmmAsNwwpfyYq0ZQWPD9c7JYvmhWQPT2dd/fUN8AY19NKQRe3m+dBq8+jPGb11YcuTUE1uwfK+3us4KC/SwHrPJ89n7ck2CBBlycq09oXeHTesXVASVvgXbF6TVw5rYnxLUKHfakUeNsHD51c2PHA+maX7jy2rC3Nu3786dytVa1CgBLZd0y3DUp1N4TXC7/q7rlgHq2HujrHoDPVG3jCSvtvSSnHjDLcJEmuL9R9b3wCFgKseyIGmrvO+eAqYjXWSqZZcgLpWwwMsBIwyudSg2uIabKXtm0Zg2MQBzia2apZNAQW5JNQwZDBVTkracBI/AaOr0+zA8QZIsf3ljmjGUKd3jrCUBBwVxDAQ9Br1IDBcGMini9lnzVbcDcmlfaEErpvROSNTIdcQoo7yvk8eYSQiIf+gFDr3oCoKRrjbMrYghBvjim7gMjQIwDDNM1OSmJEEOAvrh8gMaUjHi6mFCIq0CxDn48IBUnBusZivhiAr5cEvqGmOY6dXToBaRDxXA9k/LJq2EHuEi9Qx5xFhjdDXZ+hgLkg8VgPTPlG5/LpTweDv/F8JCWSY/Rmnn4Ichb5PG9NWa1tufaAS5Q9YLdnQej8zOmcwQOD/n+wSzSfl/pd+FyKd5fYIHsvL76cARxN/t8b7FZKM0amFlxlgd8Vb2uGcLUt8n09zEGWjIRgM/n0deSqY2+ln4XbMA2O4aX2hNu2pZH3/eJYVoD9Fexe4xrHnoK5uf0ep1dWxzwpea05dG37QBNC/R3EVu3bj91Huie52Aw/OjqmgFIXzrmyzT5fi2QX3/ytXQv4n0SFs2qHDCiWIz8UrpbGIg6vx6wcUqJeFbfi3ieZY0MNgbMLUDbD6dXYm/0BpzfwvS+bi/if5rdqZXIQWHAiCuRqIBWFWu7ToS4y+BL9Nx8YM4EZVNA34WY4NeNWsYq9k5A3mds6qi5CBea2+2sBBhbASV+RAU0VA8A1J0ME9z7FaUfaTLeIjFg+Qro8zOTCvjoAEzf+04vhIjiHV/RrGw0UReWBCQX45gLrfb8UfuwJfwsQH+GjYmGyc+vADChAlozECT8Zg3S8+11AZ+fgLzgTKmMbAVILcYxfnZ7bvqLXuOT6f0gOceYnBPusj9UKgdILfq2U0Cc+Lm360Z2iGMH29CA0hCxXBX840uXy/tfseUhfpHGuuW5XSf3WCKwxycgeTq21KJQW6AKzqz+Q6URsEtt8Xo/zMrQe1lX8Qy+BynDZyB4PBL37eZ0RhIlmxc/3Aj4/heHmN7yzmYNyM6Uh5GdGWbA44cgCADpmTU1rBTXBgGdDThlTC006qo+H9i2xgTif7eAzQwwFEFfbYnty6g4J0msRwA6hrkV0ExtAjdzJ7gI4Rjcajv0ZEmCEXo04NswsgKi9yoni5QfMTmDYBBjx01sX9KDKG+kUXwc4ItQDhj2i7nV2IxhA8FsT5o66iKMq4KRfDzgQJhYAVObn/nSymRTKdBEsBehII4MPw/gSzCqAhoZjeyi164RiPLNX4MOcggwRu/n5+dy+fnxCMZUwKGTxUJ+T0Fo8wQf42lnOMPfKN6vA/QJiivguKuNwsrhv+ZVIi3wH0seg9RokG8q4wB/BsCfbMD3fkREBbRHcjbQayAHfAMpEaRHg+zM2QUEgIDgT2QNpP0meSInUbF+w8oyBDZ4/TrMaJBferAFASSC+W/wtBehJlGCqUTrnkNrHUBizZaO5zeV+Hi6lQdD9MIBQH/6IwO0llFlrY47FWOeBFxpDV3W7OPf+DucqKby3dVYgjmA9CiGr4B9jkRTeHstwLAbPhDenxzwHqn3+6LTBJHvauaEyX7MMJodlr5zZERNDn9Mw+4dQLA/2eN1gF+C5CDOu5o/8aNpdi4sWKXspwzhd5xr+WeLDE7vCo3g+MhQ6zo/8yVWtBrclNUYTo+eCBMVEFHYSHJ+1PBkti8caBKm7+wD0Mj8LENySSHJ0LuWNXRW09NsKPTjx26+owVAfcPyG0Qwhu9tyAYuW5G26earqeF5EYZOPDlnwEPz3/nRDPp4G8n3Fc03IyTjCu+JTOCCy/nECAXtHXIvIHnuwr+OTB9va2m/r5TkFwzuyo0p8KrQIxTEwIEx59yFd+LgAkPjE2QHLHGCjWzCwsM13ignswP6PK/oDiY8raKAwXfnIn68YHAQLJ1k8BfYA2DPuZXER4Av+t0DmsWegP7zgf13aUAU/a/JZ+J3uDjgYjdA8nSWexyBEkz2i8/f5sCenbb35+BbgmioaW8s4O/tAJf1M8TxNuc4giuI6AxofBO8zs/sE5CfA07O4EPI2CYkZnOeCd5j+cZ3LnNZgMJ+9lY5fbjIOo5gzYWfFdCxYid43fKXdxhbFrCwL18Bp6cYwHtiqb9sYthZzb1ovtfSqngYm5LFZX3tU+bMKQag72P/zuG9xGfc19Ww64HhcVjNH8/n0Mh9G8g7GWZhoXslRSvSslqwplBk/bQmgewJIIh7Uscn2BMpk4slhUL3njc+1gEM63ygPJJhNk3CFTco+eVIXuOcAJou9diA7XolvaJBwU9xvk7bOICbIWzEi5G3NvwZNciLFcsqrMSLLfcrVvKXht7TZ5AVDi5bjVYADPhh8MaQlRVcVmGhr2I7DpH9gOhuNNs3BvHbhPQfXmgNFS0WeUsXevsnQ2Rspj+jdn7qikE/9nxgYGo9P7/fes/9rmMk/3D6B0mGk1pInWbtKqDxhwvSkIjtaeeHd8zB6fWNvB9OJ2jvXV4kf+rabem1xlvcIHzstN0YJnzc+X1+3F7QKLVim5Y4H4rU0aAXn/HHA8LnOke8fOf3+XF7KKvLAHp34qaNeTurJjZfKzjexo/3nL+C4jt+bUyiQzJg3hfJxtyIsgGysKgfQvH7z6ZptwWMvCn1Yyyqd6ZuCqJnm5iYzfZIkZ9xfaHknrBV0BV9ZnLu+X8tMjbt8IkcEQAAAABJRU5ErkJggg==","#7aa8c8","#c9bd72"],"highlands":["data:image/png;base64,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","#a894cc","#5f9042"],"canyon":["data:image/png;base64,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","#f07838","#cc7c3e"],"volcano":["data:image/png;base64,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","#160604","#342826"],"skyline":["data:image/png;base64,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","#0c1230","#286a40"],"groundhog":["data:image/png;base64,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","#a8c0dc","#e2eaf2"],"atoll":["data:image/png;base64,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","#5a9fea","#2ec4c6"],"oasis":["data:image/png;base64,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","#ff9a6a","#f0c882"],"glacier":["data:image/png;base64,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","#7ab8e4","#dcecfa"],"graveyard":["data:image/png;base64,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","#0a0a12","#2b2e32"],"savanna":["data:image/png;base64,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","#e85a3a","#cc9a36"],"dunes":["data:image/png;base64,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","#6ab8e8","#eebc6c"],"eightmile":["data:image/png;base64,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","#0a0a14","#34343a"],"tundra":["data:image/png;base64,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","#0e1c3c","#e4eef8"],"cosmos":["data:image/png;base64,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","#06061c","#2c215c"],"bayou":["data:image/png;base64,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","#14241c","#38522f"],"harbor":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUAAAADwCAMAAABG801ZAAAAVFBMVEX////u7u7IzNSqqrtaqEqKpLzooCC4ehBsiJxqhJxPirQqelpScIaaajo8WG4fT3jYOjroKDxqTjRXQCpKNCAqQlgqSio6P0gzM1UzMzMiIiIUJA/9F2wxAAAF6klEQVR42u3b4XqbOBCFYZHUdZd1N92kTbrx/d/nOrUdY5BA0owkkL7zp35SGZPXAxoEMb+IKAYCAAEEEEACIIAAAkgABBBAAAmAAAII4GJ2HwHQSPggjAXcDQOgzK9xQQALAO52CMYD7hwBUMTXLqFR82tU0Oj5tSlotPBaRTTKfs0JGm2/1gSNul9jggACCGC+JNg9o++3WsEk+9cOYKI9bAYw1S4CCGDZNcwmAFPup+el3F8B2QqfDmH9gIkPFvNP5Vk63Ui3b1rG00A0+MkEDX4yQYOfTBBAAAEEcPt+8YIAAggggAACCOA0IUtwXMoBuNUACCCAAAJIAAQQQAAJgAACWCJf/bP/GhYAhYIATgX3AIoAw4oQQKFgW4Dv+oJttTHvftCnV/s9bYwI8EQIoAxQS7BdQCXBhgF1BFsGVJlKmgbUKMLGAeWCaQEfz1kxoFjQHNLl8ZZDlrwv/P8F8P6H+73oM00Wv0yCUYAnwnUCPj5mF4wEFAmaTH5ZBGMBJYIACk+EAAqLEEChIIBCQZMFb+WzsETQ5OFbdR8omkpMRX5iwJgiTAp4yMqnARguaLZ/AacKGCwIoPBECKCwCM32F7HUAYMEARQmZR94AFBCeDgAuI38bQuAAAIIYEbAH8MACCCAAAIIIIAAAggggAACCKBWAAQQQAABBBDAJgEfZnMHeP1hG4DfPPMQnm9rywVQdZsAAlgY8MkzV5XfH7G8tuRpbbkAqm4TQAABrAaw/0wmQPenVVyBAeEQBhDA4anpCig/awzOPMbxYT0VSAWWA3yzJALwbTabAFzuEuwV+JY+nuetfpuHcHnAlBWo+s0Y+7dfxi9J2RWaRBL7Zbz8KDUL5yjApBdylloeAPa9rNw/31oG0Lnbi7+TyDxvH7jCGWShaBaragbw/m0BtTnTSNc1Awv6wFnLuSuRjfi5fsnpT12AkpPh6gBTNjLZr4XXUYB6olZA4dbnFxNqOgEWWY1J3ALKvvzh2/22VmA5K08B9hrXcB4bcQCKPnlpPbCiA7jQgmoVgJfSrACwlhXp3notbD+D6AImWbHy3WiheyLVFKAFMO7rHL7L56ZSYr8+2wMKpe7KVVKAab4or9ua5f3mVqq67t+CX4t52nxOgB8pCdhrXAq4NtCnvlV0ASxkuJ0KdH7LN8CciNd9MRrl1/e5n/RzA+auRLOh6vMGjDcML4V6JhE1xFZnYbte8nOL8Tlyyp3fIgGzTiLVVeCG2ph1PEU5BNxUH5jkQdS5WdDRcH0C5uvdVQDLPso7EDoDllqPMLFvv8olE/SuoBPg0tjeEq0KfLbk5eXleSknt88Xy6PDth02uuvSbXt5NIAAbhfw4fovgDGbvs3CLwBGbfrmB2Dkps+HMYAASgB/WnIa/NMnH4D+o8O27T+669Jte3k0FcghDGBrgK4/DwYQQADl2/4+CYBrA6x7EgkGpJG+zxSwpkb61RbdCvxvkhoO4de5dN31FYCW0XdWX2y5Af4JgJYj9stcuu76Kgyx9lnYg24MOGRsHNBbzwLoa1gxYICeHfBq2ChgEJ8L8EzYYiMdyOcGPBM210gH+80AzhdhpW1MoN/xeOy643FGsDHAcL8/gDGCAJ79zoBHLcCtz8JTQGPMguBRswI338aMBY3xEZSeA797ZSuArwGA83mNB3TXogRwtG4/AfRY11/kHglKAOdbaSXAgGb34dw4uxvpyYC4Jv2eMNpvvo2+3xNb++xqqQWN9PjW0bgCfW4t6V8Lu/n8r4VtzYuroREcwuObbyPABy3AsNUYl17IakwmwDHRPaDfvU399cAovUKAVqTLaM97w/or0mO6mBXpXLPw9a76dLT3vXX9eyIDuOh7IvkAn6ePIZxGBzyboH9X7pb4jjQj4PPkUY6wZzv07wvfim4bgKt7NkZjdJ5G+r6jHqXcox0aozM10u4qXF9NrbSNWeNfKm0VsKrRAG5pFgYQQADXMxrAkn9syGjhox2M5hAGEEAAAYQEQABppGmkqamo0f8DIl0aEGgTmXIAAAAASUVORK5CYII=","#2a4258","#4a3420"],"nebula":["data:image/png;base64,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","#0a0220","#331860"],"avalanche":["data:image/png;base64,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","#5a9fea","#ffffff"],"citadel":["data:image/png;base64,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","#08060e","#262232"],"redwood":["data:image/png;base64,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","#1f4a2a","#467c32"],"alchemist":["data:image/png;base64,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","#372458","#43322a"],"skeleton":["data:image/png;base64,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","#04141c","#7e6e50"],"fjord":["data:image/png;base64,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","#c83848","#ccdcf0"],"moonshot":["data:image/png;base64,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","#02030a","#9a9eb0"],"championship":["data:image/png;base64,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","#ffc83a","#49ab3f"]};
+function golfScene(c) { return GOLF_SCENES[c.id] || GOLF_SCENES.meadows; }
+function golfCourseBackground(c) { return `url("${golfScene(c)[0]}")`; }
 let paintedCourseKey = "";
 function paintGolfCourse() {
   const c = currentMode === "golf" ? golfCourses[activeGolfCourseIdx] : null;
@@ -3564,13 +4217,13 @@ function paintGolfCourse() {
   if (share) share.classList.toggle("hidden", !(c && golfStats.lastRounds && golfStats.lastRounds[c.id]));
   if (key === paintedCourseKey) return;
   paintedCourseKey = key;
-  const panel = document.getElementById("golfPanel");
-  if (panel) {
-    panel.style.backgroundImage = c ? golfCourseBackground(c) : "";
-    panel.classList.toggle("golf-dark", Boolean(c && golfCourseColors(c)[2]));
-  }
-  document.body.style.backgroundImage = c ? golfCourseBackground(c) : "";
-  document.body.classList.toggle("golf-dark-page", Boolean(c && golfCourseColors(c)[2]));
+  const dark = Boolean(c && golfCourseColors(c)[2]);
+  document.getElementById("golfPanel")?.classList.toggle("golf-dark", dark);
+  document.body.classList.toggle("golf-dark-page", dark);
+  document.body.classList.toggle("golf-scene", Boolean(c));
+  document.body.style.setProperty("--scene", c ? golfCourseBackground(c) : "none");
+  document.body.style.setProperty("--sky", c ? golfScene(c)[1] : "transparent");
+  document.documentElement.style.backgroundColor = c ? golfScene(c)[2] : "";
 }
 
 function openGolfPicker() {
@@ -3625,7 +4278,7 @@ function shareGolfScorecard() {
   if (!round) return;
   const text = golfScorecardText(course, round);
   if (navigator.share) { navigator.share({ text }).catch(() => {}); return; }
-  navigator.clipboard.writeText(text).then(() => alert("Scorecard copied!"), () => window.prompt("Copy your scorecard:", text));
+  navigator.clipboard.writeText(text).then(() => showNotice("Scorecard copied!"), () => window.prompt("Copy your scorecard:", text));
 }
 function golfShotProblem(course, expr, played) {
   if (course.matchEnds && played[0] !== played[played.length - 1]) return "Your first and last dice must match!";
@@ -3654,34 +4307,34 @@ function submit() {
         recordExpressionErrorAchievements(expressionBox.innerText, err);
       }
     }
-    alert(isSlotMode() ? "Fill in every 🎲 slot with a die value (1–6)!" : "Invalid expression! Check parentheses and operators.");
+    showNotice(isSlotMode() ? "Fill in every 🎲 slot with a die value (1–6)!" : "Invalid expression! Check parentheses and operators.");
     return;
   }
   if (!Number.isInteger(Number(result))) {
     const decimalExpr = isSlotMode() ? buildStringFromSlotTokens() : expressionBox.innerText.replace(/\s+/g, "");
     unlockAchievement("blunder_decimal_miss");
     if ((decimalExpr.match(/\//g) || []).length >= 2) unlockAchievement("tv_st_illogical");
-    alert("Submission must evaluate to a whole integer.");
+    showNotice("Submission must evaluate to a whole integer.");
     return;
   }
 
   if (!isSlotMode() && usedDice.length !== requiredDiceCount) {
     unlockAchievement("mov_jp_magic_word");
-    alert(`You must use all ${requiredDiceCount} dice.`);
+    showNotice(`You must use all ${requiredDiceCount} dice.`);
     return;
   }
 
 
   if (currentMode === "golf") {
     const problem = golfShotProblem(golfCourses[activeGolfCourseIdx], expressionBox.innerText, usedDice.map(i => diceValues[i]));
-    if (problem) { alert(`Rule Violation: ${problem}`); return; }
+    if (problem) { showNotice(`Rule Violation: ${problem}`); return; }
   }
   if (activeConstraints) {
     const rawExpr = expressionBox.innerText;
     if (activeConstraints.blockedOps) {
       for (const blk of activeConstraints.blockedOps) {
         if (rawExpr.includes(blk)) {
-          alert(`Rule Violation: '${blk}' is blocked on this course/level!`);
+          showNotice(`Rule Violation: '${blk}' is blocked on this course/level!`);
           return;
         }
       }
@@ -3690,7 +4343,7 @@ function submit() {
       for (const [op, limit] of Object.entries(activeConstraints.maxOps)) {
         const used = rawExpr.split(op).length - 1;
         if (used > limit) {
-          alert(`Rule Violation: You may use '${op}' at most ${limit} time(s)!`);
+          showNotice(`Rule Violation: You may use '${op}' at most ${limit} time(s)!`);
           return;
         }
       }
@@ -3699,7 +4352,7 @@ function submit() {
       const exprDigits = (rawExpr.match(/\d+/g) || []).join(",");
       const expectedDigits = diceValues.join(",");
       if (exprDigits !== expectedDigits) {
-        alert(`Rule Violation: Left-to-Right Dice Order Lock — use the dice in order (${diceValues.join(" → ")})!`);
+        showNotice(`Rule Violation: Left-to-Right Dice Order Lock — use the dice in order (${diceValues.join(" → ")})!`);
         return;
       }
     }
@@ -3707,23 +4360,23 @@ function submit() {
       for (const req of activeConstraints.requiredOps) {
         if (!rawExpr.includes(req)) {
           const reqLabel = req === "(" ? "parentheses ( )" : `'${req}'`;
-          alert(`Rule Violation: Your expression must include ${reqLabel}!`);
+          showNotice(`Rule Violation: Your expression must include ${reqLabel}!`);
           return;
         }
         if (req === "(" && !hasMeaningfulParentheses(rawExpr)) {
-          alert("Rule Violation: No fake parentheses! Your ( ) must actually change the order of operations (e.g. (2 + 3) * 4).");
+          showNotice("Rule Violation: No fake parentheses! Your ( ) must actually change the order of operations (e.g. (2 + 3) * 4).");
           return;
         }
       }
     }
     if (activeConstraints.requireNestedParens && !hasNestedParentheses(rawExpr)) {
-      alert("Rule Violation: This level requires nested parentheses ((...))!");
+      showNotice("Rule Violation: This level requires nested parentheses ((...))!");
       return;
     }
     if (activeConstraints.alternateParityDice) {
       const playedDigits = usedDice.map(i => diceValues[i]);
       if (!isValidAlternatingParitySequence(playedDigits)) {
-        alert("Rule Violation: Polarity Shift requires alternating Even and Odd dice!");
+        showNotice("Rule Violation: Polarity Shift requires alternating Even and Odd dice!");
         return;
       }
     }
@@ -3734,15 +4387,15 @@ function submit() {
     ) {
       const opStats = analyzeExpressionOps(rawExpr);
       if (typeof activeConstraints.maxDistinctOps === "number" && opStats.distinctOps.length > activeConstraints.maxDistinctOps) {
-        alert(`Rule Violation: Two-Club Challenge — use at most ${activeConstraints.maxDistinctOps} distinct operator types!`);
+        showNotice(`Rule Violation: Two-Club Challenge — use at most ${activeConstraints.maxDistinctOps} distinct operator types!`);
         return;
       }
       if (activeConstraints.mustRepeatOp && !opStats.hasRepeatedOp) {
-        alert("Rule Violation: Double-Tap — you must repeat at least one operator 2+ times!");
+        showNotice("Rule Violation: Double-Tap — you must repeat at least one operator 2+ times!");
         return;
       }
       if (typeof activeConstraints.maxTotalOps === "number" && opStats.totalOps > activeConstraints.maxTotalOps) {
-        alert(`Rule Violation: You may use at most ${activeConstraints.maxTotalOps} total operator tokens!`);
+        showNotice(`Rule Violation: You may use at most ${activeConstraints.maxTotalOps} total operator tokens!`);
         return;
       }
     }
@@ -3772,12 +4425,12 @@ function submit() {
   if (currentMode === "reverse") {
     const emptySlots = reverseTokens.filter(t => t.type === "blank" && t.userVal === null).length;
     if (emptySlots > 0) {
-      alert(`Place all 5 rolled dice into the blank slots first (${emptySlots} remaining)!`);
+      showNotice(`Place all 5 rolled dice into the blank slots first (${emptySlots} remaining)!`);
       return;
     }
     if (score !== 0) {
       recordWrongSubmission(score, Number(result), buildStringFromSlotTokens());
-      alert(`Not quite! That evaluates to ${result}, target is ${target}.`);
+      showNotice(`Not quite! That evaluates to ${result}, target is ${target}.`);
       shakeVault();
       return;
     }
@@ -3814,12 +4467,12 @@ function submit() {
   if (currentMode === "weekly100") {
     const val = Number(evaluationBox.innerText);
     if (!Number.isFinite(val) || !Number.isInteger(val) || val < 1 || val > 100) {
-      alert(`Result (${evaluationBox.innerText}) must be a whole number from 1 to 100!`);
+      showNotice(`Result (${evaluationBox.innerText}) must be a whole number from 1 to 100!`);
       return;
     }
     const solvedMap = getWeekly100SolvedMap(currentWeekIdx);
     if (solvedMap[val]) {
-      alert(`${val} is already solved with: ${solvedMap[val]}`);
+      showNotice(`${val} is already solved with: ${solvedMap[val]}`);
       return;
     }
     const expr = expressionBox.innerText.trim();
@@ -3864,7 +4517,7 @@ function submit() {
 
   if (currentMode === "dailygolf") {
     if (score !== 0) {
-      recordWrongSubmission(Math.abs(score), Number(evaluationBox.innerText), expressionBox.innerText); alert(`Off target by ${score}. Aim for ${target} in as few strokes as possible!`);
+      recordWrongSubmission(Math.abs(score), Number(evaluationBox.innerText), expressionBox.innerText); showNotice(`Off target by ${score}. Aim for ${target} in as few strokes as possible!`);
       return;
     }
     const solvedExpr = expressionBox.innerText;
@@ -3898,7 +4551,7 @@ function submit() {
       // let the ball drop before the popup, which would freeze the animation
       showGolfPutt(diff);
       const message = `Hit ${target} in ${strokes} strokes (+${diff} Over Par)! Beat Par (≤ ${dailyGolfPar} strokes) to clear today's Daily Golf.`;
-      setTimeout(() => alert(message), 2400);
+      setTimeout(() => showNotice(message), 2400);
     }
     populateDropdown();
     renderGame(currentDay);
@@ -3907,7 +4560,7 @@ function submit() {
 
   if (score !== 0) {
     recordWrongSubmission(score, Number(result), expressionBox.innerText);
-    alert(`Close! Off by ${score}. Keep tweaking to hit ${target}!`);
+    showNotice(`Close! Off by ${score}. Keep tweaking to hit ${target}!`);
     return;
   }
 
@@ -3923,7 +4576,7 @@ function submit() {
 
   if (currentMode === "timed") {
     if (!timedActive) {
-      alert("Press ▶ Start to begin your sprint!");
+      showNotice("Press ▶ Start to begin your sprint!");
       return;
     }
     timedSolvedCount++;
@@ -3937,7 +4590,7 @@ function submit() {
 
   if (currentMode === "countdown") {
     if (!countdownActive) {
-      alert("Press ▶ Start Countdown to begin!");
+      showNotice("Press ▶ Start Countdown to begin!");
       return;
     }
     countdownSolves++;
@@ -3974,7 +4627,7 @@ function submit() {
 
   if (currentMode === "golf") {
     if (score !== 0) {
-      recordWrongSubmission(Math.abs(score), Number(evaluationBox.innerText), expressionBox.innerText); alert(`Off target by ${score}. Aim for ${target} in as few strokes as possible!`);
+      recordWrongSubmission(Math.abs(score), Number(evaluationBox.innerText), expressionBox.innerText); showNotice(`Off target by ${score}. Aim for ${target} in as few strokes as possible!`);
       return;
     }
     const solvedExpr = expressionBox.innerText;
@@ -4067,7 +4720,7 @@ function submit() {
 
   if (currentMode === "sandbox") {
     if (sandboxBoardSolved) {
-      alert("You already solved this board. Generate a new one!");
+      showNotice("You already solved this board. Generate a new one!");
       return;
     }
     sandboxBoardSolved = true;
@@ -5008,7 +5661,7 @@ document.getElementById("sbShareBoardBtn").addEventListener("click", () => {
   const shareUrl = encodeSandboxShareURL();
   const shareMsg = `Can you solve my custom Qu0x! Sandbox board?\n🎲 Dice: [${diceValues.join(", ")}] → 🎯 Target: ${target}\nPlay here: ${shareUrl}`;
   navigator.clipboard.writeText(shareMsg).then(() => {
-    alert("Copied shareable Sandbox challenge link & board details to clipboard!");
+    showNotice("Copied shareable Sandbox challenge link & board details to clipboard!");
   }).catch(() => {
     prompt("Copy this link to share your Sandbox board:", shareUrl);
   });
@@ -5261,9 +5914,12 @@ document.getElementById("openHelpBtn").onclick = () => {
 };
 
 document.getElementById("resetProgressBtn").onclick = () => {
-  if (confirm("Are you sure you want to wipe ALL saved scores, stars, golf course bests, and records?")) {
+  if (confirm("Delete EVERYTHING saved in this browser?\n\nThis erases your achievements, every saved profile, all scores, streaks, golf bests, records and settings.") &&
+      confirm("Last chance: this cannot be undone. Delete it all?")) {
     localStorage.clear();
     location.reload();
+  } else {
+    unlockAchievement("new_this_button");
   }
 };
 
@@ -6005,7 +6661,7 @@ document.getElementById("shareBtn").addEventListener("click", () => {
     const shareUrl = encodeSandboxShareURL();
     const shareText = `Qu0x! 🧪 Sandbox Solved!\n🎲 Dice: [${diceValues.join(", ")}] → 🎯 Target: ${target}\nMy Solution: ${shareableExpr}\nTry this board: ${shareUrl}`;
     navigator.clipboard.writeText(shareText).then(() => {
-      alert("Copied your Sandbox solution & challenge link to clipboard!");
+      showNotice("Copied your Sandbox solution & challenge link to clipboard!");
     });
     return;
   }
@@ -6021,7 +6677,7 @@ document.getElementById("shareBtn").addEventListener("click", () => {
   }
   const shareText = `Qu0x! #${gameNumber}${tag}: ${shareableExpr}`;
   navigator.clipboard.writeText(shareText).then(() => {
-    alert("Copied your Qu0x! result to clipboard!");
+    showNotice("Copied your Qu0x! result to clipboard!");
   });
 });
 
@@ -6251,18 +6907,19 @@ document.getElementById("applySyncCodeBtn").addEventListener("click", () => {
     alert(`✅ Loaded profile "${uname}"! Reloading your stats and saved rounds...`);
     location.reload();
   } catch (err) {
-    alert("❌ Invalid Sync Code. Make sure you copied the entire QU0X-SYNC-... string.");
+    showNotice("❌ Invalid Sync Code. Make sure you copied the entire QU0X-SYNC-... string.");
   }
 });
 
 document.getElementById("copySyncCodeBtn").addEventListener("click", () => {
   const box = document.getElementById("exportSyncTextarea");
   box.select();
+  unlockAchievement("new_hackerman");
   navigator.clipboard.writeText(box.value).then(() => {
-    alert("📋 Sync Code copied to clipboard!");
+    showNotice("📋 Sync Code copied to clipboard!");
   }).catch(() => {
     document.execCommand("copy");
-    alert("📋 Sync Code copied!");
+    showNotice("📋 Sync Code copied!");
   });
 });
 
@@ -6897,6 +7554,25 @@ function buildAll750Achievements() {
   push("easy_rev_first", "daily", "🍍", "Bruton Gaster", "Solve a !x0uQ (Reverse) puzzle on the first try.", true);
   push("easy_rev_10", "daily", "🔁", "Uno Reverse Card", "Solve 10 !x0uQ (Reverse) puzzles total.", true);
   push("mode_vat_steve", "daily", "☣️", "Where Would We Even Find a Vat...STEVE", "Solve a Daily Mutator puzzle.", true);
+  push("new_beetlejuice", "goofy", "🪲", "Beetlejuice, Beetlejuice, Beetlejuice", "Tap the Qu0x! logo 3 times in a row.", true);
+  push("new_curtain", "goofy", "🎭", "Pay No Attention to That Man Behind the Curtain", "Tap the creator's name at the bottom of the page.", true);
+  push("new_dont_feel_good", "goofy", "🫠", "I Don't Feel So Good", "Place all of your dice, then hit Clear.", true);
+  push("new_off_and_on", "goofy", "🔌", "Have You Tried Turning It Off and On Again?", "Reload the page, then get your next submission right.", true);
+  push("new_be_right_back", "goofy", "📞", "I'll Be Right Back", "Switch to another app or tab mid-puzzle, then come back and solve it.", true);
+  push("new_hackerman", "goofy", "💻", "Hackerman", "Copy your Sync Code from your player profile.", true);
+  push("new_talkin_to_me", "goofy", "🚕", "Are You Talkin' to Me?", "Tap the target 5 times in a row.", true);
+  push("new_spoilers", "goofy", "📘", "Spoilers!", "Tap a locked achievement.", true);
+  push("new_hold_the_door", "goofy", "🚪", "Hold the Door!", "Press and hold a die for 3 seconds.", true);
+  push("new_waldo", "goofy", "🔎", "Where's Waldo?", "Type \"Waldo\" in the achievement search box.", true);
+  push("new_this_button", "goofy", "🔴", "What Does This Button Do?", "Tap Reset All Progress, then cancel.", true);
+  push("new_long_time_ago", "goofy", "🌌", "A Long Time Ago in a Galaxy Far, Far Away", "Go back to the very first Daily puzzle.", true);
+  push("new_swiper", "goofy", "🦊", "Swiper, No Swiping!", "Swipe across all of your dice.", true);
+  push("new_thats_hot", "goofy", "🥵", "That's Hot", "Tap the 🔥 streak badge 5 times in a row.", true);
+  push("new_no_math", "goofy", "🧮", "I Was Told There Would Be No Math", "Tap the words DICE MATH next to the logo.", true);
+  push("new_the_question", "goofy", "❔", "That Is the Question", "Tap the ? answer box 5 times in a row.", true);
+  push("new_nothing_here", "goofy", "🚧", "Nothing to See Here", "Tap Back when your answer is empty.", true);
+  push("new_anybody_there", "goofy", "👻", "Is Anybody Out There?", "Tap an empty part of the screen 10 times in a row.", true);
+  push("new_stay_or_go", "goofy", "🚪", "Should I Stay or Should I Go", "Switch back and forth between the previous and next day 10 times.", true);
   push("ui_all_chickens", "goofy", "🐔", "Look at All Those Chickens", "Open every game mode in one visit.", true);
   push("clk_wuntch", "goofy", "🥗", "Wuntch Time Is Over", "Solve a puzzle between 1:00 PM and 1:59 PM.", true);
   push("tv_tk_financially", "popculture", "🐅", "I Will Never Financially Recover From This", "Skip 3 puzzles in a single Countdown run.", true);
@@ -7240,7 +7916,7 @@ function buildAll750Achievements() {
   push("new_smelly_cat", "popculture", "🐈", "Smelly Cat", "Tap the toxic waste barrel in the Mutator.", true);
   push("new_stitious", "popculture", "🔮", "I'm Not Superstitious, but I Am a Little Stitious", "Solve with an answer exactly 13 characters long.", true);
   push("new_reach_sky", "popculture", "🤠", "Reach for the Sky!", "Solve a Sandbox puzzle with a target of 900 or higher.", true);
-  push("new_flip_reverse", "popculture", "🔄", "Flip It and Reverse It", "Solve a puzzle with your phone turned sideways.", true);
+  push("new_flip_reverse", "popculture", "🔄", "Flip It and Reverse It", "Solve a puzzle using your dice from right to left.", true);
   push("new_knights_ni", "popculture", "🌿", "We Are the Knights Who Say Ni!", "Tap the same die 9 times in a row.", true);
   push("meta_600_all", "goofy", "🌟", "Hall of Fame (The Script)", "Unlock 600 total achievements.", true);
   push("meta_700_all", "goofy", "💫", "We Are the Champions", "Unlock 700 total achievements.", true);
@@ -7439,29 +8115,16 @@ Please Excuse My Dear Aunt Sally|Math|P1 k4|1|n_please_excuse_my_dear_aunt_sally
 A single grain of rice can tip the scale.|Mulan|pm1|1|n_a_single_grain_of_rice_can_tip_the_scale
 101 Dalmatians|Disney|ev=101|1
 12 Angry Men|12 Angry Men|ev=12|1
-Apollo 13|Apollo 13|ev=13|1
-Catch-22|Catch-22|ev=22|1
-28 Days Later|28 Days Later|ev=28|1
-Gone in 60 Seconds|Gone in 60 Seconds|ev=60|1
-When I'm Sixty-Four|The Beatles|ev=64|1
-That '70s Show|That '70s Show|ev=70|1
 The 75th Hunger Games|Catching Fire|ev=75|1
-Around the World in 80 Days|Around the World in 80 Days|ev=80|1
-90 Day Fiancé|90 Day Fiancé|ev=90|1
 I Am Speed: 95|Cars|ev=95|1
-I'm Giving It 110 Percent|Sports|ev=110|1
 Master Chief, Spartan 117|Halo|ev=117|1
 Gotta Catch All 151|Pokémon|ev=151|1
 One Hundred and Eighty!|Darts|ev=180|1
 221B Baker Street|Sherlock Holmes|s=221|1
 The Sixth Sense|The Sixth Sense|ev=6|1
 Seven Samurai|Seven Samurai|ev=7|1
-Crazy Eights|Card game|ev=8|1
 The Ten Duel Commandments|Hamilton|ev=10|1
-Sweet Sixteen|March Madness|ev=16|1
 25 or 6 to 4|Chicago|ev=25|1
-Dirty Thirty|Internet|ev=30|1
-I Can't Drive 55|Sammy Hagar|ev=55|1
 Three Hundred Sixty No-Scope|Video games|ev=360|1
 Toy Story's A113|Pixar|s=113|1
 TK-421, Why Aren't You at Your Post?|Star Wars|s=421|1
@@ -7495,14 +8158,9 @@ The Golden Ratio 1.618|Math|in=qu0x9 s=1618|1
 In 1492, Columbus Sailed|History|in=qu0x9 s=1492|1
 The Year 2525|Zager and Evans|s=2525|1
 Three Billboards|Three Billboards|ev=3|1
-The 44th President|History|ev=44|1
-77 Sunset Strip|77 Sunset Strip|ev=77|1
 108: Push the Button|Lost|ev=108|1
-Dial 112 for Emergency|Europe|ev=112|1
 Fifteen (Taylor's Version)|Taylor Swift|ev=15|1
-65 Million Years Ago|Jurassic Park|ev=65|1
 Fahrenheit 451|Fahrenheit 451|s=451|1
-10-4, Good Buddy|CB radio|ev=104|1
 Love Potion No. 9|The Clovers|ev=9|1
 One Shining Moment|March Madness|ev=1|1
 I Would Walk 500 Miles|The Proclaimers|ev=500|1
@@ -7513,7 +8171,6 @@ Austin 3:16|WWE|s=316|1
 6-4-3 Double Play|MLB|s=643|1
 5-4-3-2-1, Blast Off!|Countdown|s=54321|1
 The Fifth Element|The Fifth Element|ev=5|1
-I'm Eighteen|Alice Cooper|ev=18|1
 February 29th, Leap Day|Calendar|ev=29|1
 Two Cathedrals|The West Wing|juxt ft|1|n_two_cathedrals_2
 Post Hoc, Ergo Propter Hoc|The West Wing|asc o+2|1
@@ -7923,6 +8580,18 @@ function showAchievementToast(ach) {
 function renderAchievementToast(ach) {
   const container = document.getElementById("achToastContainer");
   if (!container) return;
+  // Several at once share one pop-up with a running count
+  const showing = container.querySelector(".ach-toast");
+  if (showing) {
+    showing.dataset.more = Number(showing.dataset.more || 0) + 1;
+    showing.querySelector(".ach-toast-more").textContent = `+${showing.dataset.more} more (see Stats)`;
+    showing.style.animation = "none";
+    void showing.offsetWidth;
+    showing.style.animation = "achFadeOut 0.4s ease-in 3.6s forwards";
+    clearTimeout(showing.removeTimer);
+    showing.removeTimer = setTimeout(() => showing.remove(), 4200);
+    return;
+  }
   const el = document.createElement("div");
   el.className = "ach-toast";
   el.innerHTML = `
@@ -7930,10 +8599,11 @@ function renderAchievementToast(ach) {
     <div>
       <div class="ach-toast-title">Achievement Unlocked: ${ach.title}</div>
       <div class="ach-toast-desc">${ach.desc}</div>
+      <div class="ach-toast-more"></div>
     </div>
   `;
   container.appendChild(el);
-  setTimeout(() => el.remove(), 4200);
+  el.removeTimer = setTimeout(() => el.remove(), 4200);
 }
 
 // Milestone achievements: [id, how many unlocks it takes]
@@ -7980,7 +8650,7 @@ for (const a of ALL_750_ACHIEVEMENTS) a.icon = ACH_ICONS[a.id] || a.icon;
 const ACH_REPEATS = {"new_dodge_wrench":10,"pix_encanto_bruno":10,"pop_game_speedrun_wr":3,"easy_quick_thinker":3,"pix_up_squirrel":3,"bway_ham_wait":3,"inc_super_suit":3,"mov_sor_melt_face":3,"ww_the_jackal":3,"dis_mulan_down_to_business":3,"easy_cinema":5,"easy_stonks":5,"pop_game_falcon_punch":5,"pop_sw_high_ground":5,"pop_friends_could_this_be":3,"easy_big_target_no_edit":3,"pix_rat_anyone":10,"easy_daily_bread":3,"easy_rev_first":3,"mode_elite_1":3,"pop_game_rip_tear":3,"pop_game_dangerous":10,"easy_q9_789":3,"pop_step_activities":10,"pop_game_final_boss":5,"op_4_plus":3,"op_4_minus":3,"op_3_mul":3,"op_2_div":5,"op_three_mul_div":3,"pop_game_double_jump":10,"op_triple_fact":10,"ww_donna":10,"pop_game_fus_ro_dah":3,"op_two_facts":10,"op_pow_and_fact":3,"pop_iasip_implication":5,"pop_shrek_layers":3,"pop_iasip_pepe":3,"pop_office_boboddy":3,"op_start_paren":10,"pop_simp_cromulent":3,"pop_lotr_simply":3,"pop_lotr_my_axe":3,"op_chaos_agent":3,"pop_rm_wubba":3,"op_self_divided":10,"op_zero_power":10,"op_sqrt_hack":10,"pop_sein_yada":3,"pop_office_twss":10,"op_minimalist":3,"pop_office_lot_word":3,"op_hydrogen_bomb":3,"op_twin_brackets":10,"pop_thanos_balance":3,"op_md_balance":3,"op_no_mul_big":3,"op_no_plus_big":3,"op_no_minus_big":3,"pop_friends_joey_food":3,"pop_pb_inconceivable":3,"op_pow_carry":3,"op_square_up":10,"op_cube_it":10,"op_fourth_dim":10,"op_five_dim":10,"op_one_sided":3,"op_mirror_ends":3,"op_big_boom":10,"op_four_fact":10,"op_baby_fact":10,"op_useless_fact":10,"pop_game_1up":10,"easy_galaxy_brain":3,"pop_game_hadouken":3,"pop_game_critical_hit":3,"easy_all_ops_first":3,"easy_wait_worked":10,"easy_hold_beer":3,"easy_built_diff":10,"easy_too_spicy":3,"tv_30r_blerg":3,"pix_nemo_swimming":3,"ww_two_gunmen":3,"ww_galileo_v":3,"monk_ten_obsessed":3,"monk_equal_ops":3,"inc_no_capes":3,"inc_frozone":3,"inc_elastigirl":3,"pix_coco_marigold":3,"dis_aladdin_wish":3,"dis_lk_scar":3,"dis_moana_shiny":3,"dis_moana_welcome":3,"pix_up_adventure":3,"mov_sky_save_world":3,"bway_wicked_gravity":3,"bway_bom_hello":3,"bway_chi_razzle":3,"bway_sor_stick":3,"mov_sor_cell":3,"mov_anch_60":3,"mov_anch_ron":3,"mov_db_bold":3,"mov_db_globo":3,"mov_stm_gouda":3,"mov_zoo_ants":5,"tv_sc_bebeh":5,"mov_zoo_bluesteel":3,"tv_tl_barbecue":3,"tv_sc_fold_cheese":10,"tv_ad_never_nude":3,"tv_pr_calc_zone":3,"tv_iasip_wildcard":3,"tv_st_engage":3,"math_two_pows_no_mul":3,"math_all_three_big":3,"math_len_5_less":3,"math_starts_paren":3,"math_target_fib":5,"math_target_mult11":3,"math_target_mult25":3,"math_target_over_300":5,"math_plus_eq_mul":3,"math_div_chain":3,"mov_vb_oop_de_oop":3,"mov_mg_cool_mom":3,"mov_mg_already_raining":3,"mov_stm_illyria":3,"mov_bttf_chicken":3,"mov_bttf_tree":3,"mov_sky_ron_wilson":3,"mov_sky_i_glow":10,"mov_sky_welcome":3,"mov_mulan_stone_dragon":3,"mov_mulan_not_lizard":3,"math_ends_fact":3,"math_ends_pow2":3,"math_ends_pow3":3,"math_ends_plus3":3,"math_ends_minus2":3,"math_ends_mul3":3,"math_len_24_plus":3,"math_implicit_mul":3,"math_fact_of_pow":3,"op_end_div":3,"op_end_pm1":3,"op_end_minus1":5,"op_end_div2":5,"num_777":3,"num_blackjack":3,"num_69_win":3,"op_exact_target_square":3,"easy_3_streak":3,"inc_jack_jack":3,"snl_dsp_questions":3,"math_pow_of_fact":3,"math_digits_sum_30":3,"math_digits_sum_7":3,"mov_vb_give_it_ten":3,"mov_bttf_density":3,"qu0x9_clear_1":3,"num_47":3,"num_73":3,"num_86":3,"num_108":3,"num_51":3,"num_1999":3,"num_67":3,"pop_friends_break":3,"num_27":3,"num_49":3,"num_81":3,"num_72":3,"math_target_cube":3,"math_target_pow2":3,"math_no_6s":3,"math_no_2s":3,"pop_game_diamonds":3,"pop_game_pokemon":3,"pop_game_halo":3,"pop_game_war_never":3,"num_1337":3,"num_1984":3,"num_2000":3,"num_2026":3,"num_512":3,"num_1024":3,"num_2048":3,"num_365":3,"num_360":3,"num_180":3,"num_500":3,"num_8008":3,"num_720":3,"num_1776":3,"num_400":3,"num_504":3,"num_808":3};
 REF_ACHIEVEMENTS.forEach(a => { if (a.times > 1) ACH_REPEATS[a.id] = a.times; });
 // Clearer titles and descriptions for the original achievements
-const ACH_TEXT = {"camp_clear_1":["Hey You, You're Finally Awake","Clear 1 Campaign level."],"camp_clear_10":["I'm Going on an Adventure!","Clear 10 Campaign levels."],"camp_clear_25":["You're a Wizard, Harry","Clear 25 Campaign levels."],"camp_clear_50":["This Is the Way","Clear 50 Campaign levels."],"camp_clear_100":["Keeping It 100","Clear 100 Campaign levels."],"camp_clear_200":["To Infinity and Beyond!","Clear 200 Campaign levels."],"camp_clear_300":["Run, Forrest, Run!","Clear 300 Campaign levels."],"camp_clear_400":["There and Back Again","Clear 400 Campaign levels."],"camp_clear_500":["Whoa-oh, Living on a Prayer","Clear 500 Campaign levels."],"camp_clear_600":["We're Not in Kansas Anymore","Clear 600 Campaign levels."],"camp_clear_700":["Are You Not Entertained?","Clear 700 Campaign levels."],"camp_clear_800":["Clear Eyes, 800 Levels","Clear 800 Campaign levels."],"camp_clear_1000":["The Limit Does Not Exist!","Clear 1000 Campaign levels."],"qu0x9_clear_1":["NINE-NINE!","In Qu0x9, place two 9s next to each other."],"qu0x9_clear_10":["Dressed to the Nines","Clear 10 Qu0x9 levels."],"qu0x9_clear_25":["Plan 9 from Outer Space","Clear 25 Qu0x9 levels."],"qu0x9_clear_50":["Cloud Nine","Clear 50 Qu0x9 levels."],"qu0x9_clear_150":["Nine Rings for Mortal Men","Clear 150 Qu0x9 levels."],"qu0x9_clear_200":["District 9","Clear 200 Qu0x9 levels."],"qu0x9_clear_300":["9 to 5","Clear 300 Qu0x9 levels."],"qu0x9_clear_400":["The Whole Nine Yards","Clear 400 Qu0x9 levels."],"qu0x9_clear_500":["Platform 9 and 3/4","Clear 500 Qu0x9 levels."],"qu0x9_clear_600":["Nine Lives, No Regrets","Clear 600 Qu0x9 levels."],"qu0x9_clear_700":["Ocean's Nine","Clear 700 Qu0x9 levels."],"qu0x9_clear_800":["Deep Space Nine","Clear 800 Qu0x9 levels."],"qu0x9_clear_900":["A Stitch in Time Saves Nine","Clear 900 Qu0x9 levels."],"qu0x9_clear_1000":["Lord of the Nines","Clear 1000 Qu0x9 levels."],"daily_solve_1":["Groundhog Day","Solve 1 Daily puzzle."],"daily_solve_5":["Good Morning, Vietnam!","Solve 5 Daily puzzles."],"daily_solve_10":["Pineapple Sighting","Solve 10 Daily puzzles."],"daily_solve_50":["50 First Dates","Solve 50 Daily puzzles."],"daily_solve_75":["Good Morning, and Good Night","Solve 75 Daily puzzles."],"daily_solve_200":["My God, It's Full of Days","Solve 200 Daily puzzles."],"daily_streak_3":["Three Amigos","Reach a Daily Streak of 3 days."],"daily_streak_7":["Seven Days...","Reach a Daily Streak of 7 days."],"daily_streak_14":["Two Weeks! TWO WEEKS!","Reach a Daily Streak of 14 days."],"daily_streak_21":["21 Jump Street","Reach a Daily Streak of 21 days."],"daily_streak_30":["30 Rock","Reach a Daily Streak of 30 days."],"daily_streak_60":["Sixty Days Fiancé","Reach a Daily Streak of 60 days."],"daily_streak_75":["Diamond Hands","Reach a Daily Streak of 75 days."],"daily_streak_100":["I Am Beyoncé, Always","Reach a Daily Streak of 100 days."],"daily_streak_365":["Around the World in 365 Days","Reach a Daily Streak of 365 days."],"weekly100_prog_10":["Ben 10","Reach 10/100 in Qu0x! 100 (Weekly)."],"weekly100_prog_25":["Quarter Pounder with Cheese","Reach 25/100 in Qu0x! 100 (Weekly)."],"weekly100_prog_50":["Fifty-Fifty Lifeline","Reach 50/100 in Qu0x! 100 (Weekly)."],"weekly100_prog_75":["Third Quarter Quell","Reach 75/100 in Qu0x! 100 (Weekly)."],"weekly100_prog_90":["Over 90% Power Level","Reach 90/100 in Qu0x! 100 (Weekly)."],"weekly100_full_3":["Hat Trick Swayze","Complete 100/100 in 3 different Weekly 100 boards."],"weekly100_full_10":["God of Thunder","Complete 100/100 in 10 different Weekly 100 boards."],"golf_course_1":["Just Tap It In","Complete 1 full 18-hole Golf round."],"golf_course_3":["Tin Cup","Complete 3 full 18-hole Golf rounds."],"golf_course_5":["Caddyshack VIP","Complete 5 full 18-hole Golf rounds."],"golf_course_25":["A Tradition Unlike Any Other","Complete 25 full 18-hole Golf rounds."],"golf_course_50":["Dad, It's Been Six Hours","Complete 50 full 18-hole Golf rounds."],"golf_albatross_1":["African or European?","Score 1 total Albatross in Golf."],"golf_albatross_5":["Moltres Rising","Score 5 total Albatrosses in Golf."],"golf_albatross_25":["Ho-Oh of the Links","Score 25 total Albatrosses in Golf."],"golf_eagle_1":["The Eagles Are Coming!","Score 1 total Eagle in Golf."],"golf_eagle_5":["Eaaagle!","Score 5 total Eagles in Golf."],"golf_eagle_25":["Captain Falcon","Score 25 total Eagles in Golf."],"golf_birdie_1":["Angry Birds","Score 1 total Birdie in Golf."],"golf_birdie_5":["Kevin's a Girl?!","Score 5 total Birdies in Golf."],"golf_birdie_25":["Sweet Dee's Favorite","Score 25 total Birdies in Golf."],"golf_par_5":["Ron Swanson Approved","Score 5 total Pars in Golf."],"golf_par_25":["Welcome! Everything Is Fine.","Score 25 total Pars in Golf."],"golf_bogey_1":["This Aggression Will Not Stand, Man","Score 1 total Bogey in Golf."],"golf_bogey_5":["You're in My World Now, Grandma","Score 5 total Bogeys in Golf."],"golf_bogey_25":["I Hate This Place!","Score 25 total Bogeys in Golf."],"math_solve_1":["First Blood","Solve 1 total puzzle across all modes."],"math_solve_10":["Count von Count","Solve 10 total puzzles across all modes."],"math_solve_25":["Good Will Hunting","Solve 25 total puzzles across all modes."],"math_solve_50":["So You Agree? You're Really Smart?","Solve 50 total puzzles across all modes."],"math_solve_100":["You Miss 100% of the Shots","Solve 100 total puzzles across all modes."],"math_solve_200":["Pop! Pop!","Solve 200 total puzzles across all modes."],"math_solve_300":["Definitely 300. Definitely.","Solve 300 total puzzles across all modes."],"math_solve_750":["Dexter's Laboratory","Solve 750 total puzzles across all modes."],"math_solve_1000":["Big Brain Time","Solve 1000 total puzzles across all modes."],"math_solve_1500":["Sherlock's Mind Palace","Solve 1500 total puzzles across all modes."],"math_solve_2000":["Tony Stark Built This in a Cave","Solve 2000 total puzzles across all modes."],"math_solve_3000":["Megamind","Solve 3000 total puzzles across all modes."],"math_solve_5000":["Legends Never Die","Solve 5000 total puzzles across all modes."],"timed_solve_5":["Fast & Furious","Solve 5 puzzles in Timed mode."],"timed_solve_15":["2 Fast 2 Furious","Solve 15 puzzles in Timed mode."],"timed_solve_25":["Tokyo Drift","Solve 25 puzzles in Timed mode."],"timed_solve_50":["Ricky Bobby: Shake & Bake","Solve 50 puzzles in Timed mode."],"timed_solve_75":["Speed Racer","Solve 75 puzzles in Timed mode."],"timed_solve_100":["Lightning McQueen","Solve 100 puzzles in Timed mode."],"timed_solve_150":["Sonic the Hedgehog","Solve 150 puzzles in Timed mode."],"timed_solve_200":["Road Runner: Meep Meep","Solve 200 puzzles in Timed mode."],"timed_solve_300":["Dash Parr","Solve 300 puzzles in Timed mode."],"timed_solve_400":["Doctor Who: Time Lord","Solve 400 puzzles in Timed mode."],"timed_solve_500":["The Flash","Solve 500 puzzles in Timed mode."],"timed_solve_750":["Time Is a Flat Circle","Solve 750 puzzles in Timed mode."],"timed_solve_1000":["Millennium Falcon Kessel Run","Solve 1000 puzzles in Timed mode."],"timed_solve_1500":["Ludicrous Speed!","Solve 1500 puzzles in Timed mode."],"countdown_25":["The Final Countdown","Solve 25 puzzles in a single Countdown run."],"countdown_50":["24: Jack Bauer Mode","Solve 50 puzzles in a single Countdown run."],"countdown_75":["Majora's Mask: Dawn of the Final Day","Solve 75 puzzles in a single Countdown run."],"countdown_100":["Wait for iiiiit!","Solve 100 puzzles in a single Countdown run."],"pop_friends_break":["We Were on a Break!","End one group in parentheses and start the next with the same die, like (2+3)*(3+1)."],"pop_friends_pivot":["PIVOT! Then Solve","Hit Clear at least 3 times on a single puzzle, then solve it."],"pop_friends_how_you_doin":["How You Doin'?","Get the first puzzle of your visit right on the first try."],"pop_friends_could_this_be":["Could This Target BE Any Smaller?","Solve a target of 15 or lower on your first try, without using Clear or Backspace."],"pop_friends_joey_food":["Joey Doesn't Share (or Divide)","Solve a target over 100 without using /."],"pop_friends_moo_point":["It's a Moo Point","Include two different steps that change nothing, such as *1, /1, ^1 or d-d."],"pop_friends_im_fine":["I'm FINE!","Break a streak of 10 or more with a miss, then get the very next puzzle on your first try."],"pop_friends_the_one":["The One Under Par","Finish an 18-hole Golf round under par."],"pop_office_parkour":["Snip Snap Snip Snap","In one Golf round, score a birdie or better right after a bogey, 3 times."],"pop_office_bears_beets":["What Is This, a Crossover Episode?","Solve puzzles in 3 different game modes in one visit."],"pop_office_identity_theft":["Identity Theft Is Not a Joke, Jim!","Use the same die value 3 or more times."],"pop_office_twss":["That's What She Said","Solve with an answer that is 20 characters or longer."],"pop_office_scotts_tots":["Scott's Tots","Be under par when you start hole 18, then finish the round over par."],"pop_office_pretzel_day":["These Pretzels Are Making Me Thirsty","Solve on a Friday between 12 PM and 5 PM, or on April 26."],"pop_office_start_sentence":["Sometimes I'll Start a Sentence...","Hit Clear or Backspace 10 or more times on one puzzle, then solve it."],"pop_office_tlm":["Threat Level Midnight","Solve a puzzle between midnight and 1 AM."],"pop_office_dundie":["You've Earned a Dundie","Unlock 100 total achievements."],"pop_game_secret_everybody":["It's a Secret to Everybody","Unlock your first secret achievement."],"pop_game_barrel_roll":["Do a Barrel Roll!","Submit an answer that reads the same forwards and backwards."],"pop_game_konami":["Up Up Down Down...","Enter the Konami Code (↑↑↓↓←→←→BA), or on a phone swipe it and tap twice."],"pop_game_hey_listen":["Hey! Listen!","Open Rules or switch themes 5 times in one visit."],"pop_game_cake_lie":["The Cake Is a Lie","Submit an answer that equals 0 when the target isn’t 0."],"pop_game_you_died":["You Died","Submit an answer too big or too broken to calculate (overflow or infinity)."],"pop_game_finish_him":["Finish Him!","Score an albatross (3 under) on hole 18 in Golf."],"pop_game_pokemon":["Thanos Snap","Solve 3 targets that are exactly half the sum of your dice."],"pop_game_sus":["Sus","Submit the negative of the target (-24 when the target is 24)."],"pop_game_blue_shell":["Blue Shell","Bogey hole 18 while you are under par for the round."],"pop_game_1up":["1-Up","Solve with an answer that ends in +1."],"pop_game_halo":["Double Rainbow","Solve 3 targets that are exactly double the sum of your dice."],"pop_game_another_castle":["Sorry, Our Princess Is in Another Castle","Miss by exactly 1 on your first try, then get it on your second."],"pop_game_praise_sun":["Praise the Sun!","Solve a puzzle between 6 AM and 8 AM."],"pop_game_all_base":["All Your Base Are Belong to Us","Switch to the GameBoy or Terminal theme, then solve a puzzle."],"pop_game_fus_ro_dah":["Fus Ro Dah!","Use 3 or more factorials (!) in one answer."],"pop_game_gotta_go_fast":["Gotta Go Fast","Finish a 5-puzzle Timed Sprint in under 35 seconds."],"pop_game_tetris":["Boom! Tetris for Jeff!","Get 4 puzzles in a row on your first try in Timed or Countdown."],"pop_game_what_a_save":["What a Save!","In Golf, bogey hole 17, then score a birdie or better on hole 18."],"pop_game_victory_royale":["Victory Royale","Finish an 18-hole Golf round with no bogeys."],"pop_game_speedrun_wr":["Any% World Record","Solve a puzzle within 3 seconds."],"pop_game_npc_energy":["NPC Energy","Score 6 pars in a row in one Golf round."],"pop_game_final_boss":["Why Do I Hear Boss Music?","Solve a target of 275 or higher."],"pop_game_double_jump":["Double Jump!!","Use a double factorial (!!)."],"pop_game_critical_hit":["It's Super Effective!","Solve a target over 150 on your first try, using ^."],"pop_game_dark_mode":["What About That Shadowy Place?","Switch to the Dark theme and solve a puzzle."],"pop_game_platinum":["My Precious","Unlock 400 total achievements."],"pop_sw_order66":["Execute Order 66","Solve a target of 66."],"pop_sw_odds":["Never Tell Me the Odds","Use only odd dice (1, 3, 5, 7, 9)."],"pop_sw_power":["UNLIMITED POWER!","Use ^ as your only operator."],"pop_sw_high_ground":["I Have the High Ground","Solve a target over 250 on your first try."],"pop_sw_may4":["May the 4th Be With You","Solve a puzzle on May 4, or use four 4s."],"pop_lotr_simply":["One Does Not Simply...","Solve a target over 120 with no parentheses."],"pop_lotr_shall_not_pass":["Don't Divide by Zero, Morty!","Try to divide by zero."],"pop_lotr_second_breakfast":["Second Breakfast","Solve 2 puzzles between 8 AM and 11 AM on one morning."],"pop_lotr_precious":["One Op to Rule Them All","Use only one kind of operator."],"pop_lotr_my_axe":["And My Axe!","Use +, -, * and / all in one answer."],"pop_simp_doh":["Be a Goldfish","Submit your very first wrong answer."],"pop_simp_flanders":["Okily Dokily, Even Steven","Finish an 18-hole Golf round at exactly even par."],"pop_simp_cromulent":["A Perfectly Cromulent Equation","Solve a 3-digit target with no parentheses."],"pop_simp_monorail":["Monorail!","Use the same operator 3 times in one answer, like a+b+c+d."],"pop_sein_serenity":["Serenity Now!","Hit Clear 5 times on one puzzle before submitting anything."],"pop_sein_festivus":["Festivus for the Rest of Us","Solve a puzzle on December 23, or one whose target is 23."],"pop_sein_domain":["Gold, Jerry! Gold!","Solve 25 puzzles in a row with no wrong answers."],"pop_bb_cook":["Let Him Cook","Solve 15 puzzles in a row without a mistake."],"pop_bb_science":["Yeah, Science!","Use a negative or fraction exponent, like ^(1/2)."],"pop_bb_knocks":["I Am the One Who Knocks","Clear 5 Campaign or Qu0x9 levels in a row, each on your first try."],"pop_pr_treat":["Treat Yo' Self","Solve a puzzle on October 13, or unlock 5 achievements in one day."],"pop_pr_literally":["Literally.","Solve a target of 100."],"pop_pr_duke_silver":["Duke Silver","Solve a puzzle between 1 AM and 3 AM."],"pop_bttf_88":["88 Miles Per Hour!","Solve a target of 88."],"pop_bttf_121":["1.21 Gigawatts!","Solve a target of 121."],"pop_matrix_spoon":["I Don't Need It!","Use 3 or more operators and no parentheses."],"pop_jp_clever_girl":["Yo Dawg, I Heard You Like Parentheses","Put parentheses inside parentheses."],"pop_mp_scratch":["'Tis But a Scratch","Submit an answer off by exactly 1."],"pop_ad_banana":["There's Always Money in the Banana Stand","Solve a target of 250."],"pop_iasip_pepe":["Pepe Silvia","Use 3 or more pairs of parentheses and a factorial (!) in one answer."],"pop_iasip_implication":["I've Heard It Both Ways","Use ^ twice in one answer."],"pop_hg_happy":["Happy Gilmore","Score 3 albatrosses in one 18-hole Golf round."],"pop_hg_shooter":["Shooter McGavin's Finger Guns","Score 3 eagles in a row in one Golf round."],"pop_caddy_cinderella":["Cinderella Story","Be over par after the front 9, then finish the 18-hole round under par."],"pop_shrek_layers":["Ogres Have Layers","Use 3 or more pairs of parentheses."],"pop_mg_wednesday":["On Wednesdays We Wear Pink","Solve a puzzle on a Wednesday."],"pop_step_activities":["So Much Room for Activities!","Solve a puzzle in Sandbox."],"pop_b99_noice":["Cool Cool Cool Cool Cool","Solve 5 puzzles in a row with no wrong answers."],"pop_comm_six_seasons":["Six Seasons and a (1) Movie","Use both a 6 and a 1."],"pop_lasso_believe":["BELIEVE","Solve a Daily puzzle on your 3rd try or later."],"pop_futurama_bite":["Orange Is the New Pink","Switch themes 3 times."],"pop_rm_wubba":["Everything Bagel","Use +, -, *, /, ^ and ! all in one answer."],"pop_lebowski_abides":["The Dude Abides","Make 12 or more pars in one 18-hole Golf round."],"pop_fight_club":["First Rule of Qu0x! Club","Unlock 25 secret achievements."],"pop_forrest_box":["Life Is Like a Box of Chocolates","Play 5 different game modes."],"pop_term_be_back":["I'll Be Back","Play on 2 different days."],"pop_thanos_balance":["Plus-Minus, as All Things Should Be","Use + and - the same number of times, at least twice each."],"pop_sparta_300":["This Is Sparta!","Solve a target of 300."],"num_777":["Jackie Robinson","Use the dice 4, 2 next to each other, in that order."],"num_404":["Error 404: Target Not Found","Solve a target of 404."],"num_42":["Don't Panic","Solve a target of 42."],"num_314":["Sweet, Sweet Pi","Solve a target of 314."],"num_67":["Six Seven","In Qu0x9, use the dice 6, 7 next to each other, in that order."],"num_21":["What's 9 + 10?","Solve a target of 21."],"num_24":["Mamba Out","Solve a target of 24."],"num_911":["911 What's Your Emergency","In Qu0x9, use the dice 9, 1, 1 next to each other, in that order."],"num_747":["Cleared for Takeoff","In Qu0x9, use the dice 7, 4, 7 next to each other, in that order."],"num_350":["Tree Fiddy","Solve a target of 350."],"num_1984":["Mmm... Donuts (Hole in the Middle)","Put a die in the middle that is smaller than all the others."],"num_20":["Nat 20","Solve a target of 20."],"num_nat1":["Stranger Things: Vecna Rolls a 1","Submit an answer of 1 when the target isn’t 1."],"num_11":["These Go to Eleven","Solve a target of 11."],"num_blackjack":["Winner Winner Chicken Dinner","Use the dice 2, 1 next to each other, in that order."],"num_99":["99 Problems But Math Ain't One","Solve a target of 99."],"num_512":["Lucky Number Slevin","Have two neighboring pairs of dice that each add up to 7, on 3 puzzles."],"num_1024":["Boom Goes the Dynamite","Use 4 different operators and solve within 20 seconds."],"num_2048":["Inside Out","Start and end your answer with a die, with parentheses in between."],"num_365":["Nailed It","Make 3 edits (Clear or Backspace) and still solve within 30 seconds."],"num_123":["ABC, Easy as 1-2-3","Use the dice 1, 2, 3 next to each other, in that order."],"num_321":["Houston, We Have Liftoff!","Use the dice 3, 2, 1 next to each other, in that order."],"num_720":["One of These Things Is Not Like the Others","Use exactly one odd die."],"num_50":["Fifty Cent","Solve a target of 50."],"num_69_win":["Herbie: Fully Loaded","Use the dice 5, 3 next to each other, in that order."],"num_neg69":["Ice Ice Baby (-40)","Solve a target of -40."],"num_504":["Freaky Friday","The target must start with your last die and end with your first die."],"num_1999":["Party Like It's 1999","In Qu0x9, use the dice 1, 9 next to each other, in that order."],"num_47":["Agent 47","In Qu0x9, use the dice 4, 7 next to each other, in that order."],"num_86":["86'd","In Qu0x9, use the dice 8, 6 next to each other, in that order."],"op_only_plus":["Everything Is Awesome","Use + as your only operator."],"op_only_minus":["No, God! No!","Use - as your only operator."],"op_only_mul":["Begun, the Clone War Has","Use * as your only operator."],"op_only_div":["A House Divided","Use / as your only operator."],"op_4_plus":["All the Bacon and Eggs","Use 4 or more + signs in a single answer."],"op_4_minus":["Four for You, Glen Coco!","Use 4 or more - signs in a single answer."],"op_3_mul":["Spider-Men Pointing (x x x)","Use 3 or more * signs in a single answer."],"op_2_div":["Cowabunga! Pizza Time","Use 2 or more / signs in a single answer."],"op_two_facts":["LOUD NOISES!","Solve a puzzle using two separate factorials (e.g. 3! + 4!)."],"op_triple_fact":["Oh Baby a Triple!","Solve a puzzle using a triple factorial (!!!)."],"op_pow_and_fact":["The Catalina Wine Mixer","Use both ^ and ! in the same answer."],"op_gift_wrapped":["What's in the Box?!","Put parentheses around your whole answer, like (2+3*4)."],"op_chaos_agent":["Some Men Just Want to Watch the World Burn","Use +, -, *, /, and ^ all in the same answer."],"op_self_divided":["You Were the Chosen One!","Divide a die by the same number, like 4/4."],"op_identity_crisis":["Who Am I? I'm 1.","Raise 1 to a power."],"op_power_of_one":["Let It Be","Raise a number to the power of 1."],"op_zero_power":["Zero to Hero","Raise a number to the power of (a-a), which is zero."],"op_ouroboros":["Be Kind, Rewind","Multiply and divide by the same number in one answer."],"op_sqrt_hack":["I Am (G)Root","Raise a number to the power of (1/2) to take a square root."],"op_neg_exp":["Upside Down and Power-less","Use a negative exponent, like 2^(1-2)."],"op_stairway_1":["There Can Be Only One","Submit an answer that equals 1 using 4 or more operators."],"op_minimalist":["31 Flavors","Use the dice 3, 1 next to each other, in that order."],"op_overcomplicated":["Modern Problems Require Modern Solutions","Solve a target under 10 using 5 or more operators and parentheses marks."],"op_hydrogen_bomb":["Hydrogen Bomb vs Coughing Baby","Solve a target under 20 while using ! or ^."],"op_descending":["It's Going Down, I'm Yelling Timber","Each die must be smaller than the one before it, left to right."],"op_boxcars":["They're the Same Picture","Use two 6s."],"op_yahtzee":["YAHTZEE!","Use the same die value 4 or more times."],"op_twin_brackets":["Shawn Spenstar & Gus T.T. Showbiz","Use two separate groups in parentheses, like (a+b)*(c+d)."],"op_md_balance":["Wax On, Wax Off","Use * and / the same number of times, at least twice each."],"op_no_mul_big":["No Soup for You!","Solve 3 targets over 50 without using *, ^, or !."],"op_no_plus_big":["Debbie Downer","Solve 3 targets over 50 without using +."],"op_no_minus_big":["I'll Never Let Go, Jack","Solve 3 targets over 50 without using -."],"op_pow_carry":["By the Power of Grayskull!","Solve a target over 100 using ^ without * or !."],"op_cube_it":["Ice Cube Says Cubed","Include ^3 in an answer."],"op_fourth_dim":["To the Fourth Power Awakens","Include ^4 in an answer."],"op_one_sided":["Smitty Werben Was #1","Start and end your answer with the die 1."],"op_mirror_ends":["Mirror, Mirror on the Wall","Start and end your answer with the same die."],"op_big_boom":["Great Odin's Raven!","Use 5! or 6! in an answer."],"op_baby_fact":["Boo!","Use 2! or 3! in an answer."],"op_useless_fact":["I'm Doing My Part (1! = 1)","Use 1! in an answer."],"op_end_div":["Hot n Cold","Arrange your dice so they go up, down, up, down (or down, up, down, up), on 3 puzzles."],"op_alt_ops":["Never Gonna Repeat You Up","Use 4 or more operators, never the same one twice in a row."],"op_plus_then_minus":["I Want to Get Off Mr. Bones's Wild Ride","Use +, -, +, - in that order."],"op_div_by_1":["Same as It Ever Was","Include /1 in an answer."],"op_mul_by_1":["Just the Way You Are","Include *1 in an answer."],"op_paren_party":["Inception: A Dream Within a Dream","Submit an expression with 3-deep nested parentheses (((...)))."],"op_pow_tower_any":["Tower of Sauron","Submit a chained power tower (like 2^2^2) in any expression."],"op_fact_fan_any":["Metal Gear Solid Alert (!)","Apply a factorial to a parenthesized group like (2+2)! in any expression."],"op_five_dim":["Interstellar Tesseract","Include ^5 in an answer."],"op_four_fact":["24K Magic","Include 4! in an answer, on 10 puzzles."],"op_end_minus1":["Cheaper by the Dozen","Solve 5 targets that divide evenly by 12."],"op_end_mul2":["A Slice of Pi","Use the dice 3, 1, 4 in that order."],"op_end_div2":["Hip to Be Square","Solve 5 targets that are perfect squares, 16 or higher."],"op_no_1s":["You Can't Sit With Us","Solve without using the die 1."],"op_prime_digits":["The Usual (Prime) Suspects","Solve a puzzle using only prime dice (2, 3, 5, 7)."],"op_high_rollers":["Vegas, Baby, Vegas!","Use only dice 4 or higher."],"op_consecutive_run":["One, Two, Five!","Use 4 different dice in a counting run, like 2, 3, 4, 5."],"op_sum_digits_20":["Do You Even Lift, Bro?","Use dice that add up to 25 or more."],"op_sum_digits_10":["Honey, I Shrunk the Dice","Use dice that add up to 10 or less."],"op_three_mul_div":["Math! Science! History!","Use at least 3 total * and / operators in an answer."],"op_exact_target_prime":["Prime Time, Optimus","Solve a puzzle whose target is a prime number over 50."],"op_exact_target_square":["Magic Johnson","Use the dice 3, 2 next to each other, in that order."],"goofy_neg_submit":["Under the Sea (Level)","Submit an answer below 0."],"goofy_huge_neg":["Sunken Place","Submit an answer below -100."],"double_it_next":["Double It and Give It to the Next Person","Submit an answer that is exactly double the target."],"blunder_clear_10":["Glass Case of Emotion","Hit Clear 10 times in a single session."],"blunder_clear_50":["Stop Trying to Make Fetch Happen","Hit Clear 50 times in a single session."],"blunder_q9_miss_3":["I'm Not Dead Yet!","Miss a puzzle 8 times, then solve it on your 9th try."],"blunder_golf_bogey_first":["Everybody Stay Calm!","Bogey hole 1 of an 18-hole Golf round."],"blunder_button_masher":["Confused Math Lady","Hit Clear or Backspace 50 times in one visit, then solve a puzzle."],"easy_3_streak":["Charlie Hustle","Use the dice 1, 4 next to each other, in that order."],"easy_galaxy_brain":["Galaxy Brain","Get it on your first try using ^, ! and parentheses."],"easy_hold_beer":["Hold My Beer","Use ^ and end your answer with !."],"easy_plus_1000_aura":["Toit!","Solve 50 puzzles in a row without a single wrong submission."],"easy_um_actually":["Um, Actually","Get it on your first try with *1 or /1 in your answer."],"easy_main_char":["Main Character Syndrome","Solve 3 Daily puzzles in a row on the first attempt."],"easy_goat":["Unbreakable","Solve 100 puzzles in a row with zero wrong submissions."],"easy_too_spicy":["Below Rock Bottom","Solve a target of -100 or lower."],"easy_one_punch":["True Story","Solve 20 puzzles on the first try (total)."],"easy_first_try_10_row":["You Know That's Right","Solve 10 puzzles in a row on the very first attempt."],"easy_no_backspace_25":["Unagi","Solve 25 puzzles on your first try without using Clear or Backspace."],"easy_quick_thinker":["Boom, Roasted","Get it on your first try within 5 seconds, on 3 puzzles."],"easy_all_ops_first":["Welcome to the Upside Down","Solve a target below 0 on your first try."],"easy_big_target_no_edit":["Negative, Ghost Rider","Solve a target below 0 without using Clear or Backspace."],"easy_daily_bread":["Let's Get This Bread","Get a Daily puzzle right with no wrong answers."],"easy_rev_first":["Bruton Gaster","Solve a !x0uQ (Reverse) puzzle on the first try."],"easy_rev_10":["Uno Reverse Card","Solve 10 !x0uQ (Reverse) puzzles total."],"easy_elite_10":["X-Men: Days of Future Past","Solve 10 Daily Mutator puzzles total."],"golf_bogey_bob":["Charles Barkley's Golf Swing","Finish an 18-hole Golf course with ALL bogeys (+1 on every hole)."],"golf_all_albatross":["Goose, I Am the Albatross","Finish an 18-hole Golf course with ALL albatrosses (-3 on every hole)."],"golf_all_eagle":["Fly, Eagles, Fly","Finish an 18-hole Golf course with ALL eagles (-2 on every hole)."],"golf_all_birdie":["The Birds","Finish an 18-hole Golf course with ALL birdies (-1 on every hole)."],"golf_round_minus_50":["Tiger Woods 2000 Masters","Score -50 or better in a single 18-hole Golf round."],"golf_round_minus_30":["Gold Jacket, Green Jacket, Who Gives a Hoot","Score -30 or better in a single 18-hole Golf round."],"golf_round_minus_20":["Are You Too Good for Your Home?!","Score -20 or better in a single 18-hole Golf round."],"golf_round_minus_10":["It's All in the Hips","Score -10 or better in a single 18-hole Golf round."],"golf_round_plus_18":["Forever Unclean!","Finish an 18-hole Golf round at +18 or worse."],"golf_front_nine":["They Had Us in the First Half","Finish the front 9 under par, then finish the back 9 over par."],"golf_cardio_only":["Average Joe's","Finish an 18-hole Golf round with zero Birdies, Eagles, or Albatrosses."],"golf_all_vibes":["The Full Monty","Score an albatross, eagle, birdie, par and bogey all in one round."],"golf_bunker":["I Don't Like Sand","Score 5 Bogeys in a row during a single Golf round."],"golf_jekyll_hyde":["Sometimes You Eat the Bear","Score an albatross and a bogey on two holes in a row."],"golf_bounce_back":["Parkour!","Score an Eagle (-2) immediately after a Bogey (+1)."],"golf_club_lake":["Boy, That Escalated Quickly","Bogey Holes 16, 17, and 18 in the same round."],"golf_eight_ball":["Outlook Not So Good","Finish an 18-hole Golf round at exactly +8."],"golf_double_bogey_energy":["Rainbow Road","Finish an 18-hole round with 10+ Bogeys."],"golf_fore":["Hello, Goodbye","Score a Bogey on Hole 1 and a Bogey on Hole 18 in the same round."],"golf_daily_albatross":["Rime of the Ancient Mariner","Score an Albatross (-3 or better) on a Daily Golf puzzle."],"golf_daily_eagle":["Lucky!","Score an Eagle (-2) on a Daily Golf puzzle."],"golf_daily_5":["Tap, Tap, Taparoo","Complete 5 Daily Golf puzzles."],"golf_back9_clean":["Closing Time","Play holes 10–18 with no bogeys."],"golf_front9_clean":["Here Comes the Sun","Play holes 1–9 with no bogeys."],"clk_1111":["When You Wish Upon a Star","Solve a puzzle at 11:11 (AM or PM)."],"clk_420":["1-2-3-4! I Declare a Math War!","Solve a puzzle at 12:34 (AM or PM)."],"clk_3am":["Oh Boy, 3 AM!","Solve a puzzle during the 3:00 AM hour."],"clk_night_owl":["Nothing Good Happens After 2 AM","Solve a puzzle between 2:00 AM and 4:59 AM."],"clk_cinderella":["Bibbidi-Bobbidi-Boo","Solve a puzzle between 11:55 PM and 12:05 AM."],"clk_lunch_bandit":["Who Ate Ross's Moist Maker?","Solve a Daily puzzle between 12:00 PM and 12:59 PM."],"clk_tgif":["Working for the Weekend","Solve a puzzle on a Friday evening after 5:00 PM."],"clk_fri13":["Jason Voorhees: Friday the 13th","Solve a puzzle on the 13th of any month."],"clk_buzzer_daily":["Damian Lillard: Dame Time","Solve a Daily puzzle after 11:00 PM local time."],"clk_touch_grass":["Welcome Back, Kotter","Come back after 3 or more days away and solve a puzzle."],"clk_chronically_online":["Touch Some Grass","Solve 100 puzzles in a single calendar day."],"clk_midnight_snack":["Cookie Monster After Hours","Solve 5 puzzles after 11:00 PM in one night."],"clk_halloween":["Spooky Scary Skeletons","Solve a puzzle on October 31, or one with a target of 31."],"clk_christmas":["Buddy the Elf: SANTA!","Solve a puzzle on December 25, or on a Sunday morning."],"clk_pi_day_date":["Life of Pi","Solve a puzzle on March 14, or at 3:14."],"timed_pb":["New High Score? What Does That Mean?","Beat your previous best time in a Timed Sprint."],"timed_clean":["Flawless Victory","Finish a Timed Sprint with zero wrong submissions."],"timed_sub60":["I Am Speed","Finish a 5-puzzle Timed Sprint in under 60 seconds."],"timed_photo_finish":["Vin Diesel: Winning's Winning","Finish a Timed Sprint within 2 seconds of your previous best time."],"mode_w100_50":["I Just Felt Like Running","Solve 10 puzzles in Qu0x! 100 (Weekly) during a single session."],"mode_w100_100":["I Can Do This All Day","Solve 25 puzzles in Qu0x! 100 (Weekly) during a single session."],"mode_all_dailies_day":["Denny's Grand Slam","Solve Regular Daily, !x0uQ, Mutator, and Daily Golf on the same day."],"ui_comic_hero":["I'm Just Drawn That Way","Switch to the Comic theme and solve a puzzle."],"ui_fantasy_quest":["Roll for Initiative","Switch to the Fantasy theme and solve a puzzle."],"meta_50_secret":["Her Hair Is So Big, It's Full of Secrets","Unlock 50 secret achievements."],"meta_150_secret":["MatPat: But Hey, That's Just a Theory!","Unlock 150 secret achievements."],"meta_200_secret":["Much Wow. Very Achieve.","Unlock 200 secret achievements."],"meta_512_all":["World's Best Boss","Unlock 500 total achievements."],"golf_par_course_meadows":["Follow the Yellow Brick Road","Finish 18 holes on Emerald Meadows at or under par."],"golf_par_course_casino":["Danny Ocean's Heist","Finish 18 holes on Royal Casino at or under par."],"golf_par_course_links":["How Far I'll Go","Finish 18 holes on Pebble Links at or under par."],"golf_par_course_highlands":["You Can Take Our Lives...","Finish 18 holes on Highland Heather at or under par."],"golf_par_course_canyon":["Ka-Chow! Radiator Springs","Finish 18 holes on Red Rock Canyon at or under par."],"golf_par_course_volcano":["The Floor Is Lava","Finish 18 holes on Caldera Crest at or under par."],"golf_par_course_skyline":["Friendly Neighborhood Golfer","Finish 18 holes on Metro Skyline at or under par."],"golf_par_course_atoll":["WIIILSOOON!","Finish 18 holes on Four-Die Atoll at or under par."],"golf_par_course_oasis":["A Whole New World","Finish 18 holes on Mirage Oasis at or under par."],"golf_par_course_glacier":["The Cold Never Bothered Me Anyway","Finish 18 holes on Frostbite Ridge at or under par."],"golf_par_course_zen":["Skadoosh!","Finish 18 holes on Bamboo Gardens at or under par."],"golf_par_course_graveyard":["Remember Me","Finish 18 holes on Reaper’s Graveyard at or under par."],"golf_par_course_savanna":["Hakuna Matata","Finish 18 holes on Serengeti Plains at or under par."],"golf_par_course_fjord":["Magnets, How Do They Work?","Finish 18 holes on Magnetic Poles at or under par."],"golf_par_course_dunes":["Lisan al-Gaib","Finish 18 holes on Sahara Dunes at or under par."],"golf_par_course_tundra":["Some People Are Worth Melting For","Finish 18 holes on Permafrost Peak at or under par."],"golf_par_course_cosmos":["Space Jam Session","Finish 18 holes on Astral Observatory at or under par."],"golf_par_course_bayou":["Get Out of My Swamp!","Finish 18 holes on Cypress Bayou at or under par."],"golf_par_course_harbor":["I'm the Captain Now","Finish 18 holes on Ironclad Harbor at or under par."],"golf_par_course_nebula":["Eee-va!","Finish 18 holes on Nebula Observatory at or under par."],"golf_par_course_citadel":["None Shall Pass","Finish 18 holes on Obsidian Citadel at or under par."],"golf_par_course_redwood":["Welcome to Endor","Finish 18 holes on Sequoia Grove at or under par."],"golf_par_course_alchemist":["Pull the Lever, Kronk!","Finish 18 holes on Alchemist Lab at or under par."],"golf_par_course_skeleton":["Why Is the Rum Gone?","Finish 18 holes on Skeleton Cove at or under par."],"golf_par_course_championship":["The Ocho World Champion","Finish 18 holes on Qu0x! National Championship at or under par."],"golf_underpar_10":["The Legend of Bagger Vance","Finish 10 different Golf courses at or under par."],"golf_underpar_15":["The Masters: Hello, Friends","Finish 15 different Golf courses at or under par."],"golf_underpar_25":["I Am Inevitable","Finish 25 different Golf courses at or under par."],"ww_donna":["Donna!!!!","Use 4 factorials in a row (!!!!)."],"ww_whats_next":["What's Next?","Solve a puzzle within 8 seconds of finishing the previous puzzle."],"ww_let_bartlet":["Let Bartlet Be Bartlet","Get it on your first try with 5 or more operators and parentheses marks, without Clear or Backspace."],"ww_big_block_cheese":["Big Block of Cheese Day","Solve with 2 or more + signs on a Wednesday, or play on January 26."],"ww_the_jackal":["The Jackal","Solve a Daily or !x0uQ puzzle on the first try in under 15 seconds."],"ww_toby_ball":["Toby's Rubber Ball","Use Clear or Backspace 5 or more times and still get it on your first try."],"ww_18th_potomac":["18th and Potomac","Solve a target of 18 using both - and /."],"ww_two_gunmen":["In the Shadow of Two Gunmen","Solve a target of 100 or higher using two exponents or two separate factorials."],"ww_galileo_v":["Galileo V","Solve a target over 100 divisible by 5, using a 5."],"ww_20_hours":["20 Hours in America","Solve a puzzle between 8 PM and 9 PM, or solve 20 in Timed or Countdown."],"monk_heres_what_happened":["Here's What Happened","Solve Weekly 100 targets 1 through 10 in exact ascending order."],"monk_gift_and_curse":["Wipe! Wipe! Wipe!","Solve Weekly 100 targets 1 through 25 in exact ascending order."],"monk_wipe_wipe_wipe":["It's a Gift... and a Curse","Solve all 100 Weekly 100 targets in exact order from 1 to 100."],"monk_ten_obsessed":["You'll Thank Me Later","Submit an answer that is 100 or higher and ends in 0."],"monk_clear_once":["Men in Black Neuralyzer","Hit Clear at least once, then solve with no wrong answers."],"inc_no_capes":["No Capes!","Solve a target over 40 without parentheses, ^ or !."],"inc_syndrome":["When Everyone's Super...","Record 5 or more Eagles/Albatrosses in a single 18-hole Golf round."],"inc_jack_jack":["Seven Nation Army","Solve 3 targets that are multiples of 7 and at least 70 away from 0."],"pix_coco_guitar":["Lose Yourself (in 6 Seconds)","Solve a puzzle in under 6 seconds using 2+ different operators."],"pix_coco_marigold":["Un Poco Loco","Use +, *, and ! together in a single answer."],"pix_rat_anyone":["Anyone Can Cook","Use 5 different die values."],"pix_rat_ego":["Nailed It!","Score a Birdie or better on a Daily Golf puzzle on attempt 1."],"dis_mulan_down_to_business":["Let's Get Down to Business","Solve a Timed or Countdown puzzle in under 7 seconds."],"dis_aladdin_street_rat":["Riffraff! Street Rat!","Solve a target of 30 or less using only - and /."],"dis_lk_scar":["Be Prepared","Wait at least 1 minute, then get it on your first try without Clear or Backspace."],"dis_moana_welcome":["You're Welcome!","Solve a target from 50 to 99 without using Clear or Backspace."],"dis_moana_shiny":["Chasing Maris '61","Use the dice 6, 1 next to each other, in that order."],"pix_mi_2319":["We Have a 23-19!","Solve a target of 23 or 19."],"pix_nemo_swimming":["Joe DiMaggio's Streak","Use the dice 5, 6 next to each other, in that order."],"pix_nemo_mine":["Mine! Mine! Mine!","Use the digit 3 at least twice in a single answer."],"pix_up_squirrel":["SQUIRREL!","Take 60 seconds or longer to solve a single puzzle."],"pix_up_adventure":["Adventure Is Out There!","Solve a Campaign puzzle using ^ or !."],"bway_ham_shot":["I Am Not Throwing Away My Shot","Solve 6 puzzles in a row on the very first attempt."],"bway_ham_wait":["The Room Where It Happens","Spend 20 to 45 seconds, then get it on your first try, on 3 puzzles."],"bway_ham_nonstop":["Non-Stop","Solve 15 puzzles in a single session."],"bway_wicked_gravity":["Defying Gravity","Solve a target over 200 using ^ and no /."],"bway_wicked_popular":["Popular","Solve a target under 50 using only + and *."],"bway_wicked_good":["I Walk the Line","Every pair of neighboring dice must differ by 1 or less."],"bway_lesmis_24601":["24601","Submit an answer of 246, or one of 24,601 or higher."],"bway_lesmis_oneday":["One Day More","Solve a puzzle between 11:00 PM and 11:59 PM."],"bway_phantom_music":["The Music of the Night","Solve a puzzle between 9:00 PM and 10:59 PM."],"bway_chi_razzle":["Razzle Dazzle","Use 4+ total * and ^ operators in a single answer."],"bway_lsoh_feed":["Feed Me, Seymour!","Solve 3 puzzles in a row, each with a bigger target than the last."],"bway_news_seize":["Seize the Day","Solve a Daily puzzle before 9:00 AM local time."],"bway_hades_waydown":["Way Down Hadestown","Submit an expression evaluating to -50 or lower."],"bway_sor_stick":["Stick It to the Man","Solve a puzzle using ! without using + or -."],"mov_sky_hero":["Sidekick? No, HERO!","Score an Eagle (-2) or better on any 18-hole Golf hole."],"mov_anch_60":["60% of the Time, It Works Every Time","Solve 3 targets that divide evenly by 60."],"mov_anch_ron":["I'm Kind of a Big Deal","Solve a target of 200 or higher with no wrong answers and no Clear or Backspace."],"mov_anch_classy":["Stay Classy","Finish an 18-hole Golf round with at least 6 Birdies."],"mov_db_bold":["That's a Bold Strategy, Cotton","Use both ! and / in the same answer on attempt 1."],"mov_db_globo":["Multiplicity","Solve using three or more * signs without any /."],"snl_dsp_questions":["60 Minutes","Solve between 58 and 62 seconds after the puzzle loads."],"mov_sb_boats":["Boats 'N Hoes","Solve a Sandbox or Weekly 100 target of 69, 88, or 90+."],"mov_sb_prestige":["Prestige Worldwide","Solve a puzzle in 6 different game modes total."],"mov_zoo_ants":["A Center for Ants?!","Solve a puzzle with a target of 5 or less."],"mov_zoo_bluesteel":["Miracle on 34th Street","Use the dice 3, 4 next to each other, in that order."],"tv_b99_title":["Title of Your Sex Tape","Solve a target of 69, or use ! or ^ and solve within 4 seconds."],"tv_comm_troy_abed":["Troy and Abed in the Morning!","Solve a puzzle between 8:00 AM and 9:59 AM."],"tv_comm_paintball":["Modern Warfare","Complete a 5-puzzle Timed Sprint with zero misses."],"tv_tl_barbecue":["Lucky Number Slevin","Solve a target ending in 7 on your very first attempt."],"tv_tl_futbol":["Positive Mental Attitude","Solve 3 puzzles in a row using both + and *."],"tv_sc_fold_cheese":["Just Fold It In!","Put both + and - inside the same parentheses."],"tv_sc_best_wishes":["It's Five O'Clock Somewhere","Solve a puzzle during the 5:00 PM–6:59 PM hour."],"tv_sc_bebeh":["The Bébé","Solve a target of 3 or less."],"tv_pr_calc_zone":["Calzone Zone","Solve using at least 2 divisions (/) and 1 addition (+)."],"tv_pr_get_on_feet":["Get On Your Feet!","Score a Birdie or better immediately after scoring a Par or worse in Golf."],"math_two_pows_no_mul":["Don't Get Them Wet!","Use 2+ ^ operators and zero * in an answer, on 3 puzzles."],"math_pow_of_fact":["I See Sixth People","Make a 6 your final die."],"math_fact_of_pow":["Tenet","Solve a 2- or 3-digit target that reads the same backwards."],"math_all_three_big":["You're Gonna Need a Bigger Boat","Use * and ^ on a target beyond 120 or below -120, on 3 puzzles."],"math_len_5_less":["Sum 41","Use the dice 4, 1 next to each other, in that order."],"math_ends_fact":["His Airness","Use the dice 2, 3 next to each other, in that order."],"math_starts_paren":["Parenthood","Start your answer with a parenthesis and end it with a die."],"math_ends_pow3":["Larry Legend","Use the dice 3, 3 next to each other, in that order."],"math_ends_plus3":["R-E-L-A-X","Use the dice 1, 2 next to each other, in that order."],"math_ends_minus2":["Full House","Use three of one die value and two of another."],"math_ends_mul3":["Started from the Bottom, Now We're Here","Your first die must be 1 and your last die 6."],"math_target_cube":["Noah's Ark","Use two separate pairs of matching dice, each pair side by side."],"math_target_pow2":["The Odd Couple","Alternate odd and even dice the whole way across."],"math_target_fib":["The Da Vinci Code","Solve a target of 13, 21, 34, 55, 89, 144 or 233."],"math_target_mult11":["The Parent Trap","Solve a 2-digit target with matching digits (22, 33 and so on)."],"math_target_over_300":["This. Is. MATH!","Solve a target of 300 or higher."],"math_no_2s":["The Price Is Right","Solve a target equal to the sum of your dice."],"math_three_5s":["Mambo No. 5","Use three or more 5s in an answer."],"math_three_4s":["Fantastic Four","Use three or more 4s in an answer."],"math_three_3s":["Three Little Birds","Use three or more 3s in an answer."],"math_three_2s":["Two and a Half Men","Use three or more 2s in an answer."],"math_div_chain":["The Parting of the Red Sea","Use / twice, with no + or -."],"math_q9_all_high":["Top Gun","In Qu0x9, use two dice that are 7, 8 or 9."],"math_q9_use_9":["Nine Inch Nails","In Qu0x9, solve a target over 100 using a 9."],"math_implicit_mul":["Do You Feel Lucky, Punk?","Use two 4s side by side, on 3 puzzles."],"num_49":["San Francisco 49ers","In Qu0x9, use the dice 4, 9 next to each other, in that order."],"camp_clear_5":["Take Five","Clear 5 Campaign levels."],"camp_clear_15":["Just Keep Swimming","Clear 15 Campaign levels."],"camp_clear_75":["Are We There Yet?","Clear 75 Campaign levels."],"camp_clear_250":["The Oregon Trail","Clear 250 Campaign levels."],"qu0x9_clear_5":["A Little Bit of Nine in My Life","Clear 5 Qu0x9 levels."],"qu0x9_clear_15":["Nein! Nein! Nein!","Clear 15 Qu0x9 levels."],"qu0x9_clear_75":["Seventy-Five Shades of Nine","Clear 75 Qu0x9 levels."],"daily_solve_3":["Three's Company","Solve 3 Daily puzzles."],"daily_solve_15":["15 Going on 30","Solve 15 Daily puzzles."],"daily_solve_30":["30 Days of Night","Solve 30 Daily puzzles."],"daily_solve_500":["(500) Days of Summer","Solve 500 Daily puzzles."],"weekly100_prog_1":["That Still Only Counts as One!","Reach 1/100 in Qu0x! 100 (Weekly)."],"weekly100_prog_5":["Five Nights at Qu0x!'s","Reach 5/100 in Qu0x! 100 (Weekly)."],"weekly100_prog_33":["Pippen's 33","Reach 33/100 in Qu0x! 100 (Weekly)."],"weekly100_full_1":["Like No One Ever Was","Complete 100/100 in a full Weekly 100 board."],"timed_solve_1":["Tick Tock Goes the Croc","Solve your very first puzzle in Timed mode."],"timed_solve_10":["Ten Points to Gryffindor!","Solve 10 puzzles in Timed mode."],"timed_solve_35":["Quick Draw McGraw","Solve 35 puzzles in Timed mode."],"timed_solve_250":["I've Come to Bargain (for Time)","Solve 250 puzzles in Timed mode."],"countdown_5":["Failure Is Not an Option","Solve 5 puzzles in a single Countdown run."],"countdown_10":["Ten Things I Hate About You","Solve 10 puzzles in a single Countdown run."],"countdown_15":["Fifteen Minutes of Flame","Solve 15 puzzles in a single Countdown run."],"countdown_40":["40-Year-Old Calculator","Solve 40 puzzles in a single Countdown run."],"golf_course_2":["Round Two... Fight!","Complete 2 full 18-hole Golf rounds."],"golf_course_20":["Noonan!","Complete 20 full 18-hole Golf rounds."],"math_solve_5":["High Five! Very Nice!","Solve 5 total puzzles across all modes."],"math_solve_15":["Friends Don't Lie About Math","Solve 15 total puzzles across all modes."],"math_solve_250":["Mathletes, Assemble","Solve 250 total puzzles across all modes."],"meta_600_all":["We're Not Worthy!","Unlock 600 total achievements."],"meta_700_all":["We Are the Champions","Unlock 700 total achievements."],"mov_vb_give_it_ten":["Studio 54","Use the dice 5, 4 next to each other, in that order."],"mov_vb_oop_de_oop":["Divide and Conquer","Solve a puzzle using both / and ^ in the same answer."],"mov_vb_just_football":["It's just football.","Solve a target of 7, 14, 21 or 28 using only + and *."],"mov_mg_get_in_loser":["Get in loser, we're going shopping.","Solve 4 puzzles in one visit, in at least 2 game modes."],"mov_mg_october_3rd":["It's October 3rd.","Solve a puzzle on October 3, or one with a target of 103."],"mov_mg_cool_mom":["Cool as a Cucumber","Solve an Elite or Daily puzzle without using Clear or Backspace."],"mov_mg_already_raining":["There's a 30% chance that it's already raining.","Solve a positive target divisible by 30."],"mov_stm_chew_secret":["Chew like you have a secret.","Unlock 75 total secret achievements."],"mov_stm_first_string":["You're first string, Hastings!","Solve without using the dies 1 or 2."],"mov_stm_illyria":["Welcome to Illyria!","Solve a puzzle in !x0uQ (Reverse) mode with no Clear or Backspace."],"mov_bttf_heavy":["This is heavy.","Solve a target of 200 or higher using dice that add up to 22 or more."],"mov_bttf_tree":["Make like a tree and get outta here.","Solve a puzzle in under 4 seconds with no Clear or Backspace."],"mov_bttf_density":["Revolution 9","Solve a multiple of 9 that is 90 or higher."],"mov_bttf_clock_tower":["Save the clock tower!","Solve in Countdown with under 10 seconds left, or at 4 minutes past any hour."],"mov_sky_ron_wilson":["I'm Ron Wilson, bus driver!","Solve a target of 88 or higher within 15 seconds."],"mov_sky_i_glow":["Double Nickel","Use two 5s side by side."],"mov_sky_i_melt":["I melt!","Get an error message on a puzzle, then solve it."],"mov_sky_welcome":["Welcome to Sky High!","Solve a target of 100 or higher in Campaign mode."],"mov_mulan_stone_dragon":["I am the great stone dragon!","Solve a target over 150 using 4! or 5!."],"mov_mulan_not_lizard":["Kevin Durant: Easy Money Sniper","Use the dice 3, 5 next to each other, in that order."],"mov_mulan_mountain":["No matter how the wind howls, the mountain cannot bow to it.","Complete an 18-hole Golf round with no hole worse than Bogey (+1)."],"meta_750_all":["Avengers: Endgame","Unlock every other achievement in the game!"],"n_are_we_there_yet_donkey_v2":["That'll Do, Donkey","Solve a puzzle where you spend at least 50 seconds on it and you use your dice from largest to smallest, left to right."],"n_i_am_speed_95":["Rust-eze 95","Solve a target of 95."],"n_february_29th_leap_day":["Leap Day William","Solve a target of 29."],"n_the_44th_president":["Yes We Can","Solve a target of 44."],"n_5_4_3_2_1_blast_off":["Ground Control to Major Tom","Solve a puzzle where you use the dice 5, 4, 3, 2, 1 side by side in that order."],"n_the_golden_ratio_1_618":["Donald in Mathmagic Land","Solve a puzzle in Qu0x9 where you use the dice 1, 6, 1, 8 side by side in that order."],"n_euler_s_number_e_2_718":["Mathematical!","Solve a puzzle in Qu0x9 where you use the dice 2, 7, 1, 8 side by side in that order."],"n_212_degrees_boiling_point":["Empire State of Mind","Solve a puzzle where you use the dice 2, 1, 2 side by side in that order."],"n_a_gross_of_eggs":["Eww, David","Solve a target of 144."],"n_dial_112_for_emergency":["Peaches & Cream","Solve a target of 112."],"n_dirty_thirty":["Thirty Seconds to Mars","Solve a target of 30."],"n_12_25_all_is_bright":["All I Want for Christmas Is You","Solve a puzzle where you use the dice 1, 2, 2, 5 side by side in that order."],"n_2_14_be_mine":["I Choo-Choo-Choose You","Solve a puzzle where you use the dice 2, 1, 4 side by side in that order."]};
+const ACH_TEXT = {"camp_clear_1":["Hey You, You're Finally Awake","Clear 1 Campaign level."],"camp_clear_10":["I'm Going on an Adventure!","Clear 10 Campaign levels."],"camp_clear_25":["You're a Wizard, Harry","Clear 25 Campaign levels."],"camp_clear_50":["This Is the Way","Clear 50 Campaign levels."],"camp_clear_100":["Keeping It 100","Clear 100 Campaign levels."],"camp_clear_200":["To Infinity and Beyond!","Clear 200 Campaign levels."],"camp_clear_300":["Run, Forrest, Run!","Clear 300 Campaign levels."],"camp_clear_400":["There and Back Again","Clear 400 Campaign levels."],"camp_clear_500":["Whoa-oh, Living on a Prayer","Clear 500 Campaign levels."],"camp_clear_600":["We're Not in Kansas Anymore","Clear 600 Campaign levels."],"camp_clear_700":["Are You Not Entertained?","Clear 700 Campaign levels."],"camp_clear_800":["Clear Eyes, 800 Levels","Clear 800 Campaign levels."],"camp_clear_1000":["The Limit Does Not Exist!","Clear 1000 Campaign levels."],"qu0x9_clear_1":["NINE-NINE!","In Qu0x9, place two 9s next to each other."],"qu0x9_clear_10":["Dressed to the Nines","Clear 10 Qu0x9 levels."],"qu0x9_clear_25":["Plan 9 from Outer Space","Clear 25 Qu0x9 levels."],"qu0x9_clear_50":["Cloud Nine","Clear 50 Qu0x9 levels."],"qu0x9_clear_150":["Nine Rings for Mortal Men","Clear 150 Qu0x9 levels."],"qu0x9_clear_200":["Get to the Choppa!","Clear 200 Qu0x9 levels."],"qu0x9_clear_300":["9 to 5","Clear 300 Qu0x9 levels."],"qu0x9_clear_400":["The Whole Nine Yards","Clear 400 Qu0x9 levels."],"qu0x9_clear_500":["Platform 9 and 3/4","Clear 500 Qu0x9 levels."],"qu0x9_clear_600":["Nine Lives, No Regrets","Clear 600 Qu0x9 levels."],"qu0x9_clear_700":["Ocean's Nine","Clear 700 Qu0x9 levels."],"qu0x9_clear_800":["Deep Space Nine","Clear 800 Qu0x9 levels."],"qu0x9_clear_900":["A Stitch in Time Saves Nine","Clear 900 Qu0x9 levels."],"qu0x9_clear_1000":["Lord of the Nines","Clear 1000 Qu0x9 levels."],"daily_solve_1":["Groundhog Day","Solve 1 puzzle in any of the 4 daily games."],"daily_solve_5":["Good Morning, Vietnam!","Solve 5 daily puzzles, counting all 4 daily games."],"daily_solve_10":["Pineapple Sighting","Solve 10 daily puzzles, counting all 4 daily games."],"daily_solve_50":["50 First Dates","Solve 50 daily puzzles, counting all 4 daily games."],"daily_solve_75":["Good Morning, and Good Night","Solve 75 daily puzzles, counting all 4 daily games."],"daily_solve_200":["It's Been 84 Years","Solve 200 daily puzzles, counting all 4 daily games."],"daily_streak_3":["Three Amigos","Reach a Daily Streak of 3 days."],"daily_streak_7":["It's Been One Week","Reach a Daily Streak of 7 days."],"daily_streak_14":["Two Weeks! TWO WEEKS!","Reach a Daily Streak of 14 days."],"daily_streak_21":["21 Jump Street","Reach a Daily Streak of 21 days."],"daily_streak_30":["30 Rock","Reach a Daily Streak of 30 days."],"daily_streak_60":["Sixty Days Fiancé","Reach a Daily Streak of 60 days."],"daily_streak_75":["Diamond Hands","Reach a Daily Streak of 75 days."],"daily_streak_100":["I Am Beyoncé, Always","Reach a Daily Streak of 100 days."],"daily_streak_365":["Around the World in 365 Days","Reach a Daily Streak of 365 days."],"weekly100_prog_10":["Ben 10","Reach 10/100 in Qu0x! 100 (Weekly)."],"weekly100_prog_25":["Quarter Pounder with Cheese","Reach 25/100 in Qu0x! 100 (Weekly)."],"weekly100_prog_50":["Fifty-Fifty Lifeline","Reach 50/100 in Qu0x! 100 (Weekly)."],"weekly100_prog_75":["Third Quarter Quell","Reach 75/100 in Qu0x! 100 (Weekly)."],"weekly100_prog_90":["Over 90% Power Level","Reach 90/100 in Qu0x! 100 (Weekly)."],"weekly100_full_3":["Hat Trick Swayze","Complete 100/100 in 3 different Weekly 100 boards."],"weekly100_full_10":["God of Thunder","Complete 100/100 in 10 different Weekly 100 boards."],"golf_course_1":["Just Tap It In","Complete 1 full 18-hole Golf round."],"golf_course_3":["Tin Cup","Complete 3 full 18-hole Golf rounds."],"golf_course_5":["Caddyshack VIP","Complete 5 full 18-hole Golf rounds."],"golf_course_25":["A Tradition Unlike Any Other","Complete 25 full 18-hole Golf rounds."],"golf_course_50":["Dad, It's Been Six Hours","Complete 50 full 18-hole Golf rounds."],"golf_albatross_1":["African or European?","Score 1 total Albatross in Golf."],"golf_albatross_5":["Moltres Rising","Score 5 total Albatrosses in Golf."],"golf_albatross_25":["Ho-Oh of the Links","Score 25 total Albatrosses in Golf."],"golf_eagle_1":["The Eagles Are Coming!","Score 1 total Eagle in Golf."],"golf_eagle_5":["Eaaagle!","Score 5 total Eagles in Golf."],"golf_eagle_25":["Captain Falcon","Score 25 total Eagles in Golf."],"golf_birdie_1":["Angry Birds","Score 1 total Birdie in Golf."],"golf_birdie_5":["Kevin's a Girl?!","Score 5 total Birdies in Golf."],"golf_birdie_25":["Sweet Dee's Favorite","Score 25 total Birdies in Golf."],"golf_par_5":["Ron Swanson Approved","Score 5 total Pars in Golf."],"golf_par_25":["Welcome! Everything Is Fine.","Score 25 total Pars in Golf."],"golf_bogey_1":["This Aggression Will Not Stand, Man","Score 1 total Bogey in Golf."],"golf_bogey_5":["You're in My World Now, Grandma","Score 5 total Bogeys in Golf."],"golf_bogey_25":["I Hate This Place!","Score 25 total Bogeys in Golf."],"math_solve_1":["First Blood","Solve 1 total puzzle across all modes."],"math_solve_10":["Count von Count","Solve 10 total puzzles across all modes."],"math_solve_25":["Good Will Hunting","Solve 25 total puzzles across all modes."],"math_solve_50":["So You Agree? You're Really Smart?","Solve 50 total puzzles across all modes."],"math_solve_100":["You Miss 100% of the Shots","Solve 100 total puzzles across all modes."],"math_solve_200":["Pop! Pop!","Solve 200 total puzzles across all modes."],"math_solve_300":["Definitely 300. Definitely.","Solve 300 total puzzles across all modes."],"math_solve_750":["Dexter's Laboratory","Solve 750 total puzzles across all modes."],"math_solve_1000":["Big Brain Time","Solve 1000 total puzzles across all modes."],"math_solve_1500":["Sherlock's Mind Palace","Solve 1500 total puzzles across all modes."],"math_solve_2000":["Tony Stark Built This in a Cave","Solve 2000 total puzzles across all modes."],"math_solve_3000":["Megamind","Solve 3000 total puzzles across all modes."],"math_solve_5000":["Legends Never Die","Solve 5000 total puzzles across all modes."],"timed_solve_5":["Fast & Furious","Solve 5 puzzles in Timed mode."],"timed_solve_15":["2 Fast 2 Furious","Solve 15 puzzles in Timed mode."],"timed_solve_25":["Tokyo Drift","Solve 25 puzzles in Timed mode."],"timed_solve_50":["Ricky Bobby: Shake & Bake","Solve 50 puzzles in Timed mode."],"timed_solve_75":["Speed Racer","Solve 75 puzzles in Timed mode."],"timed_solve_100":["Lightning McQueen","Solve 100 puzzles in Timed mode."],"timed_solve_150":["Sonic the Hedgehog","Solve 150 puzzles in Timed mode."],"timed_solve_200":["Road Runner: Meep Meep","Solve 200 puzzles in Timed mode."],"timed_solve_300":["Dash Parr","Solve 300 puzzles in Timed mode."],"timed_solve_400":["Doctor Who: Time Lord","Solve 400 puzzles in Timed mode."],"timed_solve_500":["The Flash","Solve 500 puzzles in Timed mode."],"timed_solve_750":["Time Is a Flat Circle","Solve 750 puzzles in Timed mode."],"timed_solve_1000":["Millennium Falcon Kessel Run","Solve 1000 puzzles in Timed mode."],"timed_solve_1500":["Ludicrous Speed!","Solve 1500 puzzles in Timed mode."],"countdown_25":["The Final Countdown","Solve 25 puzzles in a single Countdown run."],"countdown_50":["24: Jack Bauer Mode","Solve 50 puzzles in a single Countdown run."],"countdown_75":["Majora's Mask: Dawn of the Final Day","Solve 75 puzzles in a single Countdown run."],"countdown_100":["Wait for iiiiit!","Solve 100 puzzles in a single Countdown run."],"pop_friends_break":["We Were on a Break!","End one group in parentheses and start the next with the same die, like (2+3)*(3+1)."],"pop_friends_pivot":["PIVOT! Then Solve","Hit Clear at least 3 times on a single puzzle, then solve it."],"pop_friends_how_you_doin":["How You Doin'?","Get the first puzzle of your visit right on the first try."],"pop_friends_could_this_be":["Could This Target BE Any Smaller?","Solve a target of 15 or lower on your first try, without using Clear or Backspace."],"pop_friends_joey_food":["Joey Doesn't Share (or Divide)","Solve a target over 100 without using /."],"pop_friends_moo_point":["It's a Moo Point","Include two different steps that change nothing, such as *1, /1, ^1 or d-d."],"pop_friends_im_fine":["I'm FINE!","Break a streak of 10 or more with a miss, then get the very next puzzle on your first try."],"pop_friends_the_one":["The One Under Par","Finish an 18-hole Golf round under par."],"pop_office_parkour":["Snip Snap Snip Snap","In one Golf round, score a birdie or better right after a bogey, 3 times."],"pop_office_bears_beets":["What Is This, a Crossover Episode?","Solve puzzles in 3 different game modes in one visit."],"pop_office_identity_theft":["Identity Theft Is Not a Joke, Jim!","Use the same die value 3 or more times."],"pop_office_twss":["That's What She Said","Solve with an answer that is 20 characters or longer."],"pop_office_scotts_tots":["Scott's Tots","Be under par when you start hole 18, then finish the round over par."],"pop_office_pretzel_day":["These Pretzels Are Making Me Thirsty","Solve on a Friday between 12 PM and 5 PM, or on April 26."],"pop_office_start_sentence":["Sometimes I'll Start a Sentence...","Hit Clear or Backspace 10 or more times on one puzzle, then solve it."],"pop_office_tlm":["Threat Level Midnight","Solve a puzzle between midnight and 1 AM."],"pop_office_dundie":["You've Earned a Dundie","Unlock 100 total achievements."],"pop_game_secret_everybody":["It's a Secret to Everybody","Unlock your first secret achievement."],"pop_game_barrel_roll":["Do a Barrel Roll!","Submit an answer that reads the same forwards and backwards."],"pop_game_konami":["Up Up Down Down...","Enter the Konami Code (↑↑↓↓←→←→BA), or on a phone swipe it and tap twice."],"pop_game_hey_listen":["Hey! Listen!","Open Rules or switch themes 5 times in one visit."],"pop_game_cake_lie":["The Cake Is a Lie","Submit an answer that equals 0 when the target isn’t 0."],"pop_game_you_died":["You Died","Submit an answer too big or too broken to calculate (overflow or infinity)."],"pop_game_finish_him":["Finish Him!","Score an albatross (3 under) on hole 18 in Golf."],"pop_game_pokemon":["Thanos Snap","Solve 3 targets that are exactly half the sum of your dice."],"pop_game_sus":["Sus","Submit the negative of the target (-24 when the target is 24)."],"pop_game_blue_shell":["Blue Shell","Bogey hole 18 while you are under par for the round."],"pop_game_1up":["1-Up","Solve with an answer that ends in +1."],"pop_game_halo":["Double Rainbow","Solve 3 targets that are exactly double the sum of your dice."],"pop_game_another_castle":["Sorry, Our Princess Is in Another Castle","Miss by exactly 1 on your first try, then get it on your second."],"pop_game_praise_sun":["Praise the Sun!","Solve a puzzle between 6 AM and 8 AM."],"pop_game_all_base":["All Your Base Are Belong to Us","Switch to the GameBoy or Terminal theme, then solve a puzzle."],"pop_game_fus_ro_dah":["Fus Ro Dah!","Use 3 or more factorials (!) in one answer."],"pop_game_gotta_go_fast":["Gotta Go Fast","Finish a 5-puzzle Timed Sprint in under 35 seconds."],"pop_game_tetris":["Boom! Tetris for Jeff!","Get 4 puzzles in a row on your first try in Timed or Countdown."],"pop_game_what_a_save":["What a Save!","In Golf, bogey hole 17, then score a birdie or better on hole 18."],"pop_game_victory_royale":["Victory Royale","Finish an 18-hole Golf round with no bogeys."],"pop_game_speedrun_wr":["Any% World Record","Solve a puzzle within 3 seconds."],"pop_game_npc_energy":["NPC Energy","Score 6 pars in a row in one Golf round."],"pop_game_final_boss":["Why Do I Hear Boss Music?","Solve a target of 275 or higher."],"pop_game_double_jump":["Double Jump!!","Use a double factorial (!!)."],"pop_game_critical_hit":["It's Super Effective!","Solve a target over 150 on your first try, using ^."],"pop_game_dark_mode":["What About That Shadowy Place?","Switch to the Dark theme and solve a puzzle."],"pop_game_platinum":["My Precious","Unlock 400 total achievements."],"pop_sw_order66":["Execute Order 66","Solve a target of 66."],"pop_sw_odds":["Never Tell Me the Odds","Use only odd dice (1, 3, 5, 7, 9)."],"pop_sw_power":["UNLIMITED POWER!","Use ^ as your only operator."],"pop_sw_high_ground":["I Have the High Ground","Solve a target over 250 on your first try."],"pop_sw_may4":["May the 4th Be With You","Solve a puzzle on May 4, or use four 4s."],"pop_lotr_simply":["One Does Not Simply...","Solve a target over 120 with no parentheses."],"pop_lotr_shall_not_pass":["Don't Divide by Zero, Morty!","Try to divide by zero."],"pop_lotr_second_breakfast":["Second Breakfast","Solve 2 puzzles between 8 AM and 11 AM on one morning."],"pop_lotr_precious":["One Op to Rule Them All","Use only one kind of operator."],"pop_lotr_my_axe":["And My Axe!","Use +, -, * and / all in one answer."],"pop_simp_doh":["Be a Goldfish","Submit your very first wrong answer."],"pop_simp_flanders":["Okily Dokily, Even Steven","Finish an 18-hole Golf round at exactly even par."],"pop_simp_cromulent":["A Perfectly Cromulent Equation","Solve a 3-digit target with no parentheses."],"pop_simp_monorail":["Monorail!","Use the same operator 3 times in one answer, like a+b+c+d."],"pop_sein_serenity":["Serenity Now!","Hit Clear 5 times on one puzzle before submitting anything."],"pop_sein_festivus":["Festivus for the Rest of Us","Solve a puzzle on December 23, or one whose target is 23."],"pop_sein_domain":["Gold, Jerry! Gold!","Solve 25 puzzles in a row with no wrong answers."],"pop_bb_cook":["Let Him Cook","Solve 15 puzzles in a row without a mistake."],"pop_bb_science":["Yeah, Science!","Use a negative or fraction exponent, like ^(1/2)."],"pop_bb_knocks":["I Am the One Who Knocks","Clear 5 Campaign or Qu0x9 levels in a row, each on your first try."],"pop_pr_treat":["Treat Yo' Self","Solve a puzzle on October 13, or unlock 5 achievements in one day."],"pop_pr_literally":["Literally.","Solve a target of 100."],"pop_pr_duke_silver":["Duke Silver","Solve a puzzle between 1 AM and 3 AM."],"pop_bttf_88":["88 Miles Per Hour!","Solve a target of 88."],"pop_bttf_121":["1.21 Gigawatts!","Solve a target of 121."],"pop_matrix_spoon":["I Don't Need It!","Use 3 or more operators and no parentheses."],"pop_jp_clever_girl":["Yo Dawg, I Heard You Like Parentheses","Put parentheses inside parentheses."],"pop_mp_scratch":["'Tis But a Scratch","Submit an answer off by exactly 1."],"pop_ad_banana":["There's Always Money in the Banana Stand","Solve a target of 250."],"pop_iasip_pepe":["Pepe Silvia","Use 3 or more pairs of parentheses and a factorial (!) in one answer."],"pop_iasip_implication":["I've Heard It Both Ways","Use ^ twice in one answer."],"pop_hg_happy":["Happy Gilmore","Score 3 albatrosses in one 18-hole Golf round."],"pop_hg_shooter":["Shooter McGavin's Finger Guns","Score 3 eagles in a row in one Golf round."],"pop_caddy_cinderella":["Cinderella Story","Be over par after the front 9, then finish the 18-hole round under par."],"pop_shrek_layers":["Ogres Have Layers","Use 3 or more pairs of parentheses."],"pop_mg_wednesday":["On Wednesdays We Wear Pink","Solve a puzzle on a Wednesday."],"pop_step_activities":["So Much Room for Activities!","Solve a puzzle in Sandbox."],"pop_b99_noice":["Cool Cool Cool Cool Cool","Solve 5 puzzles in a row with no wrong answers."],"pop_comm_six_seasons":["Six Seasons and a (1) Movie","Use both a 6 and a 1."],"pop_lasso_believe":["BELIEVE","Solve a Daily puzzle on your 3rd try or later."],"pop_futurama_bite":["Orange Is the New Pink","Switch themes 3 times."],"pop_rm_wubba":["Everything Bagel","Use +, -, *, /, ^ and ! all in one answer."],"pop_lebowski_abides":["The Dude Abides","Make 12 or more pars in one 18-hole Golf round."],"pop_fight_club":["First Rule of Qu0x! Club","Unlock 25 secret achievements."],"pop_forrest_box":["Life Is Like a Box of Chocolates","Play 5 different game modes."],"pop_term_be_back":["I'll Be Back","Play on 2 different days."],"pop_thanos_balance":["Plus-Minus, as All Things Should Be","Use + and - the same number of times, at least twice each."],"pop_sparta_300":["This Is Sparta!","Solve a target of 300."],"num_777":["Jackie Robinson","Use the dice 4, 2 next to each other, in that order."],"num_404":["Error 404: Target Not Found","Solve a target of 404."],"num_42":["Don't Panic","Solve a target of 42."],"num_314":["Sweet, Sweet Pi","Solve a target of 314."],"num_67":["Six Seven","In Qu0x9, use the dice 6, 7 next to each other, in that order."],"num_21":["What's 9 + 10?","Solve a target of 21."],"num_24":["Mamba Out","Solve a target of 24."],"num_911":["911 What's Your Emergency","In Qu0x9, use the dice 9, 1, 1 next to each other, in that order."],"num_747":["Cleared for Takeoff","In Qu0x9, use the dice 7, 4, 7 next to each other, in that order."],"num_350":["Tree Fiddy","Solve a target of 350."],"num_1984":["Mmm... Donuts (Hole in the Middle)","Put a die in the middle that is smaller than all the others."],"num_20":["Nat 20","Solve a target of 20."],"num_nat1":["Stranger Things: Vecna Rolls a 1","Submit an answer of 1 when the target isn’t 1."],"num_11":["These Go to Eleven","Solve a target of 11."],"num_blackjack":["Winner Winner Chicken Dinner","Use the dice 2, 1 next to each other, in that order."],"num_99":["99 Problems But Math Ain't One","Solve a target of 99."],"num_512":["Lucky Number Slevin","Have two neighboring pairs of dice that each add up to 7, on 3 puzzles."],"num_1024":["Boom Goes the Dynamite","Use 4 different operators and solve within 20 seconds."],"num_2048":["Inside Out","Start and end your answer with a die, with parentheses in between."],"num_365":["Nailed It","Make 3 edits (Clear or Backspace) and still solve within 30 seconds."],"num_123":["ABC, Easy as 1-2-3","Use the dice 1, 2, 3 next to each other, in that order."],"num_321":["Houston, We Have Liftoff!","Use the dice 3, 2, 1 next to each other, in that order."],"num_720":["One of These Things Is Not Like the Others","Use exactly one odd die."],"num_50":["Fifty Cent","Solve a target of 50."],"num_69_win":["Herbie: Fully Loaded","Use the dice 5, 3 next to each other, in that order."],"num_neg69":["Ice Ice Baby (-40)","Solve a target of -40."],"num_504":["Freaky Friday","The target must start with your last die and end with your first die."],"num_1999":["Party Like It's 1999","In Qu0x9, use the dice 1, 9 next to each other, in that order."],"num_47":["Agent 47","In Qu0x9, use the dice 4, 7 next to each other, in that order."],"num_86":["86'd","In Qu0x9, use the dice 8, 6 next to each other, in that order."],"op_only_plus":["Everything Is Awesome","Use + as your only operator."],"op_only_minus":["No, God! No!","Use - as your only operator."],"op_only_mul":["Begun, the Clone War Has","Use * as your only operator."],"op_only_div":["A House Divided","Use / as your only operator."],"op_4_plus":["All the Bacon and Eggs","Use 4 or more + signs in a single answer."],"op_4_minus":["Four for You, Glen Coco!","Use 4 or more - signs in a single answer."],"op_3_mul":["Spider-Men Pointing (x x x)","Use 3 or more * signs in a single answer."],"op_2_div":["Cowabunga! Pizza Time","Use 2 or more / signs in a single answer."],"op_two_facts":["LOUD NOISES!","Solve a puzzle using two separate factorials (e.g. 3! + 4!)."],"op_triple_fact":["Oh Baby a Triple!","Solve a puzzle using a triple factorial (!!!)."],"op_pow_and_fact":["The Catalina Wine Mixer","Use both ^ and ! in the same answer."],"op_gift_wrapped":["What's in the Box?!","Put parentheses around your whole answer, like (2+3*4)."],"op_chaos_agent":["Some Men Just Want to Watch the World Burn","Use +, -, *, /, and ^ all in the same answer."],"op_self_divided":["You Were the Chosen One!","Divide a die by the same number, like 4/4."],"op_identity_crisis":["Who Am I? I'm 1.","Raise 1 to a power."],"op_power_of_one":["Let It Be","Raise a number to the power of 1."],"op_zero_power":["Zero to Hero","Raise a number to the power of (a-a), which is zero."],"op_ouroboros":["Be Kind, Rewind","Multiply and divide by the same number in one answer."],"op_sqrt_hack":["I Am (G)Root","Raise a number to the power of (1/2) to take a square root."],"op_neg_exp":["Upside Down and Power-less","Use a negative exponent, like 2^(1-2)."],"op_stairway_1":["There Can Be Only One","Submit an answer that equals 1 using 4 or more operators."],"op_minimalist":["31 Flavors","Use the dice 3, 1 next to each other, in that order."],"op_overcomplicated":["Modern Problems Require Modern Solutions","Solve a target under 10 using 5 or more operators and parentheses marks."],"op_hydrogen_bomb":["Hydrogen Bomb vs Coughing Baby","Solve a target under 20 while using ! or ^."],"op_descending":["It's Going Down, I'm Yelling Timber","Each die must be smaller than the one before it, left to right."],"op_boxcars":["They're the Same Picture","Use two 6s."],"op_yahtzee":["YAHTZEE!","Use the same die value 4 or more times."],"op_twin_brackets":["Shawn Spenstar & Gus T.T. Showbiz","Use two separate groups in parentheses, like (a+b)*(c+d)."],"op_md_balance":["Wax On, Wax Off","Use * and / the same number of times, at least twice each."],"op_no_mul_big":["No Soup for You!","Solve 3 targets over 50 without using *, ^, or !."],"op_no_plus_big":["Debbie Downer","Solve 3 targets over 50 without using +."],"op_no_minus_big":["I'll Never Let Go, Jack","Solve 3 targets over 50 without using -."],"op_pow_carry":["By the Power of Grayskull!","Solve a target over 100 using ^ without * or !."],"op_cube_it":["Ice Cube Says Cubed","Include ^3 in an answer."],"op_fourth_dim":["To the Fourth Power Awakens","Include ^4 in an answer."],"op_one_sided":["Smitty Werbenjagermanjensen Was #1","Start and end your answer with the die 1."],"op_mirror_ends":["Mirror, Mirror on the Wall","Start and end your answer with the same die."],"op_big_boom":["Great Odin's Raven!","Use 5! or 6! in an answer."],"op_baby_fact":["Boo!","Use 2! or 3! in an answer."],"op_useless_fact":["I'm Doing My Part (1! = 1)","Use 1! in an answer."],"op_end_div":["Hot n Cold","Arrange your dice so they go up, down, up, down (or down, up, down, up), on 3 puzzles."],"op_alt_ops":["Never Gonna Repeat You Up","Use 4 or more operators, never the same one twice in a row."],"op_plus_then_minus":["I Want to Get Off Mr. Bones's Wild Ride","Use +, -, +, - in that order."],"op_div_by_1":["Cool Story, Bro","Include /1 in an answer."],"op_mul_by_1":["Just the Way You Are","Include *1 in an answer."],"op_paren_party":["Inception: A Dream Within a Dream","Submit an expression with 3-deep nested parentheses (((...)))."],"op_pow_tower_any":["Tower of Sauron","Submit a chained power tower (like 2^2^2) in any expression."],"op_fact_fan_any":["Metal Gear Solid Alert (!)","Apply a factorial to a parenthesized group like (2+2)! in any expression."],"op_five_dim":["Interstellar Tesseract","Include ^5 in an answer."],"op_four_fact":["24K Magic","Include 4! in an answer, on 10 puzzles."],"op_end_minus1":["Cheaper by the Dozen","Solve 5 targets that divide evenly by 12."],"op_end_mul2":["A Slice of Pi","Use the dice 3, 1, 4 in that order."],"op_end_div2":["Hip to Be Square","Solve 5 targets that are perfect squares, 16 or higher."],"op_no_1s":["You Can't Sit With Us","Solve without using the die 1."],"op_prime_digits":["The Usual (Prime) Suspects","Solve a puzzle using only prime dice (2, 3, 5, 7)."],"op_high_rollers":["Vegas, Baby, Vegas!","Use only dice 4 or higher."],"op_consecutive_run":["One, Two, Five!","Use 4 different dice in a counting run, like 2, 3, 4, 5."],"op_sum_digits_20":["Do You Even Lift, Bro?","Use dice that add up to 25 or more."],"op_sum_digits_10":["Honey, I Shrunk the Dice","Use dice that add up to 10 or less."],"op_three_mul_div":["Math! Science! History!","Use at least 3 total * and / operators in an answer."],"op_exact_target_prime":["Prime Time, Optimus","Solve a puzzle whose target is a prime number over 50."],"op_exact_target_square":["Magic Johnson","Use the dice 3, 2 next to each other, in that order."],"goofy_neg_submit":["Under the Sea (Level)","Submit an answer below 0."],"goofy_huge_neg":["Sunken Place","Submit an answer below -100."],"double_it_next":["Double It and Give It to the Next Person","Submit an answer that is exactly double the target."],"blunder_clear_10":["Glass Case of Emotion","Hit Clear 10 times in a single session."],"blunder_clear_50":["Stop Trying to Make Fetch Happen","Hit Clear 50 times in a single session."],"blunder_q9_miss_3":["I'm Not Dead Yet!","Miss a puzzle 8 times, then solve it on your 9th try."],"blunder_golf_bogey_first":["Everybody Stay Calm!","Bogey hole 1 of an 18-hole Golf round."],"blunder_button_masher":["Confused Math Lady","Hit Clear or Backspace 50 times in one visit, then solve a puzzle."],"easy_3_streak":["Charlie Hustle","Use the dice 1, 4 next to each other, in that order."],"easy_galaxy_brain":["Galaxy Brain","Get it on your first try using ^, ! and parentheses."],"easy_hold_beer":["Hold My Beer","Use ^ and end your answer with !."],"easy_plus_1000_aura":["Toit!","Solve 50 puzzles in a row without a single wrong submission."],"easy_um_actually":["Um, Actually","Get it on your first try with *1 or /1 in your answer."],"easy_main_char":["Main Character Syndrome","Solve 3 Daily puzzles in a row on the first attempt."],"easy_goat":["Unbreakable","Solve 100 puzzles in a row with zero wrong submissions."],"easy_too_spicy":["Below Rock Bottom","Solve a target of -100 or lower."],"easy_one_punch":["True Story","Solve 20 puzzles on the first try (total)."],"easy_first_try_10_row":["You Know That's Right","Solve 10 puzzles in a row on the very first attempt."],"easy_no_backspace_25":["Unagi","Solve 25 puzzles on your first try without using Clear or Backspace."],"easy_quick_thinker":["Boom, Roasted","Get it on your first try within 5 seconds, on 3 puzzles."],"easy_all_ops_first":["Welcome to the Upside Down","Solve a target below 0 on your first try."],"easy_big_target_no_edit":["Negative, Ghost Rider","Solve a target below 0 without using Clear or Backspace."],"easy_daily_bread":["Let's Get This Bread","Get a Daily puzzle right with no wrong answers."],"easy_rev_first":["Bruton Gaster","Solve a !x0uQ (Reverse) puzzle on the first try."],"easy_rev_10":["Uno Reverse Card","Solve 10 !x0uQ (Reverse) puzzles total."],"easy_elite_10":["X-Men: Days of Future Past","Solve 10 Daily Mutator puzzles total."],"golf_bogey_bob":["Charles Barkley's Golf Swing","Finish an 18-hole Golf course with ALL bogeys (+1 on every hole)."],"golf_all_albatross":["Goose, I Am the Albatross","Finish an 18-hole Golf course with ALL albatrosses (-3 on every hole)."],"golf_all_eagle":["Fly, Eagles, Fly","Finish an 18-hole Golf course with ALL eagles (-2 on every hole)."],"golf_all_birdie":["The Birds","Finish an 18-hole Golf course with ALL birdies (-1 on every hole)."],"golf_round_minus_50":["Tiger Woods 2000 Masters","Score -50 or better in a single 18-hole Golf round."],"golf_round_minus_30":["Gold Jacket, Green Jacket, Who Gives a Hoot","Score -30 or better in a single 18-hole Golf round."],"golf_round_minus_20":["Are You Too Good for Your Home?!","Score -20 or better in a single 18-hole Golf round."],"golf_round_minus_10":["It's All in the Hips","Score -10 or better in a single 18-hole Golf round."],"golf_round_plus_18":["Forever Unclean!","Finish an 18-hole Golf round at +18 or worse."],"golf_front_nine":["They Had Us in the First Half","Finish the front 9 under par, then finish the back 9 over par."],"golf_cardio_only":["Average Joe's","Finish an 18-hole Golf round with zero Birdies, Eagles, or Albatrosses."],"golf_all_vibes":["The Full Monty","Score an albatross, eagle, birdie, par and bogey all in one round."],"golf_bunker":["I Don't Like Sand","Score 5 Bogeys in a row during a single Golf round."],"golf_jekyll_hyde":["Sometimes You Eat the Bear","Score an albatross and a bogey on two holes in a row."],"golf_bounce_back":["Parkour!","Score an Eagle (-2) immediately after a Bogey (+1)."],"golf_club_lake":["Boy, That Escalated Quickly","Bogey Holes 16, 17, and 18 in the same round."],"golf_eight_ball":["Outlook Not So Good","Finish an 18-hole Golf round at exactly +8."],"golf_double_bogey_energy":["Rainbow Road","Finish an 18-hole round with 10+ Bogeys."],"golf_fore":["Hello, Goodbye","Score a Bogey on Hole 1 and a Bogey on Hole 18 in the same round."],"golf_daily_albatross":["Rime of the Ancient Mariner","Score an Albatross (-3 or better) on a Daily Golf puzzle."],"golf_daily_eagle":["Lucky!","Score an Eagle (-2) on a Daily Golf puzzle."],"golf_daily_5":["Tap, Tap, Taparoo","Complete 5 Daily Golf puzzles."],"golf_back9_clean":["Closing Time","Play holes 10–18 with no bogeys."],"golf_front9_clean":["Here Comes the Sun","Play holes 1–9 with no bogeys."],"clk_1111":["When You Wish Upon a Star","Solve a puzzle at 11:11 (AM or PM)."],"clk_420":["1-2-3-4! I Declare a Math War!","Solve a puzzle at 12:34 (AM or PM)."],"clk_3am":["Oh Boy, 3 AM!","Solve a puzzle during the 3:00 AM hour."],"clk_night_owl":["Nothing Good Happens After 2 AM","Solve a puzzle between 2:00 AM and 4:59 AM."],"clk_cinderella":["Bibbidi-Bobbidi-Boo","Solve a puzzle between 11:55 PM and 12:05 AM."],"clk_lunch_bandit":["Who Ate Ross's Moist Maker?","Solve a Daily puzzle between 12:00 PM and 12:59 PM."],"clk_tgif":["Working for the Weekend","Solve a puzzle on a Friday evening after 5:00 PM."],"clk_fri13":["Jason Voorhees: Friday the 13th","Solve a puzzle on the 13th of any month."],"clk_buzzer_daily":["Damian Lillard: Dame Time","Solve a Daily puzzle after 11:00 PM local time."],"clk_touch_grass":["Welcome Back, Kotter","Come back after 3 or more days away and solve a puzzle."],"clk_chronically_online":["Touch Some Grass","Solve 100 puzzles in a single calendar day."],"clk_midnight_snack":["Cookie Monster After Hours","Solve 5 puzzles after 11:00 PM in one night."],"clk_halloween":["Spooky Scary Skeletons","Solve a puzzle on October 31, or one with a target of 31."],"clk_christmas":["Buddy the Elf: SANTA!","Solve a puzzle on December 25, or on a Sunday morning."],"clk_pi_day_date":["Life of Pi","Solve a puzzle on March 14, or at 3:14."],"timed_pb":["New High Score? What Does That Mean?","Beat your previous best time in a Timed Sprint."],"timed_clean":["Flawless Victory","Finish a Timed Sprint with zero wrong submissions."],"timed_sub60":["I Am Speed","Finish a 5-puzzle Timed Sprint in under 60 seconds."],"timed_photo_finish":["Vin Diesel: Winning's Winning","Finish a Timed Sprint within 2 seconds of your previous best time."],"mode_w100_50":["I Just Felt Like Running","Solve 10 puzzles in Qu0x! 100 (Weekly) during a single session."],"mode_w100_100":["I Can Do This All Day","Solve 25 puzzles in Qu0x! 100 (Weekly) during a single session."],"mode_all_dailies_day":["Denny's Grand Slam","Solve Regular Daily, !x0uQ, Mutator, and Daily Golf on the same day."],"ui_comic_hero":["I'm Just Drawn That Way","Switch to the Comic theme and solve a puzzle."],"ui_fantasy_quest":["Roll for Initiative","Switch to the Fantasy theme and solve a puzzle."],"meta_50_secret":["Her Hair Is So Big, It's Full of Secrets","Unlock 50 secret achievements."],"meta_150_secret":["MatPat: But Hey, That's Just a Theory!","Unlock 150 secret achievements."],"meta_200_secret":["Much Wow. Very Achieve.","Unlock 200 secret achievements."],"meta_512_all":["World's Best Boss","Unlock 500 total achievements."],"golf_par_course_meadows":["Follow the Yellow Brick Road","Finish 18 holes on Emerald Meadows at or under par."],"golf_par_course_casino":["Danny Ocean's Heist","Finish 18 holes on Royal Casino at or under par."],"golf_par_course_links":["How Far I'll Go","Finish 18 holes on Pebble Links at or under par."],"golf_par_course_highlands":["You Can Take Our Lives...","Finish 18 holes on Highland Heather at or under par."],"golf_par_course_canyon":["Ka-Chow! Radiator Springs","Finish 18 holes on Red Rock Canyon at or under par."],"golf_par_course_volcano":["The Floor Is Lava","Finish 18 holes on Caldera Crest at or under par."],"golf_par_course_skyline":["Friendly Neighborhood Golfer","Finish 18 holes on Metro Skyline at or under par."],"golf_par_course_atoll":["WIIILSOOON!","Finish 18 holes on Four-Die Atoll at or under par."],"golf_par_course_oasis":["A Whole New World","Finish 18 holes on Mirage Oasis at or under par."],"golf_par_course_glacier":["The Cold Never Bothered Me Anyway","Finish 18 holes on Frostbite Ridge at or under par."],"golf_par_course_zen":["Skadoosh!","Finish 18 holes on Bamboo Gardens at or under par."],"golf_par_course_graveyard":["Remember Me","Finish 18 holes on Reaper’s Graveyard at or under par."],"golf_par_course_savanna":["Hakuna Matata","Finish 18 holes on Serengeti Plains at or under par."],"golf_par_course_fjord":["Magnets, How Do They Work?","Finish 18 holes on Magnetic Poles at or under par."],"golf_par_course_dunes":["Lisan al-Gaib","Finish 18 holes on Sahara Dunes at or under par."],"golf_par_course_tundra":["Some People Are Worth Melting For","Finish 18 holes on Permafrost Peak at or under par."],"golf_par_course_cosmos":["Space Jam Session","Finish 18 holes on Astral Observatory at or under par."],"golf_par_course_bayou":["Get Out of My Swamp!","Finish 18 holes on Cypress Bayou at or under par."],"golf_par_course_harbor":["I'm the Captain Now","Finish 18 holes on Ironclad Harbor at or under par."],"golf_par_course_nebula":["Eee-va!","Finish 18 holes on Nebula Observatory at or under par."],"golf_par_course_citadel":["None Shall Pass","Finish 18 holes on Obsidian Citadel at or under par."],"golf_par_course_redwood":["Welcome to Endor","Finish 18 holes on Sequoia Grove at or under par."],"golf_par_course_alchemist":["Pull the Lever, Kronk!","Finish 18 holes on Alchemist Lab at or under par."],"golf_par_course_skeleton":["Why Is the Rum Gone?","Finish 18 holes on Skeleton Cove at or under par."],"golf_par_course_championship":["The Ocho World Champion","Finish 18 holes on Qu0x! National Championship at or under par."],"golf_underpar_10":["The Legend of Bagger Vance","Finish 10 different Golf courses at or under par."],"golf_underpar_15":["The Masters: Hello, Friends","Finish 15 different Golf courses at or under par."],"golf_underpar_25":["I Am Inevitable","Finish 25 different Golf courses at or under par."],"ww_donna":["Donna!!!!","Use 4 factorials in a row (!!!!)."],"ww_whats_next":["What's Next?","Solve a puzzle within 8 seconds of finishing the previous puzzle."],"ww_let_bartlet":["Let Bartlet Be Bartlet","Get it on your first try with 5 or more operators and parentheses marks, without Clear or Backspace."],"ww_big_block_cheese":["Big Block of Cheese Day","Solve with 2 or more + signs on a Wednesday, or play on January 26."],"ww_the_jackal":["The Jackal","Solve a Daily or !x0uQ puzzle on the first try in under 15 seconds."],"ww_toby_ball":["Toby's Rubber Ball","Use Clear or Backspace 5 or more times and still get it on your first try."],"ww_18th_potomac":["18th and Potomac","Solve a target of 18 using both - and /."],"ww_two_gunmen":["In the Shadow of Two Gunmen","Solve a target of 100 or higher using two exponents or two separate factorials."],"ww_galileo_v":["Galileo V","Solve a target over 100 divisible by 5, using a 5."],"ww_20_hours":["20 Hours in America","Solve a puzzle between 8 PM and 9 PM, or solve 20 in Timed or Countdown."],"monk_heres_what_happened":["Here's What Happened","Solve Weekly 100 targets 1 through 10 in exact ascending order."],"monk_gift_and_curse":["Wipe! Wipe! Wipe!","Solve Weekly 100 targets 1 through 25 in exact ascending order."],"monk_wipe_wipe_wipe":["It's a Gift... and a Curse","Solve all 100 Weekly 100 targets in exact order from 1 to 100."],"monk_ten_obsessed":["You'll Thank Me Later","Submit an answer that is 100 or higher and ends in 0."],"monk_clear_once":["Men in Black Neuralyzer","Hit Clear at least once, then solve with no wrong answers."],"inc_no_capes":["No Capes!","Solve a target over 40 without parentheses, ^ or !."],"inc_syndrome":["When Everyone's Super...","Record 5 or more Eagles/Albatrosses in a single 18-hole Golf round."],"inc_jack_jack":["Seven Nation Army","Solve 3 targets that are multiples of 7 and at least 70 away from 0."],"pix_coco_guitar":["Lose Yourself (in 6 Seconds)","Solve a puzzle in under 6 seconds using 2+ different operators."],"pix_coco_marigold":["Un Poco Loco","Use +, *, and ! together in a single answer."],"pix_rat_anyone":["Anyone Can Cook","Use 5 different die values."],"pix_rat_ego":["Nailed It!","Score a Birdie or better on a Daily Golf puzzle on attempt 1."],"dis_mulan_down_to_business":["Let's Get Down to Business","Solve a Timed or Countdown puzzle in under 7 seconds."],"dis_aladdin_street_rat":["Riffraff! Street Rat!","Solve a target of 30 or less using only - and /."],"dis_lk_scar":["Be Prepared","Wait at least 1 minute, then get it on your first try without Clear or Backspace."],"dis_moana_welcome":["You're Welcome!","Solve a target from 50 to 99 without using Clear or Backspace."],"dis_moana_shiny":["Chasing Maris '61","Use the dice 6, 1 next to each other, in that order."],"pix_mi_2319":["We Have a 23-19!","Solve a target of 23 or 19."],"pix_nemo_swimming":["Joe DiMaggio's Streak","Use the dice 5, 6 next to each other, in that order."],"pix_nemo_mine":["Mine! Mine! Mine!","Use the digit 3 at least twice in a single answer."],"pix_up_squirrel":["SQUIRREL!","Take 60 seconds or longer to solve a single puzzle."],"pix_up_adventure":["Adventure Is Out There!","Solve a Campaign puzzle using ^ or !."],"bway_ham_shot":["I Am Not Throwing Away My Shot","Solve 6 puzzles in a row on the very first attempt."],"bway_ham_wait":["The Room Where It Happens","Spend 20 to 45 seconds, then get it on your first try, on 3 puzzles."],"bway_ham_nonstop":["Non-Stop","Solve 15 puzzles in a single session."],"bway_wicked_gravity":["Defying Gravity","Solve a target over 200 using ^ and no /."],"bway_wicked_popular":["Popular","Solve a target under 50 using only + and *."],"bway_wicked_good":["I Walk the Line","Every pair of neighboring dice must differ by 1 or less."],"bway_lesmis_24601":["24601","Submit an answer of 246, or one of 24,601 or higher."],"bway_lesmis_oneday":["One Day More","Solve a puzzle between 11:00 PM and 11:59 PM."],"bway_phantom_music":["The Music of the Night","Solve a puzzle between 9:00 PM and 10:59 PM."],"bway_chi_razzle":["Razzle Dazzle","Use 4+ total * and ^ operators in a single answer."],"bway_lsoh_feed":["Feed Me, Seymour!","Solve 3 puzzles in a row, each with a bigger target than the last."],"bway_news_seize":["Seize the Day","Solve a Daily puzzle before 9:00 AM local time."],"bway_hades_waydown":["Way Down Hadestown","Submit an expression evaluating to -50 or lower."],"bway_sor_stick":["Stick It to the Man","Solve a puzzle using ! without using + or -."],"mov_sky_hero":["Sidekick? No, HERO!","Score an Eagle (-2) or better on any 18-hole Golf hole."],"mov_anch_60":["60% of the Time, It Works Every Time","Solve 3 targets that divide evenly by 60."],"mov_anch_ron":["I'm Kind of a Big Deal","Solve a target of 200 or higher with no wrong answers and no Clear or Backspace."],"mov_anch_classy":["Stay Classy","Finish an 18-hole Golf round with at least 6 Birdies."],"mov_db_bold":["That's a Bold Strategy, Cotton","Use both ! and / in the same answer on attempt 1."],"mov_db_globo":["Multiplicity","Solve using three or more * signs without any /."],"snl_dsp_questions":["60 Minutes","Solve between 58 and 62 seconds after the puzzle loads."],"mov_sb_boats":["Boats 'N Hoes","Solve a Sandbox or Weekly 100 target of 69, 88, or 90+."],"mov_sb_prestige":["Prestige Worldwide","Solve a puzzle in 6 different game modes total."],"mov_zoo_ants":["A Center for Ants?!","Solve a puzzle with a target of 5 or less."],"mov_zoo_bluesteel":["Do You Believe in Miracles?!","Use the dice 3, 4 next to each other, in that order."],"tv_b99_title":["Title of Your Sex Tape","Solve a target of 69, or use ! or ^ and solve within 4 seconds."],"tv_comm_troy_abed":["Troy and Abed in the Morning!","Solve a puzzle between 8:00 AM and 9:59 AM."],"tv_comm_paintball":["Modern Warfare","Complete a 5-puzzle Timed Sprint with zero misses."],"tv_tl_barbecue":["Lucky Number Slevin","Solve a target ending in 7 on your very first attempt."],"tv_tl_futbol":["Positive Mental Attitude","Solve 3 puzzles in a row using both + and *."],"tv_sc_fold_cheese":["Just Fold It In!","Put both + and - inside the same parentheses."],"tv_sc_best_wishes":["It's Five O'Clock Somewhere","Solve a puzzle during the 5:00 PM–6:59 PM hour."],"tv_sc_bebeh":["The Bébé","Solve a target of 3 or less."],"tv_pr_calc_zone":["Calzone Zone","Solve using at least 2 divisions (/) and 1 addition (+)."],"tv_pr_get_on_feet":["Get On Your Feet!","Score a Birdie or better immediately after scoring a Par or worse in Golf."],"math_two_pows_no_mul":["Don't Get Them Wet!","Use 2+ ^ operators and zero * in an answer, on 3 puzzles."],"math_pow_of_fact":["I See Sixth People","Make a 6 your final die."],"math_fact_of_pow":["Racecar!","Solve a 2- or 3-digit target that reads the same backwards."],"math_all_three_big":["You're Gonna Need a Bigger Boat","Use * and ^ on a target beyond 120 or below -120, on 3 puzzles."],"math_len_5_less":["Sum 41","Use the dice 4, 1 next to each other, in that order."],"math_ends_fact":["His Airness","Use the dice 2, 3 next to each other, in that order."],"math_starts_paren":["I'm a Cool Mom","Start your answer with a parenthesis and end it with a die."],"math_ends_pow3":["Larry Legend","Use the dice 3, 3 next to each other, in that order."],"math_ends_plus3":["R-E-L-A-X","Use the dice 1, 2 next to each other, in that order."],"math_ends_minus2":["Full House","Use three of one die value and two of another."],"math_ends_mul3":["Started from the Bottom, Now We're Here","Your first die must be 1 and your last die 6."],"math_target_cube":["Noah's Ark","Use two separate pairs of matching dice, each pair side by side."],"math_target_pow2":["The Odd Couple","Alternate odd and even dice the whole way across."],"math_target_fib":["The Da Vinci Code","Solve a target of 13, 21, 34, 55, 89, 144 or 233."],"math_target_mult11":["The Parent Trap","Solve a 2-digit target with matching digits (22, 33 and so on)."],"math_target_over_300":["This. Is. MATH!","Solve a target of 300 or higher."],"math_no_2s":["Come On Down!","Solve a target equal to the sum of your dice."],"math_three_5s":["Mambo No. 5","Use three or more 5s in an answer."],"math_three_4s":["Fantastic Four","Use three or more 4s in an answer."],"math_three_3s":["Three Little Birds","Use three or more 3s in an answer."],"math_three_2s":["Two and a Half Men","Use three or more 2s in an answer."],"math_div_chain":["The Parting of the Red Sea","Use / twice, with no + or -."],"math_q9_all_high":["Top Gun","In Qu0x9, use two dice that are 7, 8 or 9."],"math_q9_use_9":["Nine Inch Nails","In Qu0x9, solve a target over 100 using a 9."],"math_implicit_mul":["Do You Feel Lucky, Punk?","Use two 4s side by side, on 3 puzzles."],"num_49":["San Francisco 49ers","In Qu0x9, use the dice 4, 9 next to each other, in that order."],"camp_clear_5":["Take Five","Clear 5 Campaign levels."],"camp_clear_15":["Just Keep Swimming","Clear 15 Campaign levels."],"camp_clear_75":["Are We There Yet?","Clear 75 Campaign levels."],"camp_clear_250":["The Oregon Trail","Clear 250 Campaign levels."],"qu0x9_clear_5":["A Little Bit of Nine in My Life","Clear 5 Qu0x9 levels."],"qu0x9_clear_15":["Nein! Nein! Nein!","Clear 15 Qu0x9 levels."],"qu0x9_clear_75":["Seventy-Five Shades of Nine","Clear 75 Qu0x9 levels."],"daily_solve_3":["Three's Company","Solve 3 daily puzzles, counting all 4 daily games."],"daily_solve_15":["15 Going on 30","Solve 15 daily puzzles, counting all 4 daily games."],"daily_solve_30":["30 Days of Night","Solve 30 daily puzzles, counting all 4 daily games."],"daily_solve_500":["(500) Days of Summer","Solve 500 daily puzzles, counting all 4 daily games."],"weekly100_prog_1":["That Still Only Counts as One!","Reach 1/100 in Qu0x! 100 (Weekly)."],"weekly100_prog_5":["Five Nights at Qu0x!'s","Reach 5/100 in Qu0x! 100 (Weekly)."],"weekly100_prog_33":["Pippen's 33","Reach 33/100 in Qu0x! 100 (Weekly)."],"weekly100_full_1":["Like No One Ever Was","Complete 100/100 in a full Weekly 100 board."],"timed_solve_1":["Tick Tock Goes the Croc","Solve your very first puzzle in Timed mode."],"timed_solve_10":["Ten Points to Gryffindor!","Solve 10 puzzles in Timed mode."],"timed_solve_35":["There's a Snake in My Boot!","Solve 35 puzzles in Timed mode."],"timed_solve_250":["I've Come to Bargain (for Time)","Solve 250 puzzles in Timed mode."],"countdown_5":["Failure Is Not an Option","Solve 5 puzzles in a single Countdown run."],"countdown_10":["Ten Things I Hate About You","Solve 10 puzzles in a single Countdown run."],"countdown_15":["Fifteen Minutes of Flame","Solve 15 puzzles in a single Countdown run."],"countdown_40":["40-Year-Old Calculator","Solve 40 puzzles in a single Countdown run."],"golf_course_2":["Round Two... Fight!","Complete 2 full 18-hole Golf rounds."],"golf_course_20":["Noonan!","Complete 20 full 18-hole Golf rounds."],"math_solve_5":["High Five! Very Nice!","Solve 5 total puzzles across all modes."],"math_solve_15":["Friends Don't Lie About Math","Solve 15 total puzzles across all modes."],"math_solve_250":["Mathletes, Assemble","Solve 250 total puzzles across all modes."],"meta_600_all":["We're Not Worthy!","Unlock 600 total achievements."],"meta_700_all":["We Are the Champions","Unlock 700 total achievements."],"mov_vb_give_it_ten":["Studio 54","Use the dice 5, 4 next to each other, in that order."],"mov_vb_oop_de_oop":["Divide and Conquer","Solve a puzzle using both / and ^ in the same answer."],"mov_vb_just_football":["It's just football.","Solve a target of 7, 14, 21 or 28 using only + and *."],"mov_mg_get_in_loser":["Get in loser, we're going shopping.","Solve 4 puzzles in one visit, in at least 2 game modes."],"mov_mg_october_3rd":["It's October 3rd.","Solve a puzzle on October 3, or one with a target of 103."],"mov_mg_cool_mom":["Cool as a Cucumber","Solve an Elite or Daily puzzle without using Clear or Backspace."],"mov_mg_already_raining":["There's a 30% chance that it's already raining.","Solve a positive target divisible by 30."],"mov_stm_chew_secret":["Chew like you have a secret.","Unlock 75 total secret achievements."],"mov_stm_first_string":["You're first string, Hastings!","Solve without using the dies 1 or 2."],"mov_stm_illyria":["Welcome to Illyria!","Solve a puzzle in !x0uQ (Reverse) mode with no Clear or Backspace."],"mov_bttf_heavy":["This is heavy.","Solve a target of 200 or higher using dice that add up to 22 or more."],"mov_bttf_tree":["Make like a tree and get outta here.","Solve a puzzle in under 4 seconds with no Clear or Backspace."],"mov_bttf_density":["Revolution 9","Solve a multiple of 9 that is 90 or higher."],"mov_bttf_clock_tower":["Save the clock tower!","Solve in Countdown with under 10 seconds left, or at 4 minutes past any hour."],"mov_sky_ron_wilson":["I'm Ron Wilson, bus driver!","Solve a target of 88 or higher within 15 seconds."],"mov_sky_i_glow":["Double Nickel","Use two 5s side by side."],"mov_sky_i_melt":["I melt!","Get an error message on a puzzle, then solve it."],"mov_sky_welcome":["Welcome to Sky High!","Solve a target of 100 or higher in Campaign mode."],"mov_mulan_stone_dragon":["I am the great stone dragon!","Solve a target over 150 using 4! or 5!."],"mov_mulan_not_lizard":["Kevin Durant: Easy Money Sniper","Use the dice 3, 5 next to each other, in that order."],"mov_mulan_mountain":["No matter how the wind howls, the mountain cannot bow to it.","Complete an 18-hole Golf round with no hole worse than Bogey (+1)."],"meta_750_all":["Avengers: Endgame","Unlock every other achievement in the game!"],"n_are_we_there_yet_donkey_v2":["That'll Do, Donkey","Solve a puzzle where you spend at least 50 seconds on it and you use your dice from largest to smallest, left to right."],"n_i_am_speed_95":["Rust-eze 95","Solve a target of 95."],"n_february_29th_leap_day":["Leap Day William","Solve a target of 29."],"n_the_44th_president":["Yes We Can","Solve a target of 44."],"n_5_4_3_2_1_blast_off":["Ground Control to Major Tom","Solve a puzzle where you use the dice 5, 4, 3, 2, 1 side by side in that order."],"n_the_golden_ratio_1_618":["Donald in Mathmagic Land","Solve a puzzle in Qu0x9 where you use the dice 1, 6, 1, 8 side by side in that order."],"n_euler_s_number_e_2_718":["Mathematical!","Solve a puzzle in Qu0x9 where you use the dice 2, 7, 1, 8 side by side in that order."],"n_212_degrees_boiling_point":["Empire State of Mind","Solve a puzzle where you use the dice 2, 1, 2 side by side in that order."],"n_a_gross_of_eggs":["Eww, David","Solve a target of 144."],"n_dial_112_for_emergency":["Peaches & Cream","Solve a target of 112."],"n_dirty_thirty":["Thirty Seconds to Mars","Solve a target of 30."],"n_12_25_all_is_bright":["All I Want for Christmas Is You","Solve a puzzle where you use the dice 1, 2, 2, 5 side by side in that order."],"n_2_14_be_mine":["I Choo-Choo-Choose You","Solve a puzzle where you use the dice 2, 1, 4 side by side in that order."],"n_room_237":["Here's Johnny!","Solve a puzzle in Qu0x9 where you use the dice 2, 3, 7 side by side in that order."],"n_eat_my_shorts_w":["Few Word Do Trick","Solve a puzzle where your answer is 9 characters or shorter."],"n_101_dalmatians":["Welcome to Qu0x! 101","Solve a target of 101."],"mode_vat_steve":["Where Would We Even Find a Vat...STEVE","Tap the toxic waste barrel in the Mutator."],"new_smelly_cat":["Smelly Cat","Solve a Daily Mutator puzzle."],"n_if_i_had_my_time_again":["Let's Do the Time Warp Again","Solve a Daily puzzle from an earlier day."]};
 ALL_750_ACHIEVEMENTS.forEach(a => { if (ACH_TEXT[a.id]) [a.title, a.desc] = ACH_TEXT[a.id]; });
 delete ACH_REPEATS.ww_donna;
 ALL_750_ACHIEVEMENTS.forEach(a => { a.desc = a.desc.replace(/ next to each other, in that order/g, " side by side in that order"); });
@@ -8319,6 +8989,7 @@ function recordWrongSubmission(diffAbs, rawVal, expr) {
   checkMemeNumbers(rawVal, expr, wasFirstTry, typeof target === "number" ? target : null);
   checkClockEasterEggs(false);
   checkRefWrong(diffAbs, rawVal);
+  hiddenFeats.reloaded = false;
 }
 
 function recordExpressionErrorAchievements(expr, errMsg) {
@@ -8350,7 +9021,8 @@ function recordWinExpressionAchievements(expr, solvedVal) {
   if (activeConstraints?.blockedOps?.length) unlockAchievement("new_dodge_wrench");
   if (clean.length === 13) unlockAchievement("new_stitious");
   if (currentMode === "sandbox" && val >= 900) unlockAchievement("new_reach_sky");
-  if (window.matchMedia?.("(orientation: landscape) and (pointer: coarse)").matches) unlockAchievement("new_flip_reverse");
+  if (!isSlotMode() && usedDice.length > 1 && usedDice.length === diceValues.length &&
+      usedDice.every((die, i) => die === diceValues.length - 1 - i)) unlockAchievement("new_flip_reverse");
   if (!soundEnabled) unlockAchievement("pix_encanto_bruno");
   if (clean.startsWith("-")) unlockAchievement("tv_sb_opposite_day");
   let answers = {};
@@ -8361,6 +9033,7 @@ function recordWinExpressionAchievements(expr, solvedVal) {
   modeHopsWithoutSolving = 0;
   if (achSession.clearedCorrectKey === achSession.puzzleKey) unlockAchievement("mov_db_bleed");
   checkRefWin(expr, val, puzzleMissesBeforeWin, !noEdits, elapsedMs / 1000);
+  checkHiddenFeats(puzzleMissesBeforeWin);
   const d = (clean.match(/\d/g) || []).join("");
   const n = [...d].map(Number);
   const sum = n.reduce((t,x) => t + x, 0);
@@ -8613,7 +9286,7 @@ function recordWinExpressionAchievements(expr, solvedVal) {
     void 0;
     if (wasFirstTry) unlockAchievement("pop_game_rip_tear");
     const elCnt = incAchCounter("elite_solves", 1);
-    unlockAchievement("mode_vat_steve");
+    unlockAchievement("new_smelly_cat");
     if (elCnt >= 10) unlockAchievement("easy_elite_10");
   } else if (currentMode === "dailygolf") {
     const dgCnt = incAchCounter("dailygolf_solves", 1);
@@ -9275,6 +9948,13 @@ function checkProgressAchievements(incrementSolve = true, solvedExpr = null, sol
   syncAllProgressAchievements(false);
 }
 
+// Saves from older versions may hold "true" instead of a time, so those show no date
+function achEarnedLine(when) {
+  if (typeof when !== "number" || when < 1e12) return "";
+  const date = new Date(when).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  return `<div class="ach-card-date">Earned ${date}</div>`;
+}
+
 function renderAchievementsUI() {
   const grid = document.getElementById("achGrid");
   const label = document.getElementById("achProgressLabel");
@@ -9299,6 +9979,11 @@ function renderAchievementsUI() {
     return true;
   });
 
+  // Newest first: unlocked by date earned, then the locked ones in their usual order
+  if (document.getElementById("achSortSelect")?.value === "newest") {
+    filtered.sort((a, b) => (Number(unlockedAchievements[b.id]) || 0) - (Number(unlockedAchievements[a.id]) || 0));
+  }
+
   grid.innerHTML = "";
   for (const a of filtered) {
     const isU = Boolean(unlockedAchievements[a.id]);
@@ -9309,6 +9994,7 @@ function renderAchievementsUI() {
       <div>
         <div class="ach-card-title">${a.title}</div>
         <div class="ach-card-desc">${isU ? a.desc : "??? — Secret achievement (unlock to reveal)"}</div>
+        ${isU ? achEarnedLine(unlockedAchievements[a.id]) : ""}
       </div>
     `;
     grid.appendChild(card);
@@ -9399,7 +10085,7 @@ foldSandboxSettings();
 })();
 
 document.addEventListener("DOMContentLoaded", () => {
-  ["achSearchInput", "achCatFilter", "achStateFilter"].forEach(id => {
+  ["achSearchInput", "achCatFilter", "achStateFilter", "achSortSelect"].forEach(id => {
     const el = document.getElementById(id);
     if (el) {
       el.addEventListener("input", renderAchievementsUI);
@@ -9446,3 +10132,209 @@ document.addEventListener("DOMContentLoaded", () => {
   updateModeRulesList(currentMode);
 });
 
+
+// ==================== NEW DAY ROLLOVER ====================
+// Moves a tab that was left open over midnight on to the new puzzle
+(function () {
+  let seenDay = getDayIndex(new Date());
+  let seenWeek = getWeekIndex(new Date());
+
+  function checkNewDay() {
+    const today = getDayIndex(new Date());
+    const week = getWeekIndex(new Date());
+    if (today === seenDay && week === seenWeek) return;
+    const dayMode = ["daily", "reverse", "elite", "dailygolf"].includes(currentMode);
+    const weekMode = currentMode === "weekly100";
+    // Don't wipe an answer that's half typed; try again after it's submitted or cleared
+    if ((dayMode || weekMode) && usedDice.length > 0 && !isCurrentPuzzleLocked()) return;
+
+    const wasOnLatestDay = currentDay === seenDay;
+    const wasOnLatestWeek = currentWeekIdx === seenWeek;
+    seenDay = today;
+    seenWeek = week;
+    maxDay = today;
+    maxWeekIdx = week;
+    if (wasOnLatestDay) currentDay = today;
+    if (wasOnLatestWeek) currentWeekIdx = week;
+
+    if (dayMode) {
+      dailyGolfReplayingDay = null;
+      populateDropdown();
+      renderGame(currentDay);
+    } else if (weekMode) {
+      lastWeekly100SolvedNum = null;
+      renderGame(currentDay);
+      renderWeekly100UI();
+    }
+  }
+
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) checkNewDay(); });
+  window.addEventListener("pageshow", checkNewDay);
+  window.addEventListener("focus", checkNewDay);
+  setInterval(checkNewDay, 15000);
+})();
+
+// ==================== HIDDEN ACTION ACHIEVEMENTS ====================
+const hiddenFeats = {
+  reloaded: performance.getEntriesByType?.("navigation")[0]?.type === "reload",
+  awayKey: null
+};
+
+function hiddenPuzzleKey() {
+  return `${currentMode}|${currentDay}|${diceValues.join("")}|${target}`;
+}
+
+function checkHiddenFeats(misses) {
+  const key = hiddenPuzzleKey();
+  if (hiddenFeats.reloaded && misses === 0) unlockAchievement("new_off_and_on");
+  hiddenFeats.reloaded = false;
+  if (hiddenFeats.awayKey === key) unlockAchievement("new_be_right_back");
+  hiddenFeats.awayKey = null;
+}
+
+(function () {
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && usedDice.length > 0 && !isCurrentPuzzleLocked()) {
+      hiddenFeats.awayKey = hiddenPuzzleKey();
+    }
+  });
+
+  function tapCount(selector, needed, id) {
+    let count = 0, last = 0;
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(selector)) return;
+      count = Date.now() - last < 2000 ? count + 1 : 1;
+      last = Date.now();
+      if (count >= needed) unlockAchievement(id);
+    }, true);
+  }
+  tapCount(".brand-logo", 3, "new_beetlejuice");
+  tapCount("#creatorName", 1, "new_curtain");
+  tapCount("#targetBox", 5, "new_talkin_to_me");
+  tapCount("#achGrid .ach-card.mystery", 1, "new_spoilers");
+
+  tapCount("#headerStreakBadge", 5, "new_thats_hot");
+  tapCount(".brand-tagline", 1, "new_no_math");
+
+  let asked = 0, askedAt = 0, emptyTaps = 0, emptyAt = 0, turns = 0, turnedAt = 0, lastArrow = null;
+  document.addEventListener("click", (e) => {
+    const now = Date.now();
+
+    // The answer box only counts while it still shows "?"
+    if (e.target.closest("#evaluationBox") && evaluationBox.innerText.trim() === "?") {
+      asked = now - askedAt < 2000 ? asked + 1 : 1;
+      askedAt = now;
+      if (asked >= 5) unlockAchievement("new_the_question");
+    }
+
+    const key = e.target.closest("#buttonGrid button");
+    if (key && key.textContent.trim() === "Back" && !isSlotMode() && !expressionBox.innerText.trim()) {
+      unlockAchievement("new_nothing_here");
+    }
+
+    // Empty space: nothing to press there and no text of its own
+    const blank = !e.target.closest("button, a, input, select, textarea, label, summary, .die, #toxicBarrel, #targetBox, #expressionBox, #evaluationBox, .brand-badge, .modal-backdrop, .ach-toast") &&
+      ![...e.target.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
+    emptyTaps = blank ? (now - emptyAt < 2000 ? emptyTaps + 1 : 1) : 0;
+    emptyAt = now;
+    if (emptyTaps >= 10) unlockAchievement("new_anybody_there");
+
+    const arrow = e.target.closest("#prevDay, #nextDay")?.id;
+    if (arrow) {
+      turns = arrow !== lastArrow && now - turnedAt < 5000 ? turns + 1 : 1;
+      lastArrow = arrow;
+      turnedAt = now;
+      if (turns >= 10) unlockAchievement("new_stay_or_go");
+    }
+  }, true);
+  // iPhones only report taps on plain areas when something around them listens for clicks
+  [...document.body.children].forEach(el => { if (!el.onclick) el.onclick = () => {}; });
+
+  let holdTimer = null, startX = 0, startY = 0;
+  const stopHold = () => clearTimeout(holdTimer);
+  diceContainer.addEventListener("pointerdown", (e) => {
+    if (!e.target.closest(".die")) return;
+    stopHold();
+    startX = e.clientX;
+    startY = e.clientY;
+    holdTimer = setTimeout(() => unlockAchievement("new_hold_the_door"), 3000);
+  });
+  diceContainer.addEventListener("pointermove", (e) => {
+    if (Math.hypot(e.clientX - startX, e.clientY - startY) > 12) stopHold();
+  });
+  ["pointerup", "pointercancel"].forEach(type => document.addEventListener(type, stopHold));
+  diceContainer.addEventListener("contextmenu", (e) => e.preventDefault());
+})();
+
+(function () {
+  document.getElementById("achSearchInput").addEventListener("input", (e) => {
+    if (e.target.value.trim().toLowerCase() === "waldo") unlockAchievement("new_waldo");
+  });
+
+  // Game #1, reached with the arrows or the day picker (not while it is still today's puzzle)
+  function checkFirstDaily() {
+    if (currentDay === 0 && maxDay > 0) unlockAchievement("new_long_time_ago");
+  }
+  dropdown.addEventListener("change", checkFirstDaily);
+  document.getElementById("prevDay").addEventListener("click", checkFirstDaily);
+
+  let swiped = null;
+  diceContainer.addEventListener("pointerdown", () => { swiped = new Set(); });
+  document.addEventListener("pointermove", (e) => {
+    if (!swiped || !e.buttons) return;
+    const die = document.elementFromPoint(e.clientX, e.clientY)?.closest("#diceContainer .die");
+    if (!die) return;
+    swiped.add(die.dataset.index);
+    if (diceValues.length > 1 && swiped.size === diceValues.length) {
+      swiped = null;
+      unlockAchievement("new_swiper");
+    }
+  });
+  ["pointerup", "pointercancel"].forEach(type => document.addEventListener(type, () => { swiped = null; }));
+  diceContainer.addEventListener("dragstart", (e) => e.preventDefault());
+})();
+
+// ==================== ON-SCREEN MESSAGES ====================
+let noticeTimer = null;
+function showNotice(message) {
+  let el = document.getElementById("gameNotice");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "gameNotice";
+    el.setAttribute("role", "status");
+    document.body.appendChild(el);
+  }
+  el.textContent = message;
+  el.classList.add("show");
+  // Just under the answer box when it's on screen, otherwise near the bottom
+  const box = expressionBox.getBoundingClientRect();
+  const modalOpen = document.querySelector(".modal-backdrop:not(.hidden)");
+  const under = !modalOpen && box.height && box.bottom > 0 && box.bottom < window.innerHeight - 90;
+  el.style.top = under ? `${box.bottom + 8}px` : "auto";
+  el.style.bottom = under ? "auto" : "24px";
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => el.classList.remove("show"), Math.min(7000, 2200 + String(message).length * 40));
+}
+
+// ==================== NEXT DAILY COUNTDOWN ====================
+(function () {
+  const note = document.createElement("div");
+  note.id = "nextPuzzleNote";
+  note.className = "hidden";
+  document.getElementById("dayNavPanel").appendChild(note);
+
+  function updateNextPuzzleNote() {
+    const now = new Date();
+    const dayMode = ["daily", "reverse", "elite", "dailygolf"].includes(currentMode);
+    const solved = dayMode && currentDay === getDayIndex(now) &&
+      (currentMode === "dailygolf" ? isDailyGolfBeaten(lockedDailyGolfDays[currentDay]) : isCurrentPuzzleLocked());
+    note.classList.toggle("hidden", !solved);
+    if (!solved) return;
+    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    const mins = Math.max(1, Math.ceil((midnight - now) / 60000));
+    const h = Math.floor(mins / 60);
+    note.textContent = `⏳ Next puzzle in ${h ? `${h}h ` : ""}${mins % 60}m`;
+  }
+  setInterval(updateNextPuzzleNote, 1000);
+  updateNextPuzzleNote();
+})();

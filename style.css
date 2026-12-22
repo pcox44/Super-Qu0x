@@ -2015,7 +2015,7 @@ main {
   }
 
   .brand-tagline {
-    display: none;
+    font-size: 0.62em;
   }
 
   .header-icon-btn,
@@ -2692,7 +2692,7 @@ body.theme-dark .golf-affix-badge {
 /* ==================== 500 ACHIEVEMENTS SYSTEM ==================== */
 .ach-toast-container {
   position: fixed;
-  bottom: 18px;
+  top: 12px;
   right: 18px;
   z-index: 99999;
   display: flex;
@@ -2716,12 +2716,12 @@ body.theme-dark .golf-affix-badge {
 }
 
 @keyframes achSlideIn {
-  from { transform: translateY(20px); opacity: 0; }
+  from { transform: translateY(-20px); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
 }
 
 @keyframes achFadeOut {
-  to { transform: translateY(10px); opacity: 0; }
+  to { transform: translateY(-10px); opacity: 0; }
 }
 
 .ach-toast-icon {
@@ -3392,9 +3392,18 @@ body[data-mode="reverse"] .paren-token.depth-1 { color: #db2777; }
 body[data-mode="reverse"] .paren-token.depth-2 { color: #ea580c; }
 
 /* ===== Daily Golf: course scenery ===== */
-body[data-mode="dailygolf"]::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20400%20800%27%20preserveAspectRatio%3D%27xMidYMax%20slice%27%3E%0A%3Cdefs%3E%3ClinearGradient%20id%3D%27s%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%237cc6f5%27/%3E%3Cstop%20offset%3D%270.7%27%20stop-color%3D%27%23d9f1ff%27/%3E%3C/linearGradient%3E%3C/defs%3E%0A%3Crect%20width%3D%27400%27%20height%3D%27800%27%20fill%3D%27url%28%23s%29%27/%3E%3Ccircle%20cx%3D%27330%27%20cy%3D%27300%27%20r%3D%2734%27%20fill%3D%27%23ffe066%27/%3E%0A%3Cg%20fill%3D%27%23fff%27%20opacity%3D%270.9%27%3E%3Cellipse%20cx%3D%2770%27%20cy%3D%27330%27%20rx%3D%2748%27%20ry%3D%2717%27/%3E%3Cellipse%20cx%3D%27100%27%20cy%3D%27318%27%20rx%3D%2730%27%20ry%3D%2718%27/%3E%3Cellipse%20cx%3D%27240%27%20cy%3D%27390%27%20rx%3D%2744%27%20ry%3D%2714%27/%3E%3C/g%3E%0A%3Cpath%20d%3D%27M0%20520Q90%20450%20200%20510T400%20480V800H0Z%27%20fill%3D%27%238fd16a%27/%3E%0A%3Cpath%20d%3D%27M0%20600Q120%20530%20250%20600T400%20570V800H0Z%27%20fill%3D%27%235cb548%27/%3E%0A%3Cpath%20d%3D%27M0%20690Q140%20640%20260%20690T400%20670V800H0Z%27%20fill%3D%27%233f9a37%27/%3E%0A%3Cellipse%20cx%3D%2795%27%20cy%3D%27745%27%20rx%3D%2770%27%20ry%3D%2720%27%20fill%3D%27%23eed9a0%27/%3E%3Cellipse%20cx%3D%27310%27%20cy%3D%27730%27%20rx%3D%2768%27%20ry%3D%2718%27%20fill%3D%27%232f7d2c%27/%3E%0A%3Cellipse%20cx%3D%27318%27%20cy%3D%27730%27%20rx%3D%2711%27%20ry%3D%274%27%20fill%3D%27%2316350f%27/%3E%3Cpath%20d%3D%27M318%20730V670%27%20stroke%3D%27%23444%27%20stroke-width%3D%274%27/%3E%3Cpath%20d%3D%27M318%20670L352%20682L318%20696Z%27%20fill%3D%27%23e11d48%27/%3E%0A%3Ccircle%20cx%3D%27268%27%20cy%3D%27734%27%20r%3D%279%27%20fill%3D%27%23fff%27%20stroke%3D%27%23999%27/%3E%3C/svg%3E") center bottom / cover no-repeat; }
+body[data-mode="dailygolf"]::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; image-rendering: pixelated; background: url("data:image/png;base64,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") center bottom / 640px 480px repeat-x, linear-gradient(#3f86e0 0 14%, #5a9fea 14% 28%, #78b8f2 28% 42%, #9ad0f8 42% 56%, #bfe4fc 56% 100%); }
 body[data-mode="dailygolf"] { background: transparent; }
-html:has(body[data-mode="dailygolf"]) { background: #3f9a37; }
+html:has(body[data-mode="dailygolf"]) { background: #49ab3f; }
+
+/* ===== Golf (18): a pixel-art scene for each course ===== */
+body.golf-scene { background: transparent !important; }
+body.golf-scene::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; image-rendering: pixelated; background: var(--scene) center bottom / 640px 480px repeat-x, var(--sky); }
+body.golf-scene #golfPanel { background: rgba(255, 255, 255, 0.82); }
+body.golf-scene #golfPanel.golf-dark { background: rgba(10, 14, 28, 0.74); }
+.golf-card { image-rendering: pixelated; background-size: cover; background-position: center bottom; }
+.golf-card > span:not(.golf-card-mark):not(.golf-card-emoji) { background: rgba(255, 255, 255, 0.86); border-radius: 6px; padding: 1px 6px; }
+.golf-card.golf-dark > span:not(.golf-card-mark):not(.golf-card-emoji) { background: rgba(0, 0, 0, 0.68); }
 
 /* ===== Dark golf courses: keep text readable ===== */
 #golfPanel.golf-dark { color: #f8fafc; }
@@ -3509,3 +3518,56 @@ body[data-mode="reverse"] #expressionBox, body[data-mode="reverse"] #expressionB
 #golfPutt .putt-score { font-size: 26px; stroke: #0b1f12; stroke-width: 5px; }
 
 #toxicBarrel { pointer-events: auto; cursor: pointer; }
+
+.ach-card-date {
+  font-size: 0.72rem;
+  opacity: 0.65;
+  margin-top: 3px;
+}
+
+#diceContainer .die {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+#diceContainer {
+  touch-action: pan-y;
+}
+
+#gameNotice {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100000;
+  width: max-content;
+  max-width: min(420px, 92vw);
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: #1e293b;
+  color: #fff;
+  border: 2px solid #f59e0b;
+  font-weight: 700;
+  text-align: center;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  display: none;
+}
+#gameNotice.show { display: block; }
+#nextPuzzleNote {
+  text-align: center;
+  font-weight: 700;
+  font-size: 0.9rem;
+  margin-top: 6px;
+}
+#nextPuzzleNote.hidden { display: none; }
+.ach-toast-more {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #facc15;
+  margin-top: 2px;
+}
+.ach-toast-more:empty { display: none; }
+body.golf-scene #equalsSign { color: #0f172a; background: rgba(255, 255, 255, 0.9); border-radius: 6px; padding: 0 6px; }
+#creatorName { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
