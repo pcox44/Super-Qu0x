@@ -1022,9 +1022,10 @@ function buildQu0x9Board() {
   const minT = cfg.isBoss ? (40 + Math.floor(diffBoost * 0.3)) : 1;
   const maxT = cfg.isBoss ? (160 + diffBoost) : (100 + Math.floor(diffBoost * 0.5));
 
-  const puz = generateSolvablePuzzle({
+  let puz = generateSolvablePuzzle({
     seed: seed + 99,
     diceCount: diceValues.length,
+    fixedDice: diceValues, // the target must be makeable from the dice on screen
     minTarget: minT,
     maxTarget: maxT,
     blockedOps: activeConstraints.blockedOps,
@@ -1039,6 +1040,28 @@ function buildQu0x9Board() {
     allowFact: true,
     allowPow: true
   });
+  // a few rolls have no answer under the level rule (e.g. "must use !" with no 3, 4 or 5), so roll again
+  for (let reroll = 0; puz.isFallback && reroll < 20; reroll++) {
+    diceValues = Array.from({ length: 5 }, () => 1 + Math.floor(rand() * 9));
+    puz = generateSolvablePuzzle({
+      seed: seed + 99,
+      diceCount: diceValues.length,
+      fixedDice: diceValues, // the target must be makeable from the dice on screen
+      minTarget: minT,
+      maxTarget: maxT,
+      blockedOps: activeConstraints.blockedOps,
+      requiredOps: activeConstraints.requiredOps,
+      maxOps: activeConstraints.maxOps,
+      diceOrderLocked: activeConstraints.diceOrderLocked,
+      maxDistinctOps: activeConstraints.maxDistinctOps,
+      mustRepeatOp: activeConstraints.mustRepeatOp,
+      maxTotalOps: activeConstraints.maxTotalOps,
+      requireNestedParens: activeConstraints.requireNestedParens,
+      alternateParityDice: activeConstraints.alternateParityDice,
+      allowFact: true,
+      allowPow: true
+    });
+  }
 
   target = puz.target;
 }
@@ -2995,6 +3018,8 @@ function generatePuzzle(day) {
       const rand = mulberry32(day + 1);
       diceValues = Array.from({ length: 5 }, () => Math.floor(rand() * 6) + 1);
       target = Math.floor(rand() * 100) + 1;
+      // Future days whose random target could only be made with !! get the nearest easier one
+      target = ({ 62: 84, 206: 94, 227: 92 })[day] || target;
     }
   } else if (currentMode === "reverse") {
     const rev = buildDailyReversePuzzle(day);
@@ -3099,6 +3124,18 @@ function generatePuzzle(day) {
         diceCount: 4,
         minTarget: 12,
         maxTarget: 95,
+        blockedOps: activeConstraints.blockedOps,
+        requiredOps: activeConstraints.requiredOps,
+        maxOps: activeConstraints.maxOps
+      });
+    }
+    if (puzzle.isFallback) {
+      // Some stacked rules (e.g. only + and -) can't reach the usual big targets, so allow small ones
+      puzzle = generateSolvablePuzzle({
+        seed: eliteSeed + 1777,
+        diceCount: requiredDiceCount,
+        minTarget: 1,
+        maxTarget: maxT,
         blockedOps: activeConstraints.blockedOps,
         requiredOps: activeConstraints.requiredOps,
         maxOps: activeConstraints.maxOps
