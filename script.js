@@ -1066,7 +1066,21 @@ function buildQu0x9Board() {
   target = puz.target;
 }
 
+// One rule for both the checkmarks and every "Cleared" number, so they always agree
+function countQu0x9Cleared() {
+  let n = 0;
+  for (let i = 0; i < TOTAL_QU0X9_LEVELS; i++) if (qu0x9ClearedLevels[i]) n++;
+  return n;
+}
+function updateQu0x9ClearedLabels() {
+  for (const id of ["qu0x9SbCompleted", "statQu0x9Cleared"]) {
+    const el = document.getElementById(id);
+    if (el) el.innerText = `${countQu0x9Cleared()} / ${TOTAL_QU0X9_LEVELS}`;
+  }
+}
+
 function renderQu0x9LevelGrid(worldIdxOverride) {
+  updateQu0x9ClearedLabels();
   const grid = document.getElementById("qu0x9LevelGrid");
   if (!grid) return;
   const wIdx = typeof worldIdxOverride === "number"
@@ -1094,7 +1108,7 @@ function renderQu0x9LevelGrid(worldIdxOverride) {
 function renderQu0x9UI() {
   populateQu0x9WorldSelect();
   const cfg = getQu0x9LevelConfig(currentQu0x9LevelIdx);
-  const clearedCount = Object.keys(qu0x9ClearedLevels).length;
+  const clearedCount = countQu0x9Cleared();
 
   const worldBadge = document.getElementById("qu0x9WorldBadge");
   const stageTitle = document.getElementById("qu0x9StageTitle");
@@ -5375,7 +5389,7 @@ function getGlobalTotalQu0xSolved() {
   const eliteCleared = getValidDailyCount(bestEliteScores, true);
   const dailyGolfCleared = Object.values(lockedDailyGolfDays).filter(e => e && e.expression).length;
   const campCleared = Object.keys(campaignStars).length;
-  const q9Cleared = Object.keys(qu0x9ClearedLevels).length;
+  const q9Cleared = countQu0x9Cleared();
   const weeklyCleared = Object.values(weekly100Data).reduce((n, week) => n + Object.keys(week || {}).length, 0);
   const golfCleared = Object.keys(getGolfHolesSolved()).length;
   const sprintCleared = Math.max(getAchCounter("timed_cd_solves"), getAchCounter("timed_solves"));
@@ -5995,7 +6009,7 @@ function updateStatsModal() {
   document.getElementById("statEliteSolved").innerText = eliteCleared;
   document.getElementById("statDailyGolfSolved").innerText = dailyGolfCleared;
   document.getElementById("statCampaignLvl").innerText = `${campCleared} / 1000`;
-  const q9StatEl = document.getElementById("statQu0x9Cleared"); if (q9StatEl) q9StatEl.innerText = `${Object.keys(qu0x9ClearedLevels).length} / ${TOTAL_QU0X9_LEVELS}`;
+  const q9StatEl = document.getElementById("statQu0x9Cleared"); if (q9StatEl) q9StatEl.innerText = `${countQu0x9Cleared()} / ${TOTAL_QU0X9_LEVELS}`;
   document.getElementById("statGolfCourses").innerText = `${golfCoursesCleared} / ${golfCourses.length}`;
   renderDailyHeatmap();
 
