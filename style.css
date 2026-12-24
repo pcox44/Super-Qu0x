@@ -3399,8 +3399,8 @@ html:has(body[data-mode="dailygolf"]) { background: #49ab3f; }
 /* ===== Golf (18): a pixel-art scene for each course ===== */
 body.golf-scene { background: transparent !important; }
 body.golf-scene::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; image-rendering: pixelated; background: var(--scene) center bottom / max(100vw, calc((100vh - var(--head)) * 2.2)) auto no-repeat, var(--sky); }
-body.golf-scene #golfPanel { background: rgba(255, 255, 255, 0.82); }
-body.golf-scene #golfPanel.golf-dark { background: rgba(10, 14, 28, 0.74); }
+body.golf-scene #golfPanel { background: rgba(255, 255, 255, 0.72); }
+body.golf-scene #golfPanel.golf-dark { background: rgba(10, 14, 28, 0.66); }
 .golf-card { image-rendering: pixelated; background-size: cover; background-position: center bottom; }
 .golf-card > span:not(.golf-card-mark):not(.golf-card-emoji) { background: rgba(255, 255, 255, 0.86); border-radius: 6px; padding: 1px 6px; }
 .golf-card.golf-dark > span:not(.golf-card-mark):not(.golf-card-emoji) { background: rgba(0, 0, 0, 0.68); }
@@ -3614,3 +3614,6 @@ body { --head: 200px; }
 @media (max-width: 600px) {
   .ach-toast-container { top: auto; bottom: 10px; left: 10px; right: 10px; max-width: none; max-height: 40dvh; }
 }
+
+/* Upright screens: lean the picture left so the landmark stays in view */
+@media (orientation: portrait) { body.golf-scene::before { background-position: 12% bottom; } }
