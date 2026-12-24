@@ -9,10 +9,11 @@
   <link rel="apple-touch-icon" href="icon.png" />
   <meta name="apple-mobile-web-app-title" content="Qu0x!" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@512;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="style.css?v=202" />
+  <link rel="stylesheet" href="style.css?v=204" />
 </head>
 <body>
   <!-- Clean Two-Tier Header -->
@@ -656,8 +657,9 @@
     <a href="https://github.com/pcox44" target="_blank">GitHub</a>
   </footer>
 
-  <script src="script.js?v=202"></script>
-  <script src="scenes.js?v=202" async></script>
+  <script src="script.js?v=204"></script>
+  <!-- Pictures and sounds wait until the game is on screen -->
+  <script>addEventListener("load", () => { const s = document.createElement("script"); s.src = "scenes.js?v=204"; document.body.appendChild(s); });</script>
   <div id="achToastContainer" class="ach-toast-container"></div>
 </body>
 </html>
