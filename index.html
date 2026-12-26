@@ -13,7 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@512;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="style.css?v=221" />
+  <link rel="stylesheet" href="style.css?v=222" />
 </head>
 <body>
   <!-- Clean Two-Tier Header -->
@@ -657,16 +657,16 @@
     <a href="https://github.com/pcox44" target="_blank">GitHub</a>
   </footer>
 
-  <script src="script.js?v=221"></script>
+  <script src="script.js?v=222"></script>
   <!-- Pictures and sounds wait until the game is on screen -->
-  <script>addEventListener("load", () => { const s = document.createElement("script"); s.src = "scenes.js?v=221"; document.body.appendChild(s); });</script>
+  <script>addEventListener("load", () => { const s = document.createElement("script"); s.src = "scenes.js?v=222"; document.body.appendChild(s); });</script>
   <div id="achToastContainer" class="ach-toast-container"></div>
 <script>
     if ("serviceWorker" in navigator && location.protocol !== "file:") addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
     // Add ?speed to the web address to see where loading time goes
     if (/[?&]speed/.test(location.search)) addEventListener("load", () => setTimeout(() => {
       const ms = n => (n / 1000).toFixed(2) + " s", nav = performance.getEntriesByType("navigation")[0];
-      const rows = ["Qu0x! version 221", "Page arrived: " + ms(nav.responseEnd), "Game ready: " + ms(nav.domContentLoadedEventEnd)];
+      const rows = ["Qu0x! version 222", "Page arrived: " + ms(nav.responseEnd), "Game ready: " + ms(nav.domContentLoadedEventEnd)];
       for (const r of performance.getEntriesByType("resource")) if (/\.(js|css)\b/.test(r.name)) rows.push(r.name.split("/").pop() + ": done at " + ms(r.responseEnd) + (r.transferSize ? ", " + Math.round(r.transferSize / 1024) + " KB downloaded" : ", from this device"));
       const m = window.__marks || [];
       if (m.length) {
