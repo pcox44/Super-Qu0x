@@ -7,13 +7,14 @@
   <title>Qu0x!</title>
   <link rel="icon" type="image/png" sizes="512x512" href="icon.png" />
   <link rel="apple-touch-icon" href="icon.png" />
+  <link rel="manifest" href="manifest.json?v=225" />
   <meta name="apple-mobile-web-app-title" content="Qu0x!" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@512;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="style.css?v=222" />
+  <link rel="stylesheet" href="style.css?v=225" />
 </head>
 <body>
   <!-- Clean Two-Tier Header -->
@@ -276,7 +277,7 @@
 
       <div id="golfTierStrip" class="golf-tier-strip"></div>
       <div class="golf-legend">
-        Costs: <strong>+ - ( )</strong> = 1 • <strong>* /</strong> = 2 • <strong>^ !</strong> = 3 • <em>Optimal line = 🦢 Albatross (-3)</em>
+        Costs: <strong>+ - ( )</strong> = 1 • <strong>* /</strong> = 2 • <strong>^ !</strong> = 3 • <em>🦢 Albatross = 3 under par</em>
       </div>
 
       <!-- Collapsible 18-Hole Scorecard -->
@@ -657,28 +658,12 @@
     <a href="https://github.com/pcox44" target="_blank">GitHub</a>
   </footer>
 
-  <script src="script.js?v=222"></script>
+  <script src="script.js?v=225"></script>
   <!-- Pictures and sounds wait until the game is on screen -->
-  <script>addEventListener("load", () => { const s = document.createElement("script"); s.src = "scenes.js?v=222"; document.body.appendChild(s); });</script>
+  <script>addEventListener("load", () => { const s = document.createElement("script"); s.src = "scenes.js?v=225"; document.body.appendChild(s); });</script>
   <div id="achToastContainer" class="ach-toast-container"></div>
 <script>
     if ("serviceWorker" in navigator && location.protocol !== "file:") addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
-    // Add ?speed to the web address to see where loading time goes
-    if (/[?&]speed/.test(location.search)) addEventListener("load", () => setTimeout(() => {
-      const ms = n => (n / 1000).toFixed(2) + " s", nav = performance.getEntriesByType("navigation")[0];
-      const rows = ["Qu0x! version 222", "Page arrived: " + ms(nav.responseEnd), "Game ready: " + ms(nav.domContentLoadedEventEnd)];
-      for (const r of performance.getEntriesByType("resource")) if (/\.(js|css)\b/.test(r.name)) rows.push(r.name.split("/").pop() + ": done at " + ms(r.responseEnd) + (r.transferSize ? ", " + Math.round(r.transferSize / 1024) + " KB downloaded" : ", from this device"));
-      const m = window.__marks || [];
-      if (m.length) {
-        rows.push("Game code began at " + ms(m[0][1]) + ", ended at " + ms(m[m.length - 1][1]));
-        rows.push("Slowest steps:");
-        m.slice(1).map((x, i) => [x[1] - m[i][1], x[0]]).sort((p, q) => q[0] - p[0]).slice(0, 5).forEach(x => rows.push(ms(x[0]) + "  " + x[1]));
-      }
-      rows.push("Saved on device: " + (navigator.serviceWorker?.controller ? "yes" : "not yet (reload once)"));
-      const box = document.createElement("pre");
-      box.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#111;color:#fff;padding:12px;border-radius:8px;font-size:13px;white-space:pre-wrap";
-      box.textContent = rows.join("\n"); box.onclick = () => box.remove(); document.body.appendChild(box);
-    }, 1200));
   </script>
 </body>
 </html>

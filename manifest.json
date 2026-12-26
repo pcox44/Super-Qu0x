@@ -1,0 +1,10 @@
+{
+  "name": "Qu0x! Dice Math",
+  "short_name": "Qu0x!",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1e1e2e",
+  "theme_color": "#1e1e2e",
+  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }]
+}
